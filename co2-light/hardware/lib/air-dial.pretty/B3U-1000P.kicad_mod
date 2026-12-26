@@ -1,0 +1,202 @@
+(footprint "B3U-1000P"
+	(version 20241229)
+	(generator "air-dial")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Button 3.0 x 2.5 x 1.6 mm, PCB mounting 4.2 / 2.6 / 1.7 mm: Omron B3U datasheet p.1")
+	(tags "tactile switch")
+	(property "Reference" "REF**"
+		(at 0 -2.3 0)
+		(layer "F.SilkS")
+		(uuid "f4e91edb-6143-5fef-82f2-4895300acb2d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Value" "B3U-1000P"
+		(at 0 2.3 0)
+		(layer "F.Fab")
+		(uuid "80bd3113-0850-597f-9fc7-b6ef6e3f12f8")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "f8034a02-d6f7-5451-bede-9164d091ef0e")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "40542a4b-ee98-51cd-a97e-6d8901650910")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.5 -1.25)
+		(end 1.5 -1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "c426732e-a079-5e4a-9e43-3b561433ab09")
+	)
+	(fp_line
+		(start 1.5 -1.25)
+		(end 1.5 1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "93374ad8-d094-526a-9cb9-b8854a6f43e9")
+	)
+	(fp_line
+		(start 1.5 1.25)
+		(end -1.5 1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "6277ee07-240f-5667-bb5e-a1149c82180c")
+	)
+	(fp_line
+		(start -1.5 1.25)
+		(end -1.5 -1.25)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "c8c88009-5bd6-5bf2-b9b8-2891f379a4ab")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 0.75 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "b8abce7e-f2dc-59a3-bb7f-d5c5f738c1e9")
+	)
+	(fp_line
+		(start -1.5 -1.42)
+		(end 1.5 -1.42)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "a6faf2dc-8afb-5202-8a1d-c30850e88ffb")
+	)
+	(fp_line
+		(start -1.5 1.42)
+		(end 1.5 1.42)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "ea2e9092-7047-5a87-bf07-2c00ca4562f5")
+	)
+	(fp_line
+		(start -2.35 -1.65)
+		(end 2.35 -1.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "926fd8ff-4216-58be-a085-93b6ea0148ae")
+	)
+	(fp_line
+		(start 2.35 -1.65)
+		(end 2.35 1.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "10ed0087-d8a0-5283-a998-c82022cd0e88")
+	)
+	(fp_line
+		(start 2.35 1.65)
+		(end -2.35 1.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "188b920b-55b5-5f64-bc86-2ce5dbe6f191")
+	)
+	(fp_line
+		(start -2.35 1.65)
+		(end -2.35 -1.65)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "8372c394-3570-5d48-9f8c-a12740ea8950")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "9a173fa8-cda2-5d50-bfff-cd3aed141862")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -1.7 0)
+		(size 0.8 1.7)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.125)
+		(uuid "3d0c52c3-4ac1-5b00-8a02-1a79425bbcb8")
+	)
+	(pad "2" smd roundrect
+		(at 1.7 0)
+		(size 0.8 1.7)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.125)
+		(uuid "7700c863-e631-5435-9394-9284dc9b7bfe")
+	)
+	(model "${KIPRJMOD}/lib/3d/SW_SPST_B3U-1000P.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

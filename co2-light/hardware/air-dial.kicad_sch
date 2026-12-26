@@ -1,0 +1,1013 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "cc2dc32f-8c69-5419-8fe8-a19abf6fe03b")
+	(paper "A4")
+	(title_block
+		(title "Air dial: overview")
+		(date "2026-12-26")
+		(rev "0.6")
+		(company "SheetsData  |  Air dial, a desk light that shows CO2")
+		(comment 1 "Every pin from its maker's datasheet: page in the field \"Pinout\". Sums: calc/power.py")
+		(comment 2 "NOTES.md has the reason behind every choice")
+	)
+	(lib_symbols
+		(symbol "air-dial:MountingHole"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "H"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "MountingHole"
+				(at 0 3.175 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Mounting Hole without connection"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "mounting hole"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "MountingHole*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "MountingHole_0_1"
+				(circle
+					(center 0 0)
+					(radius 1.27)
+					(stroke
+						(width 1.27)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(text "Air dial"
+		(exclude_from_sim no)
+		(at 20.32 20.32 0)
+		(effects
+			(font
+				(size 5 5)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "e4f8e61e-51f1-5445-9968-7d7f7d642aea")
+	)
+	(text "A desk light that shows how stale the air is: 21 lights, one for every 100 ppm of CO2."
+		(exclude_from_sim no)
+		(at 20.32 29.21 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "4bfc568d-135f-5f30-b242-34ca3a6b07ae")
+	)
+	(sheet
+		(at 20.32 50.8)
+		(size 55.88 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 236 241 247 1)
+		)
+		(uuid "36dfd5eb-c818-5046-b535-07e9f7644427")
+		(property "Sheetname" "Power"
+			(at 20.32 50.1 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 20.32 84.42 0)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(page "2")
+				)
+			)
+		)
+	)
+	(text "USB-C plug, fuse, protection, input\nlimiter, reservoir, 3.3 V for the radio"
+		(exclude_from_sim no)
+		(at 22.352 54.102 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "b0218dc3-3d53-525b-8485-996181980a53")
+	)
+	(text "gives"
+		(exclude_from_sim no)
+		(at 22.352 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "9c601149-d3c5-5a3e-88df-0fd2af85517f")
+	)
+	(text "5V, 3V3, LIMIT_N"
+		(exclude_from_sim no)
+		(at 30.988 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "9714a752-09c1-51ae-a012-6c2941910194")
+	)
+	(text "both"
+		(exclude_from_sim no)
+		(at 22.352 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "53c668f1-4a63-545b-b62a-44b63dfc1929")
+	)
+	(text "USB_DN, USB_DP"
+		(exclude_from_sim no)
+		(at 30.988 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "5005b1cb-e074-5d65-b7bd-36e8fb4e214f")
+	)
+	(sheet
+		(at 86.36 50.8)
+		(size 55.88 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 236 241 247 1)
+		)
+		(uuid "e5002390-91c3-5e77-9f85-9fddc1fe7ab2")
+		(property "Sheetname" "Radio module"
+			(at 86.36 50.1 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "radio.kicad_sch"
+			(at 86.36 84.42 0)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(page "3")
+				)
+			)
+		)
+	)
+	(text "ESP32-C6, reset, button,\nprogramming, test pads"
+		(exclude_from_sim no)
+		(at 88.392 54.102 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "29b032b3-afac-55cb-a3fd-730db3b2c1ca")
+	)
+	(text "gives"
+		(exclude_from_sim no)
+		(at 88.392 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "1c0acc37-a4c5-51b9-8161-f3e3d98deae0")
+	)
+	(text "LED_DATA, LED_EN, SCL"
+		(exclude_from_sim no)
+		(at 97.028 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "e0fe40dc-bb4e-54d9-b2ae-e9656feee101")
+	)
+	(text ""
+		(exclude_from_sim no)
+		(at 88.392 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "7c382ad5-0a20-5bea-8371-5bb9f659b2e9")
+	)
+	(text "SENSOR_EN"
+		(exclude_from_sim no)
+		(at 97.028 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "3e511283-8c92-5bb0-b105-343e906fd614")
+	)
+	(text "takes"
+		(exclude_from_sim no)
+		(at 88.392 69.088 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "4786ac44-0699-57f1-ab5a-a35738da65ad")
+	)
+	(text "3V3, LIMIT_N"
+		(exclude_from_sim no)
+		(at 97.028 69.088 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "0d691a77-772f-596a-a8d5-93757cab7c31")
+	)
+	(text "both"
+		(exclude_from_sim no)
+		(at 88.392 71.882 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "e6ea1ee2-dcb6-5ccf-bfa8-83fc56cdc44e")
+	)
+	(text "SDA, USB_DN, USB_DP"
+		(exclude_from_sim no)
+		(at 97.028 71.882 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "d75012cd-c25a-5a48-9580-6d45bb75677f")
+	)
+	(sheet
+		(at 152.4 50.8)
+		(size 55.88 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 236 241 247 1)
+		)
+		(uuid "0de08ded-cee9-5acb-a4fa-ce66c56d1a48")
+		(property "Sheetname" "CO2 sensor"
+			(at 152.4 50.1 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "sensor.kicad_sch"
+			(at 152.4 84.42 0)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(page "4")
+				)
+			)
+		)
+	)
+	(text "SCD41 with its own switched\nregulator, on an island"
+		(exclude_from_sim no)
+		(at 154.432 54.102 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "1af6506a-5a39-5538-8f10-21478546948e")
+	)
+	(text "takes"
+		(exclude_from_sim no)
+		(at 154.432 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "73fb4835-6ccb-535c-aa28-0259443769f5")
+	)
+	(text "5V, SCL, SENSOR_EN"
+		(exclude_from_sim no)
+		(at 163.068 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "eecc3f8f-77eb-5271-bde7-af1ca9ebee32")
+	)
+	(text "both"
+		(exclude_from_sim no)
+		(at 154.432 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "a5491b8a-bf23-53a3-8908-bc05c050ef82")
+	)
+	(text "SDA"
+		(exclude_from_sim no)
+		(at 163.068 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "13dbad06-8c49-5551-afb4-ee8c4f9c2d9b")
+	)
+	(sheet
+		(at 218.44 50.8)
+		(size 55.88 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.25)
+			(type solid)
+		)
+		(fill
+			(color 236 241 247 1)
+		)
+		(uuid "f231782d-a347-5135-9bdf-e60a9989136e")
+		(property "Sheetname" "Dial"
+			(at 218.44 50.1 0)
+			(effects
+				(font
+					(size 1.8 1.8)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "dial.kicad_sch"
+			(at 218.44 84.42 0)
+			(effects
+				(font
+					(size 1 1)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(page "5")
+				)
+			)
+		)
+	)
+	(text "21 lights with switch and\nlevel shifter"
+		(exclude_from_sim no)
+		(at 220.472 54.102 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "a49c39b6-5c94-5ca1-a5a0-649c913a0f8b")
+	)
+	(text "gives"
+		(exclude_from_sim no)
+		(at 220.472 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "abce1a99-4b02-5589-8e9c-988b5f1fbf8e")
+	)
+	(text "LIMIT_N"
+		(exclude_from_sim no)
+		(at 229.108 63.5 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "ba5edebf-8611-5b2c-aee4-382a73f28ce9")
+	)
+	(text "takes"
+		(exclude_from_sim no)
+		(at 220.472 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "87be5854-e508-5276-a997-0d2c092aa74b")
+	)
+	(text "5V, LED_DATA, LED_EN"
+		(exclude_from_sim no)
+		(at 229.108 66.294 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "e40c9615-c8a1-53b1-835c-e3b9072a7ef3")
+	)
+	(text "Supplies"
+		(exclude_from_sim no)
+		(at 20.32 96.52 0)
+		(effects
+			(font
+				(size 2.2 2.2)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "923d00d1-a3a0-5a15-a207-4fecf6e7cfdb")
+	)
+	(text "VBUS"
+		(exclude_from_sim no)
+		(at 20.32 102.87 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "9b4d1770-f696-5d6a-a6f1-dbfbd6cc3c9d")
+	)
+	(text "USB behind the fuse, 4.5 to 5.5 V: only U7, U8 and the plug-in damper"
+		(exclude_from_sim no)
+		(at 35.56 102.87 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "33fa651d-2b0a-5e6c-9f3b-87ee808b2166")
+	)
+	(text "5V"
+		(exclude_from_sim no)
+		(at 20.32 105.664 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "103c5ad2-e56a-5542-9523-555a522b8844")
+	)
+	(text "behind the input limiter U8: never more than 449 mA in all"
+		(exclude_from_sim no)
+		(at 35.56 105.664 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "c84d0a57-3722-5df9-ab19-fa17baa9c0ee")
+	)
+	(text "3V3"
+		(exclude_from_sim no)
+		(at 20.32 108.458 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "bde308ae-246a-569d-8c3f-59febc5f7693")
+	)
+	(text "radio and button (U3, switching)"
+		(exclude_from_sim no)
+		(at 35.56 108.458 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "1a50eb8a-9fc7-5f22-9c9d-a48e0a0613a9")
+	)
+	(text "3V3_S"
+		(exclude_from_sim no)
+		(at 20.32 111.252 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "14812d8c-0795-586b-a857-1cf1c481caf0")
+	)
+	(text "sensor and nothing else (U4, linear, low noise, switched)"
+		(exclude_from_sim no)
+		(at 35.56 111.252 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "578f78a3-44dd-56dd-af55-56aafa1fe148")
+	)
+	(text "5V_LED"
+		(exclude_from_sim no)
+		(at 20.32 114.046 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "6c2162d2-cb93-5296-b947-47c129bab9c1")
+	)
+	(text "lights and level shifter, through U5: never more than 150 mA"
+		(exclude_from_sim no)
+		(at 35.56 114.046 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "965e9620-e675-5b31-91e7-f625f4364858")
+	)
+	(text "Notes"
+		(exclude_from_sim no)
+		(at 157.48 96.52 0)
+		(effects
+			(font
+				(size 2.2 2.2)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "aa9a5070-c066-5e32-81b1-d14d20ac04f8")
+	)
+	(text "1  Page numbers are those of the maker's datasheet for the part next to them; editions in the field \"Pinout\".\n2  Values with a sum behind them: calc/power.py, calc/impedance.py.\n3  Antenna: outside the board, 15 mm free on both sides; no copper there on any layer.\n4  Both sides carry parts. Radio module and sensor may be soldered once only: their side goes last.\n5  Rules for the layout and the firmware: NOTES.md.\n6  Alternatives for every part: parts-and-alternatives.csv."
+		(exclude_from_sim no)
+		(at 157.48 102.87 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "84481d1e-cbf8-54f3-9bc7-974d7b16faa2")
+	)
+	(text "Changes"
+		(exclude_from_sim no)
+		(at 20.32 139.7 0)
+		(effects
+			(font
+				(size 2.2 2.2)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "ee242735-4314-5f5f-a507-64498eef3f4b")
+	)
+	(text "0.1   26 December 2026   net list without a drawing\n0.2   26 December 2026   first schematic; input limiter U8 and reservoir C42 added, 2.2 Ω before the light switch dropped\n0.3   26 December 2026   after the independent check: fuse F1, reset chip U9, 100 µF for the lights, switched sensor supply with another regulator (U4), button on its own pin\n0.4   26 December 2026   after the first gate: names 5V_RES and LED_DATA_5V, TP13, R23 in the serial output, R19 larger, four screw holes\n0.5   26 December 2026   after the second gate: board routed; no change in this drawing\n0.6   26 December 2026   black solder mask, white print round the lights; no change in this drawing"
+		(exclude_from_sim no)
+		(at 20.32 146.05 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "526cf052-e5b0-5a09-b8c1-6e6c260ef6dc")
+	)
+	(symbol
+		(lib_id "air-dial:MountingHole")
+		(at 160.02 125.73 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "88a0b5ea-f72b-5885-9794-9635de27ab68")
+		(property "Reference" "H1"
+			(at 162.62 124.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "M2 screw"
+			(at 162.62 126.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:MountingHole_M2"
+			(at 160.02 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 160.02 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Hole for an M2 screw, ISO 14580"
+			(at 160.02 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(reference "H1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "air-dial:MountingHole")
+		(at 180.34 125.73 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "6cd8d665-3f6b-53a6-bd4c-512010390d00")
+		(property "Reference" "H2"
+			(at 182.94 124.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "M2 screw"
+			(at 182.94 126.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:MountingHole_M2"
+			(at 180.34 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 180.34 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Hole for an M2 screw, ISO 14580"
+			(at 180.34 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(reference "H2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "air-dial:MountingHole")
+		(at 200.66 125.73 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "80778ed4-0e0b-5697-ab4a-62a077aa259d")
+		(property "Reference" "H3"
+			(at 203.26 124.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "M2 screw"
+			(at 203.26 126.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:MountingHole_M2"
+			(at 200.66 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 200.66 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Hole for an M2 screw, ISO 14580"
+			(at 200.66 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(reference "H3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "air-dial:MountingHole")
+		(at 220.98 125.73 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "211edeff-9a78-55cf-819b-a4d8a43290ad")
+		(property "Reference" "H4"
+			(at 223.58 124.73 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "M2 screw"
+			(at 223.58 126.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:MountingHole_M2"
+			(at 220.98 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 220.98 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Hole for an M2 screw, ISO 14580"
+			(at 220.98 125.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
+					(reference "H4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(text "Fiducials and the frame are on the board only."
+		(exclude_from_sim no)
+		(at 157.48 130.81 0)
+		(effects
+			(font
+				(size 1.4 1.4)
+			)
+			(justify left top)
+		)
+		(uuid "75b89720-1962-570a-92a9-9836d503b4c3")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

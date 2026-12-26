@@ -1,0 +1,11 @@
+The design (schematic, board layout, manufacturing files, parts list, case, firmware and notes):
+you may use, change, make and sell it, without asking and without naming us.
+It comes AS IS, WITHOUT WARRANTY OF ANY KIND, express or implied, including fitness
+for a purpose. We are not liable for any damage that comes from using it.
+
+The 3D models that are not from KiCad (terminals, sensors, modules, coils, antennas and plugs) were drawn
+for this board and are covered by that too.
+
+The other symbols, footprints and 3D models are from the KiCad libraries, by their authors,
+some of them changed: CC BY-SA 4.0 with KiCad's exception for designs.
+https://www.kicad.org/libraries/license/

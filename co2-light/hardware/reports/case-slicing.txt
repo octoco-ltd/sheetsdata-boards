@@ -1,0 +1,5 @@
+base: 15.47 g, 1h 1m 5s, slicer's warnings: none
+body: 9.87 g, 43m 22s, slicer's warnings: none
+light-ring: 1.56 g, 9m 13s, slicer's warnings: none
+lid: 3.88 g, 12m 56s, slicer's warnings: none
+whole plate (air-dial-case.3mf): 30.75 g, 2h 6m 22s, slicer's warnings: none

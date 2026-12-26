@@ -1,0 +1,26 @@
+Case for the 24 V fan controller, revision B
+https://sheetsdata.com/blog/astra-designs-a-fan-controller
+
+A design example, not printed yet. AI can make mistakes: use it at your own risk (LICENSE.txt).
+
+PRINT (the files in print/ lie the way they are printed), ASA or ABS, 0.2 mm layers
+  base.stl     no supports
+  lid.stl      supports under the two low shelves
+  labels.stl   together with the lid, in white; or leave it out and fill the letters with paint
+  clip.stl     supports under the lips of the two hooks only
+  lights.stl   clear plastic
+
+SCREWS
+  4 x M3 x 16 from below through base and board into the lid (push through the thin skin)
+  3 x M3 x 10 countersunk for the clip
+
+BUILD
+  1. Screw the clip to the base.
+  2. Lay the board in the base, with its leads trimmed to 2.5 mm.
+  3. Push the light guides into the lid with a drop of glue. Close the lid, turn four screws.
+
+USE
+  35 mm DIN rail, 1 mm thick. The sensor's end hangs down. 10 mm free on both long sides.
+  In the closed case keep the 5 V output to 1 A in a 40 degrees C cabinet (calculated).
+
+step/ has the parts for CAD. case.py is the source (CadQuery).

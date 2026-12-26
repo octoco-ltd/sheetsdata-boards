@@ -1,0 +1,69 @@
+Radio supply 3.327 V
+
+-- What the port sees (mA) --
+U8 never lets more than 449 mA through: 10 % below the 500 mA of a USB 2.0 port, whatever the firmware does
+U8 always lets at least 351 mA through; what lasts must stay below that
+
+state that may last (fuse at its worst, 0.29 ohm)           4.75 V  4.50 V
+sending without a break at 15 dBm, sensor resting              273     284
+sending without a break at 19 dBm (not allowed)                326     340
+sensor at its peak, radio listening                            322     326
+both peaks at once: short, carried by the reservoir            460     471
+
+-- Average at 5 V --
+night, dial off                                 47 mA   235 mW
+5 green lights                                  83 mA   413 mW
+always listening, light budget used up         131 mA   654 mW
+
+-- The lights pulse: every colour is fully on or off, 1000 times a second (SK6805-EC20 p.6) --
+900 ppm, 6 green       average  40 mA, at one instant  40 mA if all pulse in step (on for 100%)
+1400 ppm, 11 amber     average  50 mA, at one instant 120 mA if all pulse in step (on for 36%); lowest supply 4.0 V without C44, 4.37 V with it
+2000 ppm, 17 amber     average  50 mA, at one instant 180 mA if all pulse in step (on for 23%); lowest supply 2.8 V without C44, 4.25 V with it
+2400 ppm, 21 red       average  50 mA, at one instant 116 mA if all pulse in step (on for 38%); lowest supply 4.2 V without C44, 4.39 V with it
+the lights need 3.5 V (p.6); U5 gives 110 mA at least. Port at 4.5 V, radio listening, sensor resting, everything else at its worst
+with radio and sensor both busy the lights follow the 5 V rail down: 3.80 V in a message of 0.5 ms, port at 4.5 V
+
+-- Radio sending while the sensor is at its peak: lowest 5 V rail; U3 switches off at 3.65 V at the latest --
+port 4.75 V, 15 dBm: 0.3 ms 4.17 V, 0.5 ms 4.09 V, 0.8 ms 3.91 V, 1.0 ms 3.76 V
+port 4.75 V, 19 dBm: 0.3 ms 4.08 V, 0.5 ms 3.93 V, 0.8 ms 3.64 V, 1.0 ms 3.38 V
+port 4.50 V, 15 dBm: 0.3 ms 3.90 V, 0.5 ms 3.79 V, 0.8 ms 3.57 V, 1.0 ms 3.39 V
+port 4.50 V, 19 dBm: 0.3 ms 3.79 V, 0.5 ms 3.62 V, 0.8 ms 3.26 V, 1.0 ms 2.85 V
+without reservoir, port 4.75 V, 15 dBm: 0.1 ms 4.27 V, 0.3 ms 4.00 V, 0.5 ms 3.80 V
+our own messages (600 bytes) last 0.8 ms at 6 Mbit/s, 0.1 ms at 54 (without the preamble)
+
+-- And if it isn't one short message? The sensor's peak can last 0.44 s --
+0.5 ms every 20 ms for 0.44 s, port 4.5 V: 3.74 V, holds. This is the firmware's limit while the sensor measures
+sending without a break needs 471 mA, 120 mA more than U8 is sure to give. What hardware could do about it:
+  U8 set as high as USB allows, TPS2553 p.17: 59 k, 500 mA at most, sure to give 395 mA, still 77 short
+  a limiter sold as precise, TPS25200 p.16: 226 k, 500 mA at most, sure to give 364 mA, still 107 short; its fixed error of 30 mA counts double down here
+  a larger reservoir: 120 mA for 0.44 s out of 0.5 V is 105 mF: a supercapacitor, no chip part
+  a switching regulator for the sensor too: 177 instead of 205 mA, still 92 short, and its ripple beside a sensor that allows 30 mV
+  so it is a rule for the firmware: stop the sensor (0.5 s, SCD4x p.8) before a page, an update or Wi-Fi setup, start it afterwards
+
+-- Start-up --
+before U8: 4.6 uF nominal (10 allowed, TPS2553 p.24 and USB 2.0 7.2.4.1)
+behind U8: 18 uF in 1.1 ms (p.6) = 81 mA; reservoir through 150 ohm 33 mA falling, 50 ms. Sensor (U4) and lights (U5) stay off until the firmware runs
+together, with U3 starting: about 119 mA, 154 mA if the capacitors keep their full value, for about 1 ms. Above 100 mA that is 21 to 59 uC; USB's yardstick is 50 uC (10 uF at 5 V)
+if C42 ever fails as a short, R19 burns 0.20 W: 1206, 0.25 W
+lights on: 118 uF through U5 at 110 mA: 5.4 ms; U5 reports a fault after 3 to 11 ms (p.7): the firmware ignores it for 20 ms
+sensor on: 20 uF in 0.75 ms (TPS7A20 p.7) = 88 mA
+
+-- Computer asleep: lights, sensor and radio off --
+U8 on (TPS2553 p.7) 0.15; U3 without load (LMR54410 p.5) 0.12; U5 off 0.00; U4 off (TPS7A20 p.6) 0.00; module, light sleep (p.28), through U3 0.14; U9 (APX803S p.3), through U3 0.01; USB pull-up of 1.5 k against 15 k 0.20; C42 leaking (TPE p.4) 0.21
+together about 0.8 mA; USB allows 2.5 mA. Whether the module wakes up again from this is for the first board to show
+
+-- Heat --
+U3 at 316 mA: 142 mW, +11 C at 80 C/W, +25 C at 173 C/W (LMR54410 p.5); a linear regulator would burn 695 mW
+U4 average 40 mW = +7 C at 187 C/W (TPS7A20 p.6); at the sensor's peak 451 mW = +84 C if it lasted
+U8 normally 15 mW; into a dead short 2.5 W: shuts itself down at 135 C (p.7) and retries; F1 32 mW
+Inductor: ripple 120 mA, peak 376 mA; saturates at 1950, limit of U3 1900
+
+-- Brightness --
+red, all 21: 38% brightness, 0.59 cd, about 309 cd/m2 behind white plastic that passes 40 %
+green, 6: 100% brightness, 1.08 cd, about 1969 cd/m2 behind white plastic that passes 40 %
+
+-- Plugging in: 5.5 V stepped onto a cable --
+cable 1 uH 0.15 ohm: plain 10 uF ceramic 8.4 V; R1 with C5, C6 6.0 V; with the fuse too 5.7 V (U8 may see 7 V, p.5); R1 takes 12 W, 39 uJ
+cable 2 uH 0.15 ohm: plain 10 uF ceramic 9.0 V; R1 with C5, C6 6.5 V; with the fuse too 6.2 V (U8 may see 7 V, p.5); R1 takes 9 W, 39 uJ
+cable 2 uH 0.05 ohm: plain 10 uF ceramic 10.2 V; R1 with C5, C6 6.8 V; with the fuse too 6.5 V (U8 may see 7 V, p.5); R1 takes 10 W, 43 uJ
+R1 CRCW0805-HP: about 200 W for 10 us (Vishay 20043 p.5)

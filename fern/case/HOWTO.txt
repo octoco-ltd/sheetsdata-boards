@@ -1,0 +1,31 @@
+Case for Fern, the plant monitor, board revision B
+https://sheetsdata.com/blog/astra-designs-a-plant-monitor
+
+A design example, not printed yet. AI can make mistakes: use it at your own risk (LICENSE.txt).
+
+PRINT (the files in print/ lie the way they are printed), PETG, 0.2 mm layers, no supports
+  plate.stl    print this one first and try your soil probe in it
+  back.stl
+  front.stl
+  leaf.stl     together with the front, in green; or leave it out and fill the leaf with paint
+  window.stl   clear plastic: the light sensor's window and the light guide
+
+YOU ALSO NEED
+  2 screws M2 x 10
+  a soil probe DFRobot SEN0193 (98 x 23 mm) with its cable
+  a protected lithium pack, size 503450, 1000 mAh, with the plug named in DESIGN.md
+  thin foam or double-sided tape for the battery
+
+BUILD
+  1. Glue the window and the light guide into the front.
+  2. Lay the battery in the back, on foam, and lead its wires up at the right.
+  3. Lay the plate on it. Put the board on the plate's two pins.
+  4. Check with a meter that plus is on the side marked +. Then plug in battery and probe.
+  5. Press the probe into the plate: its two notches sit on the two ribs.
+  6. Hook the front in at the lower edge, tilt it shut, turn the two screws in from behind.
+
+USE
+  Push right above the probe, not at the other corner.
+  Water the soil, not the head. Pull Fern out of the pot to charge it: the plug is underneath.
+
+step/ has the parts for CAD. case.py is the source (CadQuery).

@@ -1,0 +1,15 @@
+      LED pitch 6.34 mm, 21 LEDs over 258 degrees
+ok   nearest LED to the antenna 15.7 mm (15 wanted)
+ok   nearest screw to the antenna 18.8 mm
+ok   USB connector to the antenna 49.3 mm
+ok   board beside the antenna's feed point 1.5 mm (2 at most)
+ok   antenna corner to the case 0.70 mm (corner at radius 31.30)
+ok   LED pads to the board edge at the shoulder 0.55 mm
+ok   LED pads to the USB connector's holes and pads 0.60 mm (shell pin front, LED 10)
+ok   sensor corner to the edge of its island 1.06 mm
+ok   slot 1.5 mm wide (JLCPCB: 1.0 at least)
+ok   module body ends at y = -14.0; 4.3 mm to the slot
+ok   screw head to the nearest LED 2.44 mm
+      USB pair about 49 mm long, 285 ps
+      full circle 30.2 cm2; case 69 mm across
+      heat path island to board: 0.84 K/W with copper all round, 70 K/W through the bridge with four traces (83 times more)

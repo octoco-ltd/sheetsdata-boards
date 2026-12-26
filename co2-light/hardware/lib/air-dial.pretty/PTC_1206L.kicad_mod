@@ -1,0 +1,191 @@
+(footprint "PTC_1206L"
+	(version 20241229)
+	(generator "air-dial")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Resettable fuse 1206, pads 1.0 x 1.8 mm, 1.8 mm apart: Littelfuse 1206L datasheet p.4")
+	(tags "fuse PPTC 1206")
+	(property "Reference" "REF**"
+		(at 0 -1.8 0)
+		(layer "F.SilkS")
+		(uuid "a47575a3-d254-56af-8422-4a2d024994eb")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Value" "PTC_1206L"
+		(at 0 1.8 0)
+		(layer "F.Fab")
+		(uuid "be9f3bf6-6171-54b1-a049-1557ec830bda")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "bbb3180a-cc80-583d-a7ef-6923e2df3996")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "e202de0a-9f5a-5d58-add4-e8ac648b7dd1")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.6 -0.82)
+		(end 1.6 -0.82)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "19863479-dd72-555c-a591-961f4cf6df77")
+	)
+	(fp_line
+		(start 1.6 -0.82)
+		(end 1.6 0.82)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "5127299b-a29e-5c74-b873-3718a1e947ec")
+	)
+	(fp_line
+		(start 1.6 0.82)
+		(end -1.6 0.82)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "30185353-960d-5454-96cb-311d67d00fbf")
+	)
+	(fp_line
+		(start -1.6 0.82)
+		(end -1.6 -0.82)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "46fa9415-f403-591e-94a3-fa53913a096f")
+	)
+	(fp_line
+		(start -0.7 -1.02)
+		(end 0.7 -1.02)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2a7c2361-7a59-59bf-8a83-5b05a991d545")
+	)
+	(fp_line
+		(start -0.7 1.02)
+		(end 0.7 1.02)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3de76e15-a88a-5cba-843d-aa4524a1a51c")
+	)
+	(fp_line
+		(start -2.15 -1.15)
+		(end 2.15 -1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "fcebdea0-332f-54d5-b833-46f26dd96ac8")
+	)
+	(fp_line
+		(start 2.15 -1.15)
+		(end 2.15 1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "2df729bc-9459-5b88-97af-bc670985c917")
+	)
+	(fp_line
+		(start 2.15 1.15)
+		(end -2.15 1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "83451983-e877-55dc-b301-babc57217733")
+	)
+	(fp_line
+		(start -2.15 1.15)
+		(end -2.15 -1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "1e6ee3ef-9acd-537e-acdd-aee42a23bd9b")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "46863626-dc51-55b3-99ea-b0259d7a74ff")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -1.4 0)
+		(size 1 1.8)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.05)
+		(uuid "46999e79-4310-5dc9-ba70-a2d8d7c993e9")
+	)
+	(pad "2" smd roundrect
+		(at 1.4 0)
+		(size 1 1.8)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.05)
+		(uuid "2499a42a-935c-5de7-8503-6cd80ee11d32")
+	)
+	(model "${KIPRJMOD}/lib/3d/Fuse_1206_3216Metric.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

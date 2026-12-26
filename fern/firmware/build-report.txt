@@ -1,0 +1,140 @@
+Fern Rev B firmware 1.0
+=======================
+
+ESP-IDF v5.5.7, ESP32-C3, 4 MB DIO at 80 MHz
+Unix Makefiles, two jobs. No compiler or linker warnings in the release build.
+The early USB hook is linked from fern_usb/early.c in the bootloader map.
+Generated sdkconfig has BOOTLOADER_LOG_LEVEL_NONE, BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP
+and LWIP_DHCP_DOES_NOT_CHECK_OFFERED_IP enabled, LWIP_SNTP_STARTUP_DELAY disabled,
+UART0 at 115200 baud and the task watchdog at 10 seconds.
+
+From this directory in the IDF environment, with B an empty absolute build path
+
+  export IDF_TARGET=esp32c3 CMAKE_BUILD_PARALLEL_LEVEL=2
+  idf.py -B "$B" -D SDKCONFIG="$B/sdkconfig" reconfigure
+  cmake --build "$B" --parallel 2
+  python -m esp_idf_size "$B/fern.map"
+  (cd "$B" && python -m esptool --chip esp32c3 merge_bin -o fern-esp32c3.bin @flash_args)
+  cmp "$B/fern-esp32c3.bin" release/fern-esp32c3.bin
+  cmp "$B/fern.bin" release/fern-esp32c3-app.bin
+  (cd release && shasum -a 256 -c *.sha256)
+
+Static D/IRAM 113860 bytes, 207436 remain. Flash code and rodata 846922 bytes.
+Image size before padding 938110 bytes. Verified the merged image against all
+three build files, the erased settings gap and the two release checksums.
+
+Offset      Bytes   Contents
+0x000000    13344   bootloader/bootloader.bin
+0x008000     3072   partition_table/partition-table.bin
+0x009000    28672   0xff through 0xffff, including settings NVS
+0x010000   938288   fern.bin, also the complete application-only update
+0x310000    16384   identity, outside both writes
+
+SHA-256 (merged image 1003824 bytes)
+82ee3973949e455401462a4cbbee426778cf755ac93c4a23b8c8759193a80768  fern-esp32c3-app.bin
+44cf60d41cbe5af6f57be5b20c7bb72fea1187b052fd7311717aa3eee42ff835  fern-esp32c3.bin
+
+Host checks
+===========
+
+  test/run.sh
+  python3 test/mutants.py
+  python3 -B test/installer.py
+
+C11, -Wall -Wextra -Werror, AddressSanitizer and UndefinedBehaviorSanitizer.
+Host tests passed, including exact JSON objects for all 10 discovery topics
+and 6 states, interrupted acknowledgements at each publishing step, ADC retry
+policy, button and schedule wrap, stale forms, UTF-8 and decoded byte limits,
+port boundaries, changed broker credentials and a settings save/load round trip.
+The storage test uses settings.c with an in-memory NVS and checksum stand-in.
+
+The 30-day simulation modeled 2880 slots with three outages, 2067 successes,
+108 failures and 705 skipped attempts. It sent no packets. Charge was
+645357 mA s or 179.27 mAh including 60 microamps throughout. The model assumes
+28 mA s per sampling wake, 189 mA s per successful cycle or an additional
+707.5 mA s for a failed session on top of the sampling cost.
+
+The host mutation run caught 67 of 67, zero survivors. Each edit applied to
+a fresh source version in a temporary copy after a passing baseline. No build
+failure counted as a catch. The 27 publishing, 14 form, 3 storage, 17 rule and
+6 network parameter edits include every missed fault class from the review.
+Host timing checks cover the constants used by network.c and the scheduler.
+
+A fresh pip-only environment installed esptool 4.14.0 and
+esp-idf-nvs-partition-gen 0.4.0. The app passed esptool image_info validation.
+The installer test used the real generator and a simulated loader, checking
+the stored key against the terminal output, refusal on nonblank identity and
+no disclosure on a one-bit readback mismatch. The setup script passed node --check.
+
+Ethernet and MQTT in QEMU
+=========================
+
+  python test/network.py
+  python -B test/mutants.py --network
+
+Use ESP-IDF, Python 3.11+ and Espressif QEMU with user networking and loopback
+sockets available. The second command repeats the baseline before injecting
+network faults. Both build outside the release tree, with two jobs.
+
+This is a separate test build of main.c, network.c, rules.c, form.c and
+messages.c. The shim substitutes OpenETH for Wi-Fi, provides a fixed sample
+and settings and stops at sleep. ESP-IDF DHCP, lwIP, ESP-MQTT, the deadline
+and the stop task run in the guest. Python accepts real TCP connections on
+loopback. No DHCP uses an isolated hub. The broker counts CONNECT packets,
+delays or omits CONNACK, refuses with code 5 or closes after CONNECT.
+Successful runs acknowledged 10 retained discovery packets and one state,
+all QoS 1, followed by a clean DISCONNECT. Packet capture found one outgoing
+gateway SNTP request in each leased case. No NTP server was required.
+
+Radio proxy is guest elapsed time from driver start through Ethernet stop.
+These are single observations. Host scheduling affects timings.
+
+Case                        ms   Joins   CONNECTs   Publishes   DISCONNECTs
+Fine                     868.1       1          1          11             1
+Silent                  4294.9       1          2           0             0
+CONNACK +600 ms         1386.5       1          1          11             1
+CONNACK +1500 ms        2369.9       1          1          11             1
+Login refused            254.5       1          2           0             0
+Closed after CONNECT     252.4       1          2           0             0
+No DHCP                 6068.8       1          0           0             0
+
+Three more mutations in the temporary network.c were caught in QEMU.
+With one attempt the silent broker saw one CONNECT instead of two.
+With a 400 ms login timeout the 600 ms broker received two CONNECTs and
+no publishes. Extending the work deadline by 30% gave 7908.3 ms without
+DHCP, exceeding the 7000 ms ceiling. Each ran alone against its failing case.
+
+Total caught 70/70. No survivors or excluded behaviors in the final set.
+One initial template edit left an unused printf argument and failed compilation.
+It was replaced with a compiling wrong-key edit before rerunning the suite.
+
+Release image in QEMU
+=====================
+
+  python test/qemu.py "$B"
+  python test/qemu.py "$B" --transient
+  python test/qemu.py "$B" --invalid-battery
+  python test/qemu.py "$B" --low-battery
+  python test/qemu.py "$B" --fault
+
+The harness checks the release bytes against the ELF build's flash inputs,
+pads to 4 MB and uses empty NVS, virtual revision 0.3, calibration version 1,
+GPIO input 0xf0, injected ADC results and the RTC CRC completion bit.
+It checks the PC, register address and sleep-enable bit after the store.
+The test disconnects GDB and terminates the emulator. Signal 15 at that point
+is harness cleanup. See qemu-log.txt for the UART, debugger and broker traces.
+
+Raw 2850 gave 3868 mV, with missing air and light sensors. One saturated
+conversion followed by normal data recovered. Persistent saturation gave
+four ADC loads (two acquisitions), a three-hour timer and only cable GPIO
+wake in four of four runs. Two low acquisitions gave 3002 mV with only
+cable wake and no timer. Forcing the application's reset-reason read to
+ESP_RST_WDT gave failure count 1, no network attempt and a 900 s timer with
+both GPIO wakes masked. This injected the reset reason after ROM startup.
+
+Limitations
+===========
+No board, real Wi-Fi, real USB flashing, phone, Home Assistant or NTP response
+was tested. CPU and Ethernet emulation cannot establish real radio current,
+scan and shutdown times, ADC accuracy, actual sleep and wake, RTC retention,
+supply sag, charger behavior, sensor settling or battery life.

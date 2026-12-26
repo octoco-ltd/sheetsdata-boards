@@ -1,0 +1,73 @@
+# Power and reserve
+
+USB-C feeds IN through F2 and U10. The DC adapter feeds IN through F1 and D1. U5 supplies SYS from IN, the pack or both. U3 supplies logic and U7 supplies the field outputs. All supply negatives share ground.
+
+## Input budget
+
+U4 requests 15 V at 1.5 A. Its 14 kΩ and 4.53 kΩ straps permit lower offers. The USB data pins go to U1. The [Hynetek register guide, pp3–4](https://en.hynetek.com/uploadfiles/site/219/news/eb6cc420-847e-40ec-a352-a86fbeedd331.pdf#page=3) defines the attach, contract and 5 V current fields. FIRMWARE gives the register sequence.
+
+|Qualified source|U5 ceiling|VINDPM|
+|---|---:|---:|
+|Dedicated 5 V default|0.35 A|4.3 V|
+|5 V advertised 1.5 A|1.45 A|4.3 V|
+|5 V advertised 2.4 or 3 A|1.85 A|4.3 V|
+|9 V PD at least 1.5 A|1.45 A|7.6 V|
+|12 or 15 V PD at least 1.5 A|1.45 A|10.6 V|
+|Verified DC alone|1.60 A|10.6 V|
+
+Use the lower available budget when sources overlap. Allow for controller current and regulation error. A PC can permit less than the default. For programming, disconnect field loads and use a data cable. U4 leaves legacy charger detection open. A PD host can decline data.
+
+R68 and R16 set the initial U5 ceiling. For REGN in volts, the nominal current in amperes is (REGN × 10 / 36.7 − 1) / 0.8. At 5 V input and 20 mA REGN load, 4.6–5.0 V gives 0.317–0.453 A. With 1% resistors this becomes 0.294–0.478 A before IC error. REGN can reach 5.2 V at 15 V input. See BQ25798 pp5, 15, 27 and 60–63.
+
+Start at 0.35 A. Keep charging, transmitters and new field loads off during the 500 ms qualification interval. Restore the low ceiling on detach, reset, droop or uncertainty even when the pack keeps U5 powered. Leave OTG disabled.
+
+|Input assumption|Power at SYS|Load|
+|---|---:|---:|
+|4.4 V, 0.35 A, 85%|1.31 W|5.02 W watch|
+|4.4 V, 1.45 A, 85%|5.42 W|5.02 W watch|
+|14.25 V, 0.35 Ω cable, 1.45 A, 92%|18.33 W|18.90 W alarm|
+
+The battery supplies a deficit. Only surplus power is available for charging.
+
+## Battery and charge limits
+
+Use a finished protected 2S pack with independent cell and short-circuit protection. F3 protects the board downstream of J13. Keep the pack leads insulated and observe polarity. D2 shunts reverse current through F3. The diode pulse rating and fuse interrupt rating do not establish safe clearing for a particular pack.
+
+|Setting|Autonomous recovery|Firmware|
+|---|---|---|
+|Charge voltage|8.40 V nominal, up to 8.455 V with tolerance|8.30 V|
+|Current|1.00 A|Up to 0.60 A from surplus|
+|Temperature|Hardware TS limits|10–35 °C within pack limits|
+|Other limits|12 h timer, 120 °C regulation|Pause on alarm, droop or temperature trouble|
+
+CE is grounded, so the pack must accept autonomous recovery before firmware runs. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
+
+Strap the insulated Vishay NTCLE100E3103JB0 bead to the cell side. It measures 10 kΩ at 25 °C with 5% tolerance and B25/85 of 3977 K (pp2, 4). In kΩ, P is the parallel combination of the bead and 36.5. TS/REGN equals P/(6.34 + P).
+
+|TS/REGN|Approximate temperature|Hardware action|
+|---|---:|---|
+|73.3%|0 °C|Stop charging below this temperature.|
+|68.4%|8 °C|Reduce current in the cool band.|
+|44.8%|37 °C|Reduce charge voltage by 400 mV in the warm band.|
+|34.2%|50 °C|Stop charging above this temperature.|
+
+An open sensor gives 85.2% and a short gives zero. Both suspend charging. Keep TS protection enabled. A full pack entering the warm band can trigger battery overvoltage protection (BQ25798 pp45, 52, 82).
+
+## Load model
+
+The SYS budget is 12.6 V times field current divided by boost efficiency, plus 3.48 V times logic current divided by 0.85, plus 0.10 W. These efficiencies are assumptions.
+
+|State|Field mA|Logic mA|Boost efficiency|SYS W|
+|---|---:|---:|---:|---:|
+|Watch|315|125|90%|5.02|
+|Alarm|1350|125|93%|18.90|
+|Reserve alarm|1320|55|88%|19.23|
+|Reserve after shedding|5|55|70%|0.42|
+
+The step budget is 21.9 W or 3.78 A at the assumed 5.8 V loaded SYS floor. It allows 600 mA of logic current. Serialize transmission and chirps. Suppress transmission at siren start. On reserve drop the relays and shed the detectors by 15 minutes or below 6.6 V loaded BAT.
+
+A 7.2 V, 3 Ah pack gives 11.66 Wh after factors of 80% for ageing, 75% accessible capacity and 90% allocation. The 12-hour budget is 0.25 × (19.23 + 1.72) + 11.75 × (0.416 + 0.01) ≈ 10.24 Wh including assumed battery path losses. Actual runtime depends on the pack, temperature and radio duty.
+
+## Heat
+
+At the estimated 63 °C enclosure air temperature, 0.90 W in U7 at an assumed installed 50 K/W gives 108 °C. U5 at 1.4 W and 44.2 K/W would reach 125 °C before thermal regulation. Reduce charging first as thermal headroom falls. At 1.60 A the 0.70 V diode allowance gives 1.12 W in D1. LAYOUT separates conductor heating from these device losses.
