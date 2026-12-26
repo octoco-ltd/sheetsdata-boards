@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Air dial</title>
+<style>body{font:18px system-ui;margin:2em auto;max-width:22em;color:#222}input{font:inherit;width:100%;margin:.2em 0 1em;box-sizing:border-box}</style>
+<h1>Air dial</h1><form method="post">
+<label>Wi-Fi network (empty: radio stays off)<input name="ssid" maxlength="32"></label>
+<label>Password<input name="password" type="password" maxlength="63"></label>
+<label>Metres above sea level<input name="altitude" type="number" min="0" max="3000" value="0"></label>
+<label>Degrees the light reads too warm<input name="offset" type="number" min="0" max="20" step="0.1" value="4"></label>
+<button>Store</button></form><p>This network is open. Do this where you trust the air.</p></html>

@@ -1,0 +1,233 @@
+(footprint "SOT-23-5_TI_DBV0005A"
+	(version 20241229)
+	(generator "air-dial")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "SOT-23-5, land pattern Texas Instruments DBV0005A, drawing 4214839/K: SN74LV1T34 SCLS743E p.24; TPS7A20 comes in the same DBV case (SBVS338H p.4)")
+	(tags "SOT-23")
+	(property "Reference" "REF**"
+		(at 0 -2.5 0)
+		(layer "F.SilkS")
+		(uuid "449fad49-8389-56eb-9015-8a5121a56a9d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Value" "SOT-23-5_TI_DBV0005A"
+		(at 0 2.5 0)
+		(layer "F.Fab")
+		(uuid "a29548a6-49c2-576e-8a11-f9c670213e00")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "e16d83ee-202c-5cc4-9b2e-8e612c827651")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b0ee5d05-57e8-5f48-8ede-867ea02838a3")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -0.4 -1.45)
+		(end 0.8 -1.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "14d5dbd7-08bc-5c3c-b602-2a21bf69f8ff")
+	)
+	(fp_line
+		(start 0.8 -1.45)
+		(end 0.8 1.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "bfb98c8b-7ee0-5dd2-bf24-52dd437f7727")
+	)
+	(fp_line
+		(start 0.8 1.45)
+		(end -0.8 1.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "13313e1d-480d-5307-a4c6-d1c641cf0ec4")
+	)
+	(fp_line
+		(start -0.8 1.45)
+		(end -0.8 -1.05)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "7f6e6606-b07f-5c78-8825-886d7699e714")
+	)
+	(fp_line
+		(start -0.8 -1.05)
+		(end -0.4 -1.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "dd467f86-f8f1-5fcc-be4e-7af6041a2c74")
+	)
+	(fp_line
+		(start -0.8 -1.56)
+		(end 0.8 -1.56)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "759a42a1-40bb-5c8f-ab47-db3655f3e5a0")
+	)
+	(fp_line
+		(start -0.8 1.56)
+		(end 0.8 1.56)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "916a13ab-a5d2-5f8a-b3ce-6444095b3abe")
+	)
+	(fp_circle
+		(center -1.7 -1.55)
+		(end -1.55 -1.55)
+		(stroke
+			(width 0)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "3f492d32-1f4c-540b-9986-44b50f78a6b5")
+	)
+	(fp_line
+		(start -2.1 -1.8)
+		(end 2.1 -1.8)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "7408b536-0d71-546c-bfc2-fa7380739ab9")
+	)
+	(fp_line
+		(start 2.1 -1.8)
+		(end 2.1 1.8)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "4927ed86-4e61-55f8-9c24-be6c3ab6f105")
+	)
+	(fp_line
+		(start 2.1 1.8)
+		(end -2.1 1.8)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "50abffce-5b87-5a9a-a799-7311e63e9da5")
+	)
+	(fp_line
+		(start -2.1 1.8)
+		(end -2.1 -1.8)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "9cdfce2b-69be-5fc7-8a42-8c95b4d11aa6")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "5b4d1a80-e7be-56f1-8813-8432c55d37d6")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -1.3 -0.95)
+		(size 1.1 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.0833)
+		(uuid "eee57328-5aba-5698-aa33-656feadf11e7")
+	)
+	(pad "2" smd roundrect
+		(at -1.3 0)
+		(size 1.1 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.0833)
+		(uuid "d1477a1f-b641-57a4-aa05-4b2340b186af")
+	)
+	(pad "3" smd roundrect
+		(at -1.3 0.95)
+		(size 1.1 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.0833)
+		(uuid "296e9460-91ec-54c5-b916-16e7aea1266f")
+	)
+	(pad "5" smd roundrect
+		(at 1.3 -0.95)
+		(size 1.1 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.0833)
+		(uuid "15a4ffeb-6657-5d2e-bf38-22d430845b35")
+	)
+	(pad "4" smd roundrect
+		(at 1.3 0.95)
+		(size 1.1 0.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.0833)
+		(uuid "3477a149-4173-5157-8efd-e05172e799b5")
+	)
+	(model "${KIPRJMOD}/lib/3d/SOT-23-5.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

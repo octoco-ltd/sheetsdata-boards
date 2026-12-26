@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fern setup</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#f5f6ed;color:#173e32;margin:auto;padding:1rem;max-width:28rem}
+h1,h2,p{margin:.5rem 0} h2{font-size:1.2rem;margin-top:1.4rem}
+form{display:grid;gap:.6rem} label{display:block}
+input,select,button{box-sizing:border-box;border:1px solid #769589;border-radius:.5rem;background:white;color:inherit;font:inherit;padding:.6rem;width:100%}
+input[type=checkbox]{width:auto} button{background:#17523e;color:white;font-weight:600;width:48%}
+button+button{float:right} button:disabled{opacity:.45}
+header{position:sticky;top:0;background:#f5f6ed;border-bottom:1px solid #769589;padding:.4rem 0}
+output{display:block;font-weight:600;color:#783919}
+</style>
+<header><strong>Fern</strong> · <span id="clock">Connecting…</span>
+<output id="result" role="status"></output></header>
+<p id="last"></p>
+<form autocomplete="off" method="post" action="/action">
+<h2>Wi-Fi</h2>
+<label>2.4 GHz network, including hidden networks<input name="ssid" maxlength="32" required></label>
+<label>Wi-Fi password<input type="password" name="pass" maxlength="63" minlength="8"></label>
+Leave a password blank to keep it for the same network or broker account.
+<h2>MQTT</h2>
+<label>Broker hostname or IPv4 address<input name="host" maxlength="253" required></label>
+<label>Port<input name="port" type="number" min="1" max="65535" placeholder="1883"></label>
+<label>User<input name="user" maxlength="64"></label>
+<label>Broker password<input name="password" type="password" maxlength="128"></label>
+<label><input type="checkbox" name="clear" value="1"> Clear the broker login and connect anonymously</label>
+<h2>Plant</h2>
+<label>Name<input name="name" maxlength="48" required></label>
+<label>Probe<select name="mode"><option value="sen">SEN0193</option><option value="res">Resistive with 10 kΩ shunt</option></select></label>
+<p>Put the probe at its usual depth. Take Dry first. You can save now and come back for Wet after watering and draining.</p>
+<span id="points"></span>
+<div><button type="button" data-act="dry">Dry</button><button type="button" data-act="wet">Wet</button></div>
+<p>Use up to 32 UTF-8 bytes for Wi-Fi names and 48 for plants. Use printable ASCII elsewhere. This page closes after five minutes.</p>
+<div><button type="submit" data-act="save">Save</button><button type="button" data-act="cancel">Cancel</button></div>
+</form>
+<script>
+const form=document.forms[0], result=document.querySelector('#result'), points=document.querySelector('#points');
+let nonce, end;
+function busy(value){for(const b of form.querySelectorAll('button')) b.disabled=value}
+function tick(){
+  const s=Math.max(0,Math.ceil((end-Date.now())/1000));
+  document.querySelector('#clock').textContent=Math.floor(s/60)+' min '+s%60+' s left';
+  if(!s)busy(true);
+}
+async function post(action){
+  busy(true);
+  const data=action==='save'?new URLSearchParams(new FormData(form)):new URLSearchParams();
+  data.set('mode',form.elements.mode.value);
+  data.set('action',action);data.set('nonce',nonce);
+  result.textContent=action==='dry'||action==='wet'?'Taking five readings…':'Please wait…';
+  try{
+    const r=await fetch('/action',{method:'POST',body:data});
+    result.textContent=await r.text();
+    if(r.ok && (action==='save'||action==='cancel'))return;
+    if(r.ok)points.textContent=result.textContent;
+  }catch{result.textContent='Lost contact. Check the setup network.'}
+  busy(false);
+}
+form.onsubmit=e=>{e.preventDefault();post('save')};
+for(const b of form.querySelectorAll('button[type=button]')) b.onclick=()=>post(b.dataset.act);
+form.elements.mode.onchange=()=>points.textContent='Changing probes resets calibration on save.';
+busy(true);
+fetch('/status').then(r=>r.text()).then(text=>{
+  const values=new URLSearchParams(text);
+  for(const k of ['ssid','host','port','user','name','mode'])form.elements[k].value=values.get(k);
+  document.querySelector('#last').textContent='Last error: '+values.get('error');
+  nonce=values.get('nonce');points.textContent=values.get('points');
+  end=Date.now()+1000*Number(values.get('left'));busy(false);tick();setInterval(tick,1000);
+}).catch(()=>result.textContent='Could not read settings. Reload this page.');
+</script>
+</html>

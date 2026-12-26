@@ -1,0 +1,7 @@
+(kicad_wks (version 20231118) (generator "pl_editor")
+ (setup(textsize 1.5 1.5)(linewidth 0.18)(textlinewidth 0.15)(left_margin 6)(right_margin 6)(top_margin 6)(bottom_margin 6))
+ (rect(name "Border")(start 0 0 ltcorner)(end 0 0))
+ (line(name "Footer")(start 0 6 lbcorner)(end 0 6))
+ (tbtext "${TITLE}" (name "Title")(pos 3 3 lbcorner)(font(size 1.6 1.6)bold))
+ (tbtext "SCHEMATIC      /      ${ISSUE_DATE}      /      REV ${REVISION}        •        ${#}  OF  ${##}" (name "Page")(pos 3 3)(font(size 1.35 1.35))(justify right))
+)

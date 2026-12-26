@@ -1,0 +1,112 @@
+(footprint "TestPad_1.5mm"
+	(version 20241229)
+	(generator "air-dial")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Test pad 1.5 mm, bare copper, for a probe or a soldered wire")
+	(tags "test point")
+	(property "Reference" "REF**"
+		(at 0 -1.4 0)
+		(layer "F.SilkS")
+		(uuid "f00ff122-e7b6-5a3b-a7c7-3726287736a8")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Value" "TestPad_1.5mm"
+		(at 0 1.4 0)
+		(layer "F.Fab")
+		(uuid "dd656241-1370-5360-89d4-ff616562e828")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "151d69be-5df6-5e2b-a95b-f66f4b6874df")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "7aa71c5b-1168-5695-b333-e55b7a683cee")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(attr exclude_from_pos_files exclude_from_bom)
+	(fp_line
+		(start -1 -1)
+		(end 1 -1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "66701650-371f-5e09-b48a-223fc0769c80")
+	)
+	(fp_line
+		(start 1 -1)
+		(end 1 1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "92642fe3-26d9-5c12-be30-6ed8c9b67d34")
+	)
+	(fp_line
+		(start 1 1)
+		(end -1 1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "12eb4bdc-1e04-5783-a054-de12e408ece3")
+	)
+	(fp_line
+		(start -1 1)
+		(end -1 -1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "6197190e-6b3d-5bdd-bd2d-71ad1a828094")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "a807d14b-7bd3-57da-8f4f-bc2d907dd591")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(pad "1" smd circle
+		(at 0 0)
+		(size 1.5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "8d9c6746-0eb9-53cd-b5f4-54e69df6e9ab")
+	)
+)

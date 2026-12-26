@@ -1,0 +1,211 @@
+(footprint "D_SOD-123_onsemi"
+	(version 20241229)
+	(generator "air-dial")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "SOD-123, recommended footprint onsemi case 425 issue H: MBR0520L datasheet p.4. Pin 1 = cathode, band")
+	(tags "diode SOD-123")
+	(property "Reference" "REF**"
+		(at 0 -1.9 0)
+		(layer "F.SilkS")
+		(uuid "0a2bd657-abe9-51cf-8ea8-1500f22f6597")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(property "Value" "D_SOD-123_onsemi"
+		(at 0 1.9 0)
+		(layer "F.Fab")
+		(uuid "601f28d7-269f-5212-bec7-412dbb3d9f34")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "9042d9ff-adf9-54b7-83da-51f61082353f")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "c564f874-a19d-537a-888c-6525440dacc3")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.191)
+			)
+		)
+	)
+	(attr smd)
+	(fp_line
+		(start -1.35 -0.8)
+		(end 1.35 -0.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "425100f5-76ee-5e37-9ca6-7cc0f0c852dd")
+	)
+	(fp_line
+		(start 1.35 -0.8)
+		(end 1.35 0.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "f67119c6-34ee-5cd6-b711-578b67be1018")
+	)
+	(fp_line
+		(start 1.35 0.8)
+		(end -1.35 0.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "af19a8cb-5853-5a68-81fd-a9d7128466e8")
+	)
+	(fp_line
+		(start -1.35 0.8)
+		(end -1.35 -0.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "1d7e2a27-c83d-5c96-ab39-cbf5b38bd07d")
+	)
+	(fp_line
+		(start -0.75 -0.8)
+		(end -0.75 0.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "7f5ca4af-28dd-5a58-828a-fe6933083a12")
+	)
+	(fp_line
+		(start 1.35 -0.95)
+		(end -2.35 -0.95)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "b55b1fb7-edd1-50b8-846f-036204107e4b")
+	)
+	(fp_line
+		(start -2.35 -0.95)
+		(end -2.35 0.95)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3d512474-8376-594d-955c-cb463ec2a539")
+	)
+	(fp_line
+		(start -2.35 0.95)
+		(end 1.35 0.95)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "092f7af1-44ae-5ae2-86eb-47b430288db9")
+	)
+	(fp_line
+		(start -2.6 -1.15)
+		(end 2.6 -1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "10c59f6b-07dd-552a-b094-20f376117d5a")
+	)
+	(fp_line
+		(start 2.6 -1.15)
+		(end 2.6 1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "9aaded9c-704f-5c18-9313-cf29e2304611")
+	)
+	(fp_line
+		(start 2.6 1.15)
+		(end -2.6 1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "01c8da96-c89a-53c4-aa97-bdfe6f23e498")
+	)
+	(fp_line
+		(start -2.6 1.15)
+		(end -2.6 -1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "3b7063cf-049b-53de-9463-24ca6c64ddbb")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "61b6fc6b-bdf5-5b0f-b0f7-d766c784723b")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -1.635 0)
+		(size 0.91 1.22)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.1099)
+		(uuid "377b5c55-3d49-5661-a2c1-c62ec7c15cea")
+	)
+	(pad "2" smd roundrect
+		(at 1.635 0)
+		(size 0.91 1.22)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.1099)
+		(uuid "c14d21a7-99db-51f9-90a6-248916858626")
+	)
+	(model "${KIPRJMOD}/lib/3d/D_SOD-123.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

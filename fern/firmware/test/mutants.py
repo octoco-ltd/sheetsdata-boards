@@ -1,0 +1,146 @@
+"""Run one compiling production edit at a time against the unmodified host tests."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+# Each needle must occur exactly once. A broken build is a harness error.
+edits = {
+    "messages.c": [
+        ('fern/%s/state", id', 'fern/%s/data", id'),
+        ('%08" PRIx32', '%04" PRIx32'),
+        ('id, c->session, c->seq', 'id, c->session, c->seq+1'),
+        ('PRId64, s->ts', 'PRId64, s->ts*1000'),
+        ('? s->pct :', '? 100-s->pct :'),
+        ('? s->soil :', '? 2*s->soil :'),
+        ('? s->temp :', '? s->rh :'),
+        ('? s->rh :', '? s->temp :'),
+        ('? s->light :', '? s->raw :'),
+        ('light ? s->raw :', 'light ? s->raw+1 :'),
+        ('.125, .25, 1', '.125, .5, 1'),
+        ('bat ? s->bat :', 'bat ? s->bat*2 :'),
+        ('bat && !c->usb', 'bat && c->usb'),
+        ('? s->rssi :', '? -s->rssi :'),
+        ('c->low ?', 'c->usb ?'),
+        ('"light_sat"', '"light_error"'),
+        ('homeassistant/%s/', 'ha/%s/'),
+        ('"Probe ADC"', '"Probe"'),
+        ('"signal_strength"', '"voltage"'),
+        ('"°C"', '"°F"'),
+        ('9000', '900'),
+        ('value_json.%s }}', 'value_json.temp_%s }}'),
+        ('if value_json.%s else', 'if not value_json.%s else'),
+        ('Fern Rev B', 'Fern Rev A'),
+        ('send(ctx, &m, 1, true);', 'send(ctx, &m, 0, true);'),
+        ('send(ctx, &m, 1, true))', 'send(ctx, &m, 1, false))'),
+        ('c->discovery = false', 'c->discovery = true'),
+    ],
+    "form.c": [
+        ('number > 65535', 'number > 99999'),
+        ('number > 65535', 'number >= 65535'),
+        ('cap <= 1', 'cap < 1'),
+        ('!strcmp(s.host, saved->host) && ', ''),
+        (' && s.port == saved->port', ''),
+        ('!strcmp(s.user, saved->user) &&', ''),
+        ('!strcmp(saved->ssid, s.ssid)', 'strcmp(saved->ssid, s.ssid)'),
+        ('number : 1883', 'number : 1884'),
+        ('strlen(s->pass) >= 8', 'strlen(s->pass) >= 7'),
+        ('if (*clear) {', 'if (!*clear) {'),
+        ('if (strcmp(token, nonce))', 'if (!strcmp(token, nonce))'),
+        ('s.resistive == draft->resistive', 's.resistive != draft->resistive'),
+        ('octet > 255', 'octet > 256'),
+        ('value > 0x10ffff', 'value > 0x11ffff'),
+    ],
+    "settings.c": [
+        ('!nvs_commit(h)', 'true'),
+        ('r.crc = checksum(&r);', 'r.data.port++; r.crc = checksum(&r);'),
+        ('*s = r.data;', '*s = r.data; s->name[0] = 0;'),
+    ],
+    "rules.c": [
+        ('0.2688', '0.5376'), ('100000', '200000'),
+        ('-6 + 125.0', '-6 + 120.0'), ('175.0', '170.0'),
+        ('mv < 3600', 'mv <= 3600'), ('mv < 3300', 'mv <= 3300'),
+        ('mv >= 3700', 'mv > 3700'), ('mv < 3750', 'mv < 3700'),
+        ('10800000', '1080000'), ('if (brownout)', 'if (!brownout)'),
+        ('? read_mv() : mv', '? mv : mv'),
+        ('c->failures < 4', 'c->failures < 3'),
+        ('regular && !c->skip', 'regular && c->skip'),
+        ('++c->daily == 96', '++c->daily == 95'),
+        ('c->next = now + PERIOD;', 'c->next = now;'),
+        ('span > 5 *', 'span > 4 *'),
+        ('(double)soil/bat', '(double)soil/(2*bat)'),
+    ],
+    "rules.h": [
+        ('SESSION_MS = 6100', 'SESSION_MS = 8100'), ('STOP_MARGIN_MS = 650', 'STOP_MARGIN_MS = 950'),
+        ('JOIN_MS = 2200', 'JOIN_MS = 3200'), ('LOGIN_MS = 2000', 'LOGIN_MS = 400'),
+        ('RECONNECT_MS = 100', 'RECONNECT_MS = 10000'), ('ATTEMPTS = 2', 'ATTEMPTS = 1'),
+    ],
+}
+
+
+def run(work):
+    result = subprocess.run(["sh", "test/run.sh"], cwd=work, text=True,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45)
+    if result.returncode == 0:
+        return False
+    if not any(marker in result.stdout.lower() for marker in
+               ("assertion failed", "assertionerror", "assertion `", "addresssanitizer:", "runtime error:")):
+        raise RuntimeError(result.stdout)
+    return True
+
+
+def main():
+    total = 0
+    missed = []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for folder in ("main", "test"):
+            shutil.copytree(root / folder, work / folder)
+        if run(work):
+            raise RuntimeError("Baseline failed")
+        for name, changes in edits.items():
+            source = work / "main" / name
+            original = source.read_text()
+            for before, after in changes:
+                assert original.count(before) == 1 and before != after, (name, before)
+                source.write_text(original.replace(before, after))
+                total += 1
+                label = f"{total}: {name} {before!r} -> {after!r}"
+                caught = run(work)
+                source.write_text(original)
+                print("caught" if caught else "SURVIVED", label, flush=True)
+                if not caught:
+                    missed.append(label)
+    print(f"{total-len(missed)}/{total} caught, {len(missed)} survived", *missed, sep="\n")
+    if missed or total < 40:
+        raise SystemExit(1)
+
+
+def radio_tests(work):
+    import asyncio
+    import network
+
+    # First prove all scenarios pass on the same setup without the change.
+    asyncio.run(network.run(work))
+    for case, before, after in [
+        ("silent", "i < ATTEMPTS", "i < 1"),
+        ("slow600", ".timeout_ms = LOGIN_MS", ".timeout_ms = 400"),
+        ("no DHCP", "SESSION_MS * 1000", "SESSION_MS * 1300"),
+    ]:
+        try:
+            asyncio.run(network.run(work, case, (before, after)))
+        except network.RadioMismatch as exc:
+            print(f"caught {before} -> {after}: {exc}", flush=True)
+        else:
+            raise AssertionError(f"survived {before} -> {after}")
+    print("3/3 network faults caught")
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:2] == ["--network"]:
+        with tempfile.TemporaryDirectory() as tmp:
+            radio_tests(Path(sys.argv[2] if len(sys.argv) > 2 else tmp).resolve())
+    else:
+        main()

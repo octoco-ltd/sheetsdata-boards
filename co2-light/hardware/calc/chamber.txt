@@ -1,0 +1,4 @@
+share of the light that leaves through the ring (estimate)
+  white solder mask                      floor sends back  60 %   32.8 %    100 % of the white board
+  black solder mask                      floor sends back   7 %   25.3 %     77 % of the white board
+  black, white print round the lights    floor sends back  35 %   28.8 %     88 % of the white board

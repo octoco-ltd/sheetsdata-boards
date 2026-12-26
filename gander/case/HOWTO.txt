@@ -1,0 +1,37 @@
+Case for Gander, the alarm controller, board revision A
+https://sheetsdata.com/blog/astra-designs-an-alarm-controller
+
+A design example, not printed yet. AI can make mistakes: use it at your own risk (LICENSE.txt).
+130 x 155 x 27.5 mm.
+
+PRINT (the files in print/ lie the way they are printed), PETG, 0.2 mm layers, no supports
+No filament with metal or carbon: the antennas are inside.
+  base.stl     with a brim
+  cover.stl    with a brim, on its face
+  band.stl     together with the cover, in black
+  marks.stl    together with the cover, in white
+  lights.stl   clear plastic, three light guides
+  spring.stl   presses the lid switch
+  pin.stl      the PAIR button's rod
+
+YOU ALSO NEED
+  2 screws M3 x 10 for the cover
+  4 screws M3 x 6 for the board: the two beside the antennas of nylon (cut their threads with a steel screw first)
+  a protected battery pack 2S1P of 18650 cells, at most 72 x 39 x 20 mm (POWER.md says what it must do)
+  a 16 mm hook and loop strap, cable ties, screws for your wall
+
+BUILD
+  1. Glue the three light guides into the cover and push the spring into its pocket.
+  2. Screw the board onto its four posts.
+  3. Lay the battery on its shelves. Put the temperature bead in the valley between the cells.
+     Lead the wires out beside the strap, then close the strap.
+  4. Hang the base on two screws and lock it with two more through the lower holes.
+  5. Bring the wires in through the back, or break out the tabs in the lower edge. Tie each cable
+     to its bridge.
+  6. Plug in the terminals, and the battery last: check with a meter that plus is on pin 1.
+  7. Lay the PAIR rod into its slot. Hook the cover in at the top, swing it shut, turn the two
+     screws in from below.
+
+The lid switch notices the cover when its lower edge is about 4 mm open.
+
+step/ has the parts for CAD. case.py is the source (CadQuery).

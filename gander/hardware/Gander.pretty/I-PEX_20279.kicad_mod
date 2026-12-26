@@ -1,0 +1,13 @@
+(footprint "I-PEX_20279" (version 20241229) (generator "Gander") (layer "F.Cu")(attr smd)
+(property "Reference" "REF**" (at 0 -3.1999999999999997) (layer "F.SilkS")(effects(font(size 0.8 0.8)(thickness 0.12))))
+(property "Value" "I-PEX_20279" (at 0 3.56) (layer "F.Fab")(effects(font(size 0.8 0.8)(thickness 0.12))))
+(fp_rect(start -2.0000 -1.6200)(end 2.0000 1.9800)(stroke(width 0.05)(type solid))(fill none)(layer "F.Fab"))
+(fp_rect(start -2.230 -1.850)(end 2.230 2.210)(stroke(width 0.05)(type solid))(fill none)(layer "F.CrtYd"))
+
+(pad "C" smd rect (at 0.00000 1.52500)(size 1 1.05)(layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "S1" smd rect (at -1.47500 0.00000)(size 1.05 2.2)(layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "S2" smd rect (at 1.47500 0.00000)(size 1.05 2.2)(layers "F.Cu" "F.Paste" "F.Mask"))
+(model "${KIPRJMOD}/Gander.3dshapes/I-PEX_20279.step" (offset(xyz 0 0 0))(scale(xyz 1 1 1))(rotate(xyz 0 0 0)))(zone(net 0)(net_name "")(layer "F.Cu")(hatch edge 0.5)(connect_pads(clearance 0))(min_thickness 0.1)
+(keepout(tracks not_allowed)(vias not_allowed)(pads not_allowed)(copperpour not_allowed)(footprints allowed))
+(fill(thermal_gap 0.3)(thermal_bridge_width 0.3))
+(polygon(pts(xy -0.94 -1.1)(xy 0.94 -1.1)(xy 0.94 0.99)(xy -0.94 0.99)))))

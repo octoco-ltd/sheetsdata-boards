@@ -1,0 +1,10 @@
+The designs in this repository (schematics, board layouts, manufacturing files, parts lists,
+cases, pictures and notes): you may use, change, make and sell them, without asking and
+without naming us. They come AS IS, WITHOUT WARRANTY OF ANY KIND, express or implied,
+including fitness for a purpose. We are not liable for any damage that comes from using them.
+
+The firmware is under the licence in its own folder.
+
+Symbols, footprints and 3D models from the KiCad libraries, by their authors, some of them
+changed: CC BY-SA 4.0 with KiCad's exception for designs.
+https://www.kicad.org/libraries/license/

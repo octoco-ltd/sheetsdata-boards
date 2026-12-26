@@ -1,0 +1,11 @@
+*.kicad_prl
+fp-info-cache
+*-backups/
+_autosave-*
+~*.lck
+build/
+sdkconfig
+sdkconfig.old
+__pycache__/
+.DS_Store
+!fern/hardware/build/

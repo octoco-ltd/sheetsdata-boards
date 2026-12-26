@@ -1,0 +1,16 @@
+board with parts: x -31.0 to 31.0, y -30.6 to 31.5, z 6.1 to 15.7
+ok   base       in 1 piece, 12.2 cm3, overlap with the board 0.00 mm3, nearest part 0.41 mm away (x 0.0, y 0.0)
+ok   body       in 1 piece, 7.8 cm3, overlap with the board 0.00 mm3, nearest part 0.81 mm away (x -19.7, y -17.2)
+ok   light ring in 1 piece, 1.2 cm3, overlap with the board 0.00 mm3, nearest part 0.44 mm away (x 20.9, y -15.7)
+ok   lid        in 1 piece, 3.0 cm3, overlap with the board 0.00 mm3, nearest part 0.10 mm away (x 0.0, y 15.0)
+ok   base against body: overlap 0.00 mm3
+ok   base against light ring: overlap 0.00 mm3
+ok   base against lid: overlap 0.00 mm3
+ok   body against light ring: overlap 0.00 mm3
+ok   body against lid: overlap 0.00 mm3
+ok   light ring against lid: overlap 0.00 mm3
+ok   lid pressed 0.6 mm at the back, against the body: overlap 0.02 mm3
+ok   lid pressed 1.0 mm at the back, against the body: overlap 0.29 mm3
+spring finger (estimate): 0.1 mm above the switch, about 6.9 N/mm in PETG; the switch clicks at 1.5 N, after 0.47 mm of travel at the finger; the lid can go 1.0 mm. So the finger may sit up to 0.47 mm too low before it holds the switch down, or 0.53 mm too high before it misses it
+air-dial-case.step and four STL files written, each lying as it prints
+problems: 0

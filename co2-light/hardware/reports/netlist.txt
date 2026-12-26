@@ -1,0 +1,1 @@
+120 parts, pads and holes; 334 connected pins, 34 left open on purpose; 56 nets; differences from design.py: 0

@@ -1,0 +1,9 @@
+(footprint "VEML7700-TT" (version 20241229) (generator "pcbnew") (layer "F.Cu") (attr smd)
+(fp_rect (start -3.6999999999999997 -2.05) (end 3.6999999999999997 2.05) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+(fp_rect (start -3.4 -1.75) (end 3.4 1.75) (stroke (width 0.05) (type default)) (fill none) (layer "F.Fab"))
+(pad "1" smd rect (at -1.905 0.9) (size 0.7 1.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "2" smd rect (at -0.635 0.9) (size 0.7 1.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "3" smd rect (at 0.635 0.9) (size 0.7 1.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+(pad "4" smd rect (at 1.905 0.9) (size 0.7 1.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+
+ (model "${KIPRJMOD}/Fern.3dshapes/VEML7700-TT.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0))))
