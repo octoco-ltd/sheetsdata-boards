@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gander</title>
+<style>
+body{max-width:44rem;margin:auto;padding:1em;background:#f2f3ed;color:#182e30;font:16px/1.5 system-ui}
+h1{letter-spacing:-.05em}h2{font-size:1.1em;margin:.4em 0}
+section,fieldset{margin:1em 0;background:white;padding:1em;border:1px solid #c2d0cc;border-radius:.6em}
+label{display:inline-grid;margin:.3em;vertical-align:top;font-size:.9em}
+button,input,select{font:inherit;padding:.55em;border:1px solid #95aba5;border-radius:.35em;max-width:100%;box-sizing:border-box}
+button{margin:.25em;background:#115d57;color:white;cursor:pointer}button:hover{background:#0b3934}
+output{font-weight:600;color:#9c3809;display:block}legend{font-weight:bold}
+</style>
+<h1>Gander</h1>
+<section><h2 id="panel">Connecting…</h2><div id="summary"></div><output id="note"></output></section>
+<script>
+const $=id=>document.getElementById(id);
+async function send(body){
+  $('note').textContent='Sending…';
+  try{
+    const res=await fetch('/do',{method:'POST',headers:{'X-Gander':'1'},body});
+    if(res.ok && body.startsWith('DETAILS ')){show(await res.json());$('note').textContent='Details at '+new Date().toLocaleTimeString()}else $('note').textContent=await res.text();
+  }catch{$('note').textContent='Connection lost. Check the panel.'}
+}
+function show(v){
+    if(v.ready===undefined){
+      $('panel').textContent=v.panel.replaceAll('_',' ');
+      return;
+    }
+    $('panel').textContent=v.panel.replaceAll('_',' ') + (v.ready?' · ready':'') +
+      (v.tamper?' · TAMPER':'')+(v.trouble?' · trouble':'')+(v.siren?' · siren on':'');
+    $('summary').textContent=[v.battery+' mV',v.usb?'USB enabled':'',v.refusal?'Last refusal: '+['','already armed','settings or storage','battery or pack check','tamper','testing','power or zone unavailable','open contact'][v.refusal]:'',v.bypass?'Bypassed: '+Array.from({length:8},(_,i)=>v.bypass&(1<<i)?i+1:'').filter(Boolean).join(', '):'',v.mains?'Mains':'Reserve',v.limited?'Limited':'',
+      v.testing?'Testing pack':v.proof?'Pack checked':'Pack check required',
+      v.cut?'Check siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
+      ...Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unknown'?'':(i+1)+' '+v['z'+(i+1)])].filter(Boolean).join(' · ');
+    if($('usb')) $('usb').checked=!!v.usb;
+    if(v.log) $('summary').textContent+=' · Recent events: '+v.log.sort((a,b)=>b[0]-a[0]).map(e=>e.join(' ')).join(', ');
+}
+async function refresh(){
+  try{
+    show(await (await fetch('/do',{method:'POST',headers:{'X-Gander':'1'},body:'details'})).json());
+  }catch{$('panel').textContent='Offline';$('summary').textContent=''}
+  setTimeout(refresh,1000);
+}
+refresh();
+</script>
+<section><h2>Commissioning</h2>
+Setup closes after two minutes. Tests operate real loads. Warn everyone first.
+<p>For a pack check, save the settings first. Reopen setup on battery alone with the siren connected.</p>
+<label>USB data for ten minutes<input type="checkbox" id="usb" onchange="send(this.checked?'usb-on':'usb-off')"></label>
+<button onclick="send('check')">Check pack with siren</button>
+<button onclick="send('bell')">Sound for 1 s</button>
+<button onclick="send('gate')">Pulse gate</button>
+<button onclick="send('light')">Light on</button>
+<button onclick="send('off')">Light off</button></section>
+<form id="form" autocomplete="off">
+<fieldset><legend>Replace settings</legend>
+<label>Wi-Fi name<input maxlength="32" required></label>
+<label>Wi-Fi password<input type="password" minlength="8" maxlength="63" required></label>
+<label>MQTT host<input maxlength="96" required></label>
+<label>Port<input type="number" min="1" max="65535" value="1883" required></label>
+<label>MQTT user<input maxlength="48"></label>
+<label>MQTT password<input type="password" maxlength="64"></label>
+<label>New panel code<input type="password" pattern="[0-9]{6,8}" required></label>
+<label>Country<input pattern="[A-Z]{2}" maxlength="2" placeholder="ZA" required></label>
+<label>Exit seconds<input type="number" min="0" max="300" value="30" required></label>
+<label>Entry seconds<input type="number" min="0" max="300" value="20" required></label>
+<label>Gate milliseconds<input type="number" min="100" max="5000" value="500" required></label>
+<label>Supply<select><option value="0">USB or mixed</option><option value="1">DC only, USB isolated</option></select></label>
+<label>Max sag in mV<input type="number" min="50" max="800" required></label>
+<label>Max remaining drop in mV<input type="number" min="10" max="300" required></label>
+</fieldset>
+<fieldset><legend>EU868 · OTAA</legend>
+<label>Approved antenna and region<input id="radio" type="checkbox"></label>
+<div id="keys" hidden><label>JoinEUI<input pattern="[a-fA-F0-9]{16}"></label>
+<label>DevEUI<input pattern="[a-fA-F0-9]{16}"></label>
+<label>AppKey<input type="password" pattern="[a-fA-F0-9]{32}"></label></div></fieldset>
+<div id="zones"></div><button>Save and restart</button>
+</form>
+<script>
+$('radio').onchange=()=>$('keys').hidden=!$('radio').checked;
+for(let i=1;i<=8;i++) $('zones').insertAdjacentHTML('beforeend',
+  '<fieldset><legend>Zone '+i+'</legend><label>Name<input maxlength="24"></label>'+
+  '<label>Type<select><option value="0">Unused</option><option value="1">Door or window</option>'+
+  '<option value="2">Motion</option><option value="3">Always on</option></select></label>'+
+  '<label>Entry delay<input type="checkbox"></label><label>Home<input type="checkbox"></label>'+
+  '<label>Warm-up seconds<input type="number" min="0" max="240" value="60" required></label></fieldset>');
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const fields=[...$('form').querySelectorAll('input,select')].filter(el=>!el.closest('[hidden]'));
+  send(fields.map(el=>el.type==='checkbox'?Number(el.checked):el.value).join('\n')+'\n');
+  window.scrollTo(0,0);
+};
+</script></html>

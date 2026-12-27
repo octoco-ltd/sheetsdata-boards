@@ -1,0 +1,194 @@
+"""Compile one altered rule at a time. Only a failed assertion counts as a kill."""
+from pathlib import Path
+import subprocess
+import tempfile
+
+faults = {
+    "zones": [
+        *[(f"v {op} {n}", f"v {op[0]} {n}") for op, n in
+          [("<=",750),(">=",950),("<=",1430),(">=",1550),("<=",2040),(">=",2230),("<=",2900)]],
+        ("rail < 3100", "rail < 3099"), ("rail > 3480", "rail > 3481"),
+        ("mv < 0", "mv < -1"), ("return a[4]", "return a[1]"),
+        ("streak == 3", "streak == 2"), (">= 500", "> 500"),
+        ("now - f->changed >= 500", "value == INVALID || now - f->changed >= 500"),
+        ("line == SHORTED ||", ""), ("line == CUT ||", ""),
+        ("line == INVALID", "line == UNKNOWN"), ("home && !z->home", "home && z->home"),
+        ("!available", "available"), ("z->delay ?", "!z->delay ?"),
+        ("z->kind == ALWAYS", "z->kind == UNUSED"),
+    ],
+    "panel": [
+        ("state == AWAY ||", ""), ("state == HOME ||", ""),
+        ("state == ENTRY", "state == OFF"), ("p->mode = OFF", "p->mode = HOME"),
+        ("m->panel.mode = ALARM", "m->panel.mode = ENTRY"),
+        ("m->panel.mode == ALARM) return", "m->panel.mode == OFF) return"),
+        ("m->test = m->gate = m->light = 0", "m->test = 0"),
+        ("p->mode == OFF && ready", "p->mode == OFF || ready"),
+        ("p->home = a == ARM_HOME", "p->home = a == ARM_AWAY"),
+        ("s->exit_s * 1000u", "s->exit_s * 999u"),
+        ("s->entry_s * 1000u", "s->entry_s * 1001u"),
+        ("p->mode = ENTRY", "p->mode = ALARM"),
+        ("p->mode == EXITING ||", ""), ("p->mode == HOME)", "p->mode == ENTRY)"),
+        ("p->trigger = zone", "p->trigger = 0"),
+        ("ready && !m->gate", "ready"), ("now + s->gate_ms", "now + 1"),
+        ("3600000", "360000"), ("m->light = 0;\n        break;", "m->light = 1;\n        break;"),
+        ("now + 1000;", "now + 1001;"), ("now >= m->deadline", "now > m->deadline"),
+        ("case DENIED:", "case DENIED: p->mode = OFF; break;"),
+        ("m->panel.mode == OFF && now", "m->panel.mode == ALARM && now"), ("now < m->test", "now <= m->test"),
+    ],
+    "power": [
+        ("350, 43", "500, 43"), ("s->dc_only &&", ""), ("1600, 106", "1850, 106"),
+        ("!(s->pd1 & 64)", "!(s->pd1 & 8)"), ("response != 1", "response == 1"),
+        ("i < 4", "i < 3"), ("i >= 6", "i >= 5"), ("1450, 76", "1450, 43"),
+        ("v == 3", "v == 5"), ("v == 4", "v == 6"),
+        ("s->bus >= 13900", "s->bus >= 11000"), ("1850, 1850", "1850, 1450"),
+        ("> 450", "> 500"), ("s->sys < 5800", "s->sys <= 5800"),
+        ("s->bat < 7000", "s->bat <= 7000"), ("s->bat >= 6600", "s->bat > 6600"),
+        ("s->bat <= 8455", "s->bat < 8455"), ("s->ts >= 500", "s->ts > 500"),
+        ("s->ts <= 654", "s->ts < 654"), ("!s->ts_status;", "true;"),
+        ("!s->fault[0] &&", ""), ("!s->fault[1]", "true"),
+        ("!alarm &&", ""), ("!droop && temperature", "temperature"), ("proven &&", ""),
+        ("since >= 500;", "since > 500;"), ("s->bat < p->baseline", "s->bat > p->baseline"),
+    ],
+    "messages": [
+        ("counter <= *last", "counter < *last"), ("len != 5", "len != 4"),
+        ("bytes[0] > 0x13", "bytes[0] > 0x14"), ("ms > 3000", "ms >= 3000"),
+        ("now < ledger->time","false"), ("sum + ms > 33000","sum + ms > 36000"),
+        ("!retained &&",""),("!duplicate &&",""),("offset == 0 &&",""),
+        ("length == total &&",""),("!memchr(data, 0, length)","true"),
+        ("!memcmp(topic, expected, topic_len)","true"),
+        (r'payload_on\":\"1\",\"payload_off\":\"0', r'payload_on\":\"0\",\"payload_off\":\"1'),
+        ("'OFF' if value_json.", "'ON' if value_json."),
+        ("i >= 11) ?", "i > 11) ?"), ("CLEAR {{ value }}","DISARM {{ value }}"),
+        ("now + 30000","now + 30001"), ("r->last == v.mode","true"),
+    ],
+    "outputs": [("900000", "910000"), ("300000", "310000"),
+        ("600000", "600001"), ("86400000", "86400001"), ("i < 4", "i < 3"),
+        ("rtc - j->rtc", "60000"), ("? 60000", "? 30000")],
+    "log": [("40 : 12", "41 : 12"), ("40 : 12", "40 : 11"),
+            ("old->reason == why && old->zone == zone", "false"), ("e->reason == TRIGGER ||", ""),
+            ("seq != seq", "seq == seq")],
+    "setup": [("n >= 6", "n >= 5"), ("n <= 8", "n <= 9")],
+}
+
+with tempfile.TemporaryDirectory() as tmp:
+    folder = Path(tmp)
+    binary = folder / 'run'
+    flags = ['cc', '-std=c11', '-Imain', '-O0']
+    sources = [Path('main', k+'.c') for k in faults] + [Path('test/rules.c')]
+    objects = {}
+    for source in sources:
+        obj = folder / (source.stem+'.o')
+        subprocess.run(flags + ['-c', source, '-o', obj], check=True)
+        objects[source.stem] = obj
+    survivors = []
+    total = 0
+    for name, cases in faults.items():
+        original = Path('main',name+'.c').read_text()
+        for old,new in cases:
+            assert old in original, (name,old)
+            mutant = folder / 'fault.c'
+            mutant.write_text(original.replace(old,new,1))
+            subprocess.run(flags + [mutant] + [p for k,p in objects.items() if k != name] +
+                           ['-lm','-o',binary],check=True)
+            run = subprocess.run([binary], cwd=tmp, capture_output=True, timeout=10)
+            total += 1
+            if run.returncode == 0 or b'assert' not in run.stderr.lower():
+                survivors.append((name,old,new,run.returncode))
+        print(name, len(cases), flush=True)
+    from host import build,shims
+    shims(folder)
+    more = {
+        "web": ("web", [
+            ('setup_network() && !strcmp(ip, "192.168.4.1")','setup_network()',9),
+            ('strcmp(marker, "1")','false',9),
+            ('time_ms() >= expires[fd]', 'false',9)]),
+        "store": ("store", [
+            ('*j = mirror;\n    else', '*j = mirror, j->until = 0;\n    else',31),
+            ('if (outgoing) xQueueOverwrite', 'if (false) xQueueOverwrite',31)]),
+        "auth": ("auth", [
+            ("sizeof hash) == 0","1) == 0",8),
+            ("b->retry > now","false",8),
+            ("return &broker","return &web[0]",8),
+            (" : b->delay * 2"," : b->delay",8),
+            ("return &web[i]", "return &web[1]",8),
+            ("20000, 32", "1000, 32",8)]),
+        "guard": ("main", [
+            ("!settings.port || view.setup ||", "view.setup ||",45),
+            ("!settings.port || view.setup ||", "!settings.port ||",43),
+            ("view.usb || view.mode == EXITING", "view.mode == EXITING",44),
+            ("view.mode == EXITING || view.mode == ENTRY", "view.mode == ENTRY",48),
+            ("view.mode == EXITING || view.mode == ENTRY", "view.mode == EXITING",49),
+            ("journal.lost = origin + now;", "journal.lost = 0;",46),
+            ("journal.lost >= 895000", "journal.lost > 895000",46),
+            ("journal.lost = 0;", "(void)0;",47),
+            *[("if (durable ||", f"if ((durable && view.mode != {mode}) ||",50)
+              for mode in ("EXITING","AWAY","HOME","OFF")],
+            ("view.tamper = journal.tamper;", "view.tamper = 0;",51),
+            ("machine.panel = journal.panel;", "machine.panel = journal.panel; journal.until=0;",42),
+            ("if (view.tamper) return 4;", "if (view.tamper) return 0;",32),
+            ("if (xQueueReceive(receipts, &id, 0)) acknowledge(&journal, id);",
+             "if (priority(&journal)) acknowledge(&journal, priority(&journal)->seq);",37),
+            ("if (restart) {","if (false) {",35),
+            ("view.rescue = now >=", "view.rescue = false && now >=",36),
+            ("z.kind == ALWAYS ||", "false ||",33),
+            ("if (lid == 7)", "if (0)",17),
+            ("esp_task_wdt_add(NULL)", "0",17),
+            ("esp_task_wdt_reset()", "0",17),
+            (".trigger_panic = true",".trigger_panic = false",17),
+            ("pdMS_TO_TICKS(20)", "pdMS_TO_TICKS(40)",17),
+            ("s.valid && (b.floor", "!s.valid || (b.floor",2),
+            ("view.floor && ((alarm", "view.floor && view.pack && ((alarm",15),
+            ("now-start >= 100","now-start >= 500",4),
+            ("    bool wake = changed","    if (view.bell) view.tx = false; bool wake = changed",10),
+            ("view.tx = settings.port","view.tx = true || settings.port",40),
+            ("now + 600000;", "now + 1000;",25),
+            ("usb_end = now + 600000","usb_end = now + 6000000",12),
+            ("next = now + 600000","next = now + 60000",25),
+            ("usb_end = pair_end = 0","pair_end = 0",25),
+            ("triple = now + 750", "triple = now + 500",24),
+            ("record(&journal, BYPASS", "record(&journal, FAULT",24),
+            ("s.fault[0] & ~4", "s.fault[0] & ~32",27),
+            ("fault_since >= 3000", "fault_since >= 5000",26),
+            ("fresh || edges","fresh",29),
+            ("journal.bypass |= bit", "journal.bypass = 0",13),
+            ("aux_retry = now + 30000", "aux_retry = now + 60000",14),
+            ("if (aux_fault) view.tamper","if (0) view.tamper",14),
+            ("if (view.cut || bell_fault)","if (0)",18),
+            ("now + 400", "now",19),
+            ("healthy >= 600000","healthy >= 601000",20),
+            ("if (a == CLEAR) clear_faults()", "if (0) clear_faults()",20)]),
+        "transport": ("net", [
+            ("esp_mqtt_client_subscribe_single(client, ha_commands, 1)", "1",23),
+            (" || snapshot().rescue", "", 23),
+            ("e->retain, e->dup", "false, e->dup",23),
+            ("e->retain, e->dup", "e->retain, false",23),
+            ("now - sent >= 5000","now - sent > 5000",23),
+            ("id == inflight","id != inflight",23),
+            ("v.tx && loop_alive()", "v.tx && !v.chirp && loop_alive()",23),
+            ("body, 0, 0, false","body, 0, 1, false",23),
+            ("inflight < 0 ? 1000", "inflight < 0 ? 30000",23),
+            ("!atomic_load(&online)", "false",23),
+            ("e->current_data_offset,", "0,",23)]),
+        "drivers": ("board", [
+            ("if (!release_bell) ESP_ERROR_CHECK(gpio_hold_dis(21));", "",1),
+            ("gpio_hold_en(21)","0",1),
+            ("level(21, v->bell)", "level(21, false)",1),
+            ("gpio_get_level(44)", "false",1),
+            ("v->chirp ? 128", "v->chirp ? 64",1),
+            ("raw >= 4095", "raw > 4095",1),
+            ("gpio_hold_en(38)", "0",1),
+            ("phy_enable_pad(enabled)", "phy_enable_pad(true)",1)])}
+    for fixture,(name,cases) in more.items():
+        original=Path("main",name+".c").read_text()
+        for old,new,case in cases:
+            assert old in original,old
+            (folder/(name+'.c')).write_text(original.replace(old,new,1))
+            build(folder,fixture)
+            r=subprocess.run([folder/fixture,str(case)],cwd=folder,capture_output=True,timeout=10)
+            total+=1
+            if r.returncode==0 or b'assert' not in r.stderr.lower():
+                survivors.append((name,old,new,r.returncode))
+        print(name,len(cases),flush=True)
+    print(total-len(survivors), 'of', total, 'caught by assertions')
+    if survivors:
+        raise SystemExit(str(survivors))

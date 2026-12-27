@@ -1,0 +1,129 @@
+Release build
+
+test/reproduce.sh ran two clean ESP32-S3 builds in sequence with
+SOURCE_DATE_EPOCH=1700000000 and two Make jobs. cmp found identical
+application and merged images. The files in release/ matched the builds.
+Both passed shasum -a 256 -c SHA256SUMS. esptool image_info reported
+valid checksums and validation hashes for the bootloader and application.
+
+Offset       Bytes    Contents
+0x000000    13,408    Bootloader
+0x008000     3,072    Partition table
+0x010000   879,872    Application
+0x000000   945,408    Merged image
+
+5d2f24fb2529bfd732ccacc6b952d47d780bc2f5f38fb58d6036a9f51b86a7d4  gander-esp32s3-app.bin
+b2062b904f5f5a3e818feb92e02b89beaa1ebdadfecb19e0e344a7f2a13c553c  gander-esp32s3.bin
+
+test/installer.py used the NVS generator and an in-memory programmer.
+It verified a blank identity write and readback, refusal to overwrite
+an occupied identity and detection of a mismatched readback.
+
+Host checks
+
+test/run.sh --mutants passed. The C tests ran with AddressSanitizer and
+UndefinedBehaviorSanitizer. The rule walk counted 3,354 alarms in
+1,000,000 transitions. The charger model passed five injected failures.
+Node checked 20 discovery records, retained state and 13 decoder vectors.
+Jinja rendered 20 discovery templates against seven states apiece.
+
+The guard ran in 20 ms steps. With an unconfirmed tamper, no restart
+occurred during setup, while USB data remained enabled or on a board
+without settings. The configured cases restarted on expiry. A restart
+due during exit or entry waited for the full ten-second delay. Requests
+to save exit, Away, Home and disarm contained the new mode on that tick.
+With and without prompt receipts, 300 openings gave six events and two
+save requests. The storage model exercised a failed write and retry.
+
+The host restarted the guard in a fresh process with a checkpoint and
+one second of elapsed RTC time. AUX was commanded on either side of
+the restart and motion on zone 3 raised an alarm event. AUX was on at
+894,980 ms from the first reserve sample and off at 895,000 ms. A
+power-on with the same recorded outage shed AUX on the first sample.
+A held lid survived a restart without another tamper event. Closing and
+reopening it produced a new event. The GPIO model saw the siren hold
+released at cold initialization and on the first drive after warm boot.
+
+The MQTT model observed a QoS 1 subscription to the device's /ha topic
+and checked retained and duplicate commands, slow receipts and a full
+outbox. HTTP checks covered setup access, request markers, idle expiry
+and public state. The authentication model counted 61 checks in
+3,840 simulated seconds of rotating addresses.
+
+Radio and simulated day
+
+test/radio.sh ran RadioLib with simulated SPI, interrupts, time and a
+private server. Without a gateway, ordinary traffic made one join with
+the broker online and nine with it offline in separate simulated days.
+Emergency retries were 10 to 20 seconds apart. Missing ACKs produced
+no delivery receipt. Checks included channel and power limits, disarm
+codes, replay, failed storage and a different zone after repeat traffic.
+
+The server saw frame counter 0 before a reset in the receive window and
+confirmed counter 1 after it. In separate runs after an acknowledged
+frame, twelve warm restores led to counter 1 and twelve cold restores
+to counter 97. A valid RTC airtime copy survived warm restarts. With a
+bad checksum, the model observed the flash allowance charged to airtime.
+
+test/day.py ran 24 simulated hours with an armed guard, input jitter,
+glitches, hourly supply interruptions and openings every 18 minutes.
+The broker model alternated 30 seconds absent and 30 seconds answering
+immediately. No join was accepted.
+
+  4,320,000 guard ticks
+        131 events and 131 simulated broker receipts
+      2,552 state publications and 1,920 discovery and availability messages
+        261 guard checkpoints and 481 radio persistence calls
+        160 join transmissions
+    235,672 ms reserved airtime with a peak rolling sum of 11,936 ms
+  2,099,500 ms commanded siren time
+
+test/mutants.py caught 179 of 179 C mutations by assertion failure.
+test/radio_mutants.py caught 9 of 9 radio mutations by assertion failure.
+
+OpenETH scenarios
+
+test/qemu.py passed with a local MQTT broker, HTTP, simulated power
+and radio, preset settings and pack proof. Seven deliberate crashes
+produced eight boots sharing a temporary flash file. The broker saw
+25 event publications. The public state exposed only the panel mode.
+Reconnection succeeded with eight idle web clients. Interrupted exit
+resumed armed and interrupted entry resumed in alarm. Retained and
+duplicate disarm commands left the alarm active.
+
+The guard first reported the door alarm at guest 15,826 ms and the
+siren command at 15,944 ms. During an outage with a simulated cold
+pack and failing writes the readings were 23,834 and 23,934 ms.
+The broker logged an alarm PUBACK between each pair of guard lines.
+The streams do not measure physical delivery or siren latency.
+
+Other checks covered Home, motion bypass, bus loss, sag, AUX, lid,
+siren fault and clearing via /ha. The low SYS case showed bell=0 and
+then bell=1 on recovery, with tx=1 at both readings. Simulated radio
+confirmed an alarm with broker ACK withheld and confirmed arming after
+broker shutdown. With the network task suspended and broker connected,
+the simulated radio reported fallback after 5,249 ms.
+
+Release image under GDB
+
+test/release.py checked the embedded build time, application, partition
+table, production settings and absence of the selected simulator strings.
+It booted the merged image in QEMU with the matching ELF, erased flash
+padding, a simulated ADC calibration eFuse and no settings or I2C chips.
+GDB supplied ADC completion and saturated readings.
+
+One boot reached the first drive at 1,804 guest ms. The debugger measured
+3,001 intervals in 60,025 guest ms, averaging 20.002 ms. The range was
+16 to 24 ms. No intervals fell outside 15 to 25 ms. Drive 3,001 showed
+54,018 conversions. Trouble stayed set, ready stayed clear and bell,
+AUX, gate and light stayed off. QEMU logged an icount sleep warning.
+The harness terminated QEMU after the measurement.
+
+Limits
+
+The release boot did not exercise an armed trip. OpenETH used a separate
+test image. No physical board, Wi-Fi shutdown stall, watchdog reset,
+GPIO21 or AUX waveform, USB enumeration, charger, pack, brownout, flash
+endurance, RF link, live Home Assistant instance or broker ACL was tested.
+The simulated day measured logical operations. Neither acknowledgements
+nor commanded outputs establish that anyone received or heard an alarm.
