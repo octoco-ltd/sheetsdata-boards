@@ -100,7 +100,7 @@ Pages refer to the stated edition or the SheetsData document keyed by the BOM's 
 
 76 × 56 mm at the outline centerline, **16 mm wider and 16 mm taller** than 60 × 40, or 11 mm more in each dimension than A. The extra width keeps the 17.5 mm magnetics and output can clear of the switch and makes room for the input fuse and wider suppressor. The extra height puts copper around the regulator, separates the control row from SW and leaves room for the mounting pattern and isolated sensor. Four insulated M3 standoffs at (4,4), (72,4), (4,52), (25,52) mm from top left, positive down. Limit heads to 6 mm diameter. Support the board at the connectors when tightening. Never clamp the tongue.
 
-Order 1.6 mm FR-4, two layers, 1 oz copper on each, green mask, routed outline. The 2 mm open slot is in Edge.Cuts. Allow the router radius at its root. The mask web minimum is 0.10 mm. Front paste only, rear legend intentionally empty. gerbers/ uses the original KiCad sheet origin, including both metric Excellon files. The job file counts the outline stroke in its bounding box.
+Order 1.6 mm FR-4, two layers, 1 oz copper on each, black mask, white print, routed outline. The 2 mm open slot is in Edge.Cuts. Allow the router radius at its root. The mask web minimum is 0.10 mm. Front paste only, rear legend intentionally empty. gerbers/ uses the original KiCad sheet origin, including both metric Excellon files. The job file counts the outline stroke in its bounding box.
 
 [JLCPCB published PCB capabilities](https://jlcpcb.com/capabilities/pcb-capabilities), accessed 2026-12-26, unpaginated. Rules below are in mm. Common limits are set conservatively where KiCad combines categories.
 
