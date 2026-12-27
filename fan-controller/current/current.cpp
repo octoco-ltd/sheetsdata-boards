@@ -4,7 +4,8 @@
 //   current settings <gerber folder>              a few settings solved directly, as JSON: what the page's sums are tested against
 //   current pack     <gerber folder> <out folder> writes flow.bin (the fields and the drawing) and, for the fan controller, facts.json
 //
-// It knows two boards by the names of their files: our 24 V fan controller and our CO2 light. Section 3 has a function for each.
+// It knows our boards by the names of their files: the 24 V fan controller, the CO2 light and Fern, the plant monitor.
+// Section 3 has a function for each.
 //
 // 1  read the factory files (Gerber copper with net and pad names, silkscreen, outline, drill)
 // 2  lay each net on a grid of 0.05 or 0.1 mm, its layers joined by plated holes and soldered legs
@@ -291,18 +292,18 @@ static void read_drill(const string& path, bool plated, vector<Hole>& out) {
 
 static Board read_board(const string& dir) {
     Board b;
-    auto file = [&](const string& end, bool must = true) {   // KiCad's names: "<board>-F_Cu.gtl"
-        for (const auto& f : std::filesystem::directory_iterator(dir)) if (f.path().string().ends_with(end)) return f.path().string();
-        if (must) fail("no file " + end + " in " + dir);
+    auto file = [&](const string& part, bool must = true) {   // KiCad's names: "<board>-F_Cu.gtl", or .gbr
+        for (const auto& f : std::filesystem::directory_iterator(dir)) if (f.path().filename().string().find(part) != string::npos) return f.path().string();
+        if (must) fail("no file " + part + " in " + dir);
         return string();
     };
-    const string top = file("-F_Cu.gtl"), stem = std::filesystem::path(top).filename().string();
-    b.name = stem.substr(0, stem.size() - string("-F_Cu.gtl").size());
+    const string top = file("-F_Cu."), stem = std::filesystem::path(top).filename().string();
+    b.name = stem.substr(0, stem.find("-F_Cu."));
     b.copper.push_back(read_gerber(top));
     for (int k = 1; !file(".g" + std::to_string(k), false).empty(); k++) b.copper.push_back(read_gerber(file(".g" + std::to_string(k))));
-    b.copper.push_back(read_gerber(file("-B_Cu.gbl")));
-    b.silk = read_gerber(file("-F_Silkscreen.gto"));
-    b.outline = read_gerber(file("-Edge_Cuts.gm1"));
+    b.copper.push_back(read_gerber(file("-B_Cu.")));
+    b.silk = read_gerber(file("-F_Silkscreen."));
+    b.outline = read_gerber(file("-Edge_Cuts."));
     read_drill(file("-PTH.drl"), true, b.holes);
     read_drill(file("-NPTH.drl"), false, b.holes);
 
@@ -751,7 +752,7 @@ static Copper lay(const Board& board, const Stack& stack, const string& net, con
                     for (const Hole& o : board.holes) if (o.plated && !o.via && distance_to(s, o.c) < 0) hole = &o;
                     if (hole) near(hole->c, hole->r, [&](int c, double d) { if (d <= hole->r) cells.push_back(c); });
                     else for (int y = 0; y < n.ny; y++) for (int x = 0; x < n.nx; x++)
-                        if (distance_to(s, {n.x0 + (x + 0.5) * h, n.y0 + (y + 0.5) * h}) < 0) cells.push_back(l * N + y * n.nx + x);
+                        if (n.fill[l * N + y * n.nx + x] > 0 && distance_to(s, {n.x0 + (x + 0.5) * h, n.y0 + (y + 0.5) * h}) < 0) cells.push_back(l * N + y * n.nx + x);   // not in the hole of a via
                 }
             }
             if (cells.size() == before) fail("no pad " + name);
@@ -780,7 +781,7 @@ static double measured(const Copper& n, const Flow& f, int pin) {
 
 // ------------------------------------------------------------------------------------------------
 // 3. The boards: which pin carries what, and where the wires are drawn. Another board, made in KiCad, needs another
-//    function like the two below, a line in `plan`, and nothing else.
+//    function like those below, a line in `plan`, and nothing else.
 
 using Amps = vector<double>;     // one number for each load
 
@@ -820,6 +821,7 @@ struct Plan {
     vector<Vec> left_out;        // print that isn't drawn
     vector<string> lamps;        // parts that shine, one for each load
     double dark = 0;             // what a lamp takes when it doesn't
+    double unit = 1;             // A for each unit of a load
     vector<Loss> lost;
     vector<Setting> settings;    // solved again without the sums, as a check
 };
@@ -913,6 +915,7 @@ static Plan co2_light() {
     p.most = each(0, kLights, kFull, 0);
     p.drawn = 0.04;                                      // A for each mA: 40 times what flows
     p.dark = kIdle;
+    p.unit = 1e-3;                                       // the lights are set in mA
     const string plug = "J1.A4 J1.A9 J1.B4 J1.B9", plug_back = "J1.A1 J1.A12 J1.B1 J1.B12";
     p.nets = {
         {"/Power/VBUS_IN", false, {{plug, in, in}, {"F1.1", from_in, from_in}}, 0.05, 2, 1e-4},
@@ -946,9 +949,61 @@ static Plan co2_light() {
     return p;
 }
 
+// Fern, the plant monitor. It has two states, and the loads are the battery's current in each: awake, when the design
+// counts everything into the radio module, and asleep, when the current goes many small ways. A third load only lights
+// D1, whose current is part of what the board takes awake. Which state lasts how long is up to the page.
+static Plan fern() {
+    // Asleep, uA, from the design notes: three sets of resistors at 4.2 V, and what the chips take. The notes count 30 more
+    // as a reserve for the battery, the flash and leakage. Nobody knows where on the board that flows, so it isn't here.
+    constexpr double kGate = 8.9, kSense = 4.2, kDivider = 2.1, kRegulator = 4.1, kCharger = 2, kClamp = 2, kModule = 5, kAir = 1, kLight = 0.5;
+    constexpr double kSleepers = kModule + kAir + kLight, kBattery = kGate + kDivider + kRegulator + kSleepers + kCharger + kClamp, kAll = kBattery + kSense;
+    constexpr double kSending = 0.345, kBrighter = 5000;   // A at the most; and how much stronger the page draws the sleep
+    // Shares of the battery's current: awake, asleep.
+    auto flows = [&](double awake, double asleep) { return Amps{0, awake, asleep / kAll}; };
+    auto pin = [&](const string& name, double awake, double asleep) { return Pin{name, flows(awake, asleep), flows(awake, asleep)}; };
+    Plan p;
+    p.stack = {{kOunce, kOunce}, {1.545e-3}};              // from the KiCad board: 1.51 mm between the copper of the two sides
+    p.input = flows(1, kAll);
+    p.most = {1, kSending, kAll * 1e-6 * kBrighter};
+    p.drawn = 8;                                           // times what flows: 345 mA would look dark beside the fan controller's 2 A
+    p.lamps = {"D1"};
+    auto supply = [&](const string& name, const vector<Pin>& pins) { p.nets.push_back({name, false, pins, 0.05, 2, 5e-5}); };
+    supply("/RAW", {pin("R18.1", 0, -kSense), pin("Q1.3", -1, -kBattery), pin("J2.1", 1, kAll)});
+    supply("/BAT", {pin("R17.1", 0, -kGate), pin("R15.1", 0, -kDivider), pin("U2.3", 0, -kCharger), pin("D3.1", 0, -kClamp),
+                    pin("U3.1", -1, -kRegulator - kSleepers), pin("Q1.2", 1, kBattery)});
+    supply("/V33", {pin("U1.1", -1, -kModule), pin("U4.3", 0, -kAir), pin("U5.2", 0, -kLight), pin("U3.5", 1, kSleepers)});
+    supply("/REV", {pin("R17.2", 0, kGate), pin("Q2.3", 0, -kGate)});
+    supply("/VBAT_ADC", {pin("R15.2", 0, kDivider), pin("R16.1", 0, -kDivider)});
+    // Most of the module's current comes out at the large pad underneath it, the rest at its ground pin: 300 and 45 mA is a guess.
+    const double pad = 300 / 345.0;
+    p.nets.push_back({"/GND", true, {pin("U1.19", pad, kModule), pin("U1.9", 1 - pad, 0), pin("Q2.2", 0, kGate), pin("R18.2", 0, kSense), pin("R16.2", 0, kDivider),
+        pin("U3.2", 0, kRegulator), pin("U2.2", 0, kCharger), pin("D3.2", 0, kClamp), pin("U4.4", 0, kAir), pin("U5.3", 0, kLight), pin("J2.2", -1, -kAll)}, 0.05, 6, 1e-4});
+
+    auto at = [](double x, double y) { return Vec{x, y - 55}; };   // from the top left corner, as in KiCad
+    auto way = [&](vector<Vec> route, double awake, double asleep, bool back, double spread, double soak, double light, int open) {
+        Amps amps = flows(awake * p.drawn, asleep * p.drawn);
+        p.ways.push_back({route, amps, back, spread, soak, light, open});
+    };
+    way({at(47.5, 37), at(30.95, 37)}, 1, kAll, false, 0.55, 0.45, 0.5, -1);      // J2, the battery
+    way({at(30.95, 35), at(47.5, 35)}, 1, kAll, true, 0.55, 0.45, 0.36, 1);
+    way({at(27.24, 36), at(25.36, 36.95)}, 1, kBattery, false, 0.3, 0.3, 0.2, 0);                 // Q1
+    way({at(15.14, 23.95), at(12.86, 23.95)}, 1, kSleepers, false, 0.22, 0.4, 0.2, 0);            // U3
+    way({at(24.77, 33.3), at(26.43, 33.3)}, 0, kGate, false, 0.3, 0.3, 0.3, 0);                   // R17
+    way({at(25.36, 40.5), at(27.24, 39.55)}, 0, kGate, false, 0.22, 0.3, 0.3, 0);                 // Q2
+    way({at(30.82, 41.8), at(29.18, 41.8)}, 0, kSense, false, 0.3, 0.3, 0.3, 0);                  // R18
+    way({at(24.97, 15.6), at(26.62, 15.6)}, 0, kDivider, false, 0.3, 0.3, 0.3, 0);                // R15
+    way({at(26.62, 17.3), at(24.97, 17.3)}, 0, kDivider, false, 0.3, 0.3, 0.3, 0);                // R16
+    p.labels = {{"Battery", at(39.8, 32.6), -1}};
+    p.lost = {{"on RAW, from J2 to Q1", {{"/RAW", "J2.1", "Q1.3"}}}, {"on BAT, from Q1 to U3", {{"/BAT", "Q1.2", "U3.1"}}},
+              {"on 3.3 V, from U3 to U1", {{"/V33", "U3.5", "U1.1"}}}, {"in the ground, from U1 to J2", {{"/GND", "U1.19", "J2.2"}}}};
+    p.settings = {{"awake", {0, kSending, 0}}, {"asleep", {0, 0, kAll * 1e-6}}};
+    return p;
+}
+
 static Plan plan(const Board& board) {   // known by the name of its files
     if (board.name == "fan") return fan_controller();
     if (board.name == "air-dial") return co2_light();
+    if (board.name == "Fern") return fern();
     fail("no plan for the board " + board.name + ": write one in section 3");
 }
 
@@ -1169,8 +1224,8 @@ static void print_numbers(const Board& board, const Plan& plan) {
     const Facts f = facts(plan, all);
     for (const Setting& s : plan.settings) {
         const Reading a = reading(f, s.set), b = solved_directly(board, plan, s.set);
-        const double unit = plan.lamps.empty() ? 1 : 1e-3;   // lights are set in mA
-        std::printf("\n%s: %.4g %s drawn\n", s.name.c_str(), a.input, plan.lamps.empty() ? "A" : "mA");
+        const double unit = plan.unit;
+        std::printf("\n%s: %.4g %s drawn\n", s.name.c_str(), a.input, unit == 1 ? "A" : "mA");
         for (size_t w = 0; w < a.lost.size(); w++)
             std::printf("   lost in the copper %s: %.4f mV as a sum, %.4f solved again\n", plan.lost[w].what.c_str(), a.lost[w] * unit * 1e3, b.lost[w] * unit * 1e3);
         std::printf("   heat in the copper: %.4g mW as a sum, %.4g solved again\n", a.heat * unit * unit * 1e3, b.heat * unit * unit * 1e3);
@@ -1505,7 +1560,7 @@ int main(int argc, char** argv) {
     const Plan plan = ::plan(board);
     if (what == "numbers") print_numbers(board, plan);
     if (what == "settings") {
-        const double unit = plan.lamps.empty() ? 1 : 1e-3;   // lights are set in mA
+        const double unit = plan.unit;
         string all;
         for (const Setting& s : plan.settings) {
             const Reading r = solved_directly(board, plan, s.set);
