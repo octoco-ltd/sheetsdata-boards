@@ -212,6 +212,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 
 | | |
 |---|---|
+| 0.6, fifth issue, 27 December 2026 | The SheetsData logo, 4 mm tall, at the foot of the dial between 400 and 2400, instead of the name typed in the middle. **Front print only**, on the board and in the frame: no net, copper, mask, paste, hole, part or placement changes, and the design rule check finds what it found before. The two Gerber reports in `reports/` were made before this issue. |
 | 0.6, fourth issue, 26 December 2026 | Firmware added. It compiles and its rules are tested on a computer; it hasn't run on a board yet. No change to schematic, board, Gerber files, parts and placement. |
 | 0.6, third issue, 26 December 2026 | USB plug: USB4105-GF-A-060 instead of USB4105-GF-A, because that one isn't for sale at JLCPCB. Same maker's drawing, same pads, shell tabs 0.60 instead of 0.95 mm. The name changes in the drawing, the board file and the lists. **No net, no copper and no Gerber file changes.** |
 | 0.6, second issue | Placement file: angles of the underside corrected. Order note: white marks decide, all four tabs are cut. Four sentences in the notes corrected. **No change to schematic, board and Gerber files.** |

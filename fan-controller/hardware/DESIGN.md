@@ -100,7 +100,7 @@ Pages refer to the stated edition or the SheetsData document keyed by the BOM's 
 
 76 × 56 mm at the outline centerline, **16 mm wider and 16 mm taller** than 60 × 40, or 11 mm more in each dimension than A. The extra width keeps the 17.5 mm magnetics and output can clear of the switch and makes room for the input fuse and wider suppressor. The extra height puts copper around the regulator, separates the control row from SW and leaves room for the mounting pattern and isolated sensor. Four insulated M3 standoffs at (4,4), (72,4), (4,52), (25,52) mm from top left, positive down. Limit heads to 6 mm diameter. Support the board at the connectors when tightening. Never clamp the tongue.
 
-Order 1.6 mm FR-4, two layers, 1 oz copper on each, black mask, white print, routed outline. The 2 mm open slot is in Edge.Cuts. Allow the router radius at its root. The mask web minimum is 0.10 mm. Front paste only, rear legend intentionally empty. gerbers/ uses the original KiCad sheet origin, including both metric Excellon files. The job file counts the outline stroke in its bounding box.
+Order 1.6 mm FR-4, two layers, 1 oz copper on each, black mask, white print, routed outline. The 2 mm open slot is in Edge.Cuts. Allow the router radius at its root. The mask web minimum is 0.10 mm. Front paste only. The rear legend is the SheetsData logo alone, 4 mm tall, with no via under it. gerbers/ uses the original KiCad sheet origin, including both metric Excellon files. The job file counts the outline stroke in its bounding box.
 
 [JLCPCB published PCB capabilities](https://jlcpcb.com/capabilities/pcb-capabilities), accessed 2026-12-26, unpaginated. Rules below are in mm. Common limits are set conservatively where KiCad combines categories.
 
@@ -112,12 +112,12 @@ Order 1.6 mm FR-4, two layers, 1 oz copper on each, black mask, white print, rou
 |Hole to hole|0.20 via, 0.45 pad|0.45|
 |Via drill/diameter|0.15/0.25, preferred drill ≥0.20|0.30/0.50 floors plus ring rule|
 |Routed edge, nonplated slot|0.20 copper setback, 1.0 slot|0.50 setback, 1.0 groove setting, 2.0 actual opening|
-|Legend|1 high, 0.15 stroke, 0.15 pad clearance|1 / 0.15 / 0.15, board labels 0.16 stroke|
+|Legend|1 high, 0.15 stroke, 0.15 pad clearance|1 / 0.15 / 0.15, board labels 0.16 stroke, logo 0.16 at its thinnest|
 |Finished PTH tolerance|+0.13/−0.08|1.30 terminal holes finish at 1.22–1.43 versus 1.00 nominal pins and Kefa’s 1.20–1.30 range|
 
 CPL.csv includes all 31 devices on Top in millimeters, X right, Y up, negative Y as in the fabrication data. Rotation is KiCad front-view counterclockwise modulo 360. Used footprint origins for SMT and upright diodes. For the other leaded parts moved pin-1 anchors to nominal body centers using the project geometry. Confirm JLC's library rotation and placement preview, especially U1, U2, polarized parts and outward-facing terminals. Assemble SMT first. Hand fit formed diodes and other through-hole parts if the assembler cannot insert them. Check the resistor, ceramic, trimmer and mounting clearances with physical samples before volume assembly.
 
-Local symbols, footprints and STEP files derive from the [KiCad 10 libraries](https://www.kicad.org/libraries/license/) by KiCad library contributors, CC BY-SA 4.0 with the KiCad exception. Changes include the HVS value alias, Q1 drills, silk widths and project-relative models. The terminal and fuse STEP files are simplified dimensional proxies drawn for this project. The terminal shell covers the physical envelope. Screw heads and wire openings are illustrative. Other generic models also omit tolerances.
+The SheetsData logo footprint is ours, from our brand files. The other local symbols, footprints and STEP files derive from the [KiCad 10 libraries](https://www.kicad.org/libraries/license/) by KiCad library contributors, CC BY-SA 4.0 with the KiCad exception. Changes include the HVS value alias, Q1 drills, silk widths and project-relative models. The terminal and fuse STEP files are simplified dimensional proxies drawn for this project. The terminal shell covers the physical envelope. Screw heads and wire openings are illustrative. Other generic models also omit tolerances.
 
 ### Procurement snapshot
 
