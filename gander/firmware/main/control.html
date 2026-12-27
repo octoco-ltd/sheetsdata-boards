@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gander</title>
+<style>
+body{max-width:44rem;margin:auto;padding:1em;background:#f2f3ed;color:#182e30;font:16px/1.5 system-ui}
+h1{letter-spacing:-.05em}h2{font-size:1.1em;margin:.4em 0}
+section,fieldset{margin:1em 0;background:white;padding:1em;border:1px solid #c2d0cc;border-radius:.6em}
+label{display:inline-grid;margin:.3em;vertical-align:top;font-size:.9em}
+button,input,select{font:inherit;padding:.55em;border:1px solid #95aba5;border-radius:.35em;max-width:100%;box-sizing:border-box}
+button{margin:.25em;background:#115d57;color:white;cursor:pointer}button:hover{background:#0b3934}
+output{font-weight:600;color:#9c3809;display:block}legend{font-weight:bold}
+</style>
+<h1>Gander</h1>
+<section><h2 id="panel">Connecting…</h2><div id="summary"></div><output id="note"></output></section>
+<script>
+const $=id=>document.getElementById(id);
+async function send(body){
+  $('note').textContent='Sending…';
+  try{
+    const res=await fetch('/do',{method:'POST',headers:{'X-Gander':'1'},body});
+    if(res.ok && body.startsWith('DETAILS ')){show(await res.json());$('note').textContent='Details at '+new Date().toLocaleTimeString()}else $('note').textContent=await res.text();
+  }catch{$('note').textContent='Connection lost. Check the panel.'}
+}
+function show(v){
+    if(v.ready===undefined){
+      $('panel').textContent=v.panel.replaceAll('_',' ');
+      return;
+    }
+    $('panel').textContent=v.panel.replaceAll('_',' ') + (v.ready?' · ready':'') +
+      (v.tamper?' · TAMPER':'')+(v.trouble?' · trouble':'')+(v.siren?' · siren on':'');
+    $('summary').textContent=[v.battery+' mV',v.usb?'USB enabled':'',v.refusal?'Last refusal: '+['','already armed','settings or storage','battery or pack check','tamper','testing','power or zone unavailable','open contact'][v.refusal]:'',v.bypass?'Bypassed: '+Array.from({length:8},(_,i)=>v.bypass&(1<<i)?i+1:'').filter(Boolean).join(', '):'',v.mains?'Mains':'Reserve',v.limited?'Limited':'',
+      v.testing?'Testing pack':v.proof?'Pack checked':'Pack check required',
+      v.cut?'Check siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
+      ...Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unknown'?'':(i+1)+' '+v['z'+(i+1)])].filter(Boolean).join(' · ');
+    if($('usb')) $('usb').checked=!!v.usb;
+    if(v.log) $('summary').textContent+=' · Recent events: '+v.log.sort((a,b)=>b[0]-a[0]).map(e=>e.join(' ')).join(', ');
+}
+async function refresh(){
+  try{
+    show(await (await fetch('/state',{cache:'no-store'})).json());
+  }catch{$('panel').textContent='Offline';$('summary').textContent=''}
+  setTimeout(refresh,1000);
+}
+refresh();
+</script>
+<section><label>Panel code<input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+<div id="actions"></div></section>
+<script>
+for(const [action,label] of Object.entries({ARM_HOME:'Arm home',ARM_AWAY:'Arm away',DISARM:'Disarm',
+  DETAILS:'Show details',CLEAR:'Clear faults',GATE:'Pulse gate',LIGHT_ON:'Light on',LIGHT_OFF:'Light off'})){
+  const b=document.createElement('button');
+  b.textContent=label;
+  b.onclick=()=>{send(action+' '+$('pin').value);$('pin').value=''};
+  $('actions').append(b);
+}
+</script></html>

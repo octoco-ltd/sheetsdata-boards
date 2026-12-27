@@ -15,7 +15,7 @@ Each folder has the same three:
 
 - `hardware/`: the KiCad project with its own libraries, the Gerbers, the parts list and the placement file, and notes with the datasheet page behind each value.
 - `case/`: the printed parts as STL and STEP, their source, and how to put it together.
-- `firmware/`: source, tests, and a guide to load and set it up. Gander's is in review and follows.
+- `firmware/`: source, tests and a guide to load it and set it up. Gander and Fern come with a finished file.
 
 ## Good to know
 

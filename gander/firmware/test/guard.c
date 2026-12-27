@@ -1,0 +1,387 @@
+#define _POSIX_C_SOURCE 200809L
+#include <unistd.h>
+#include "app.h"
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdlib.h>
+#include <assert.h>
+#include <string.h>
+#include <stdint.h>
+#define RTC_NOINIT_ATTR
+#define ESP_ERROR_CHECK(x) assert((x)==0)
+#define configASSERT assert
+#define pdTRUE 1
+#define pdPASS 1
+#define ESP_MAC_WIFI_STA 0
+typedef unsigned TickType_t;
+#define pdMS_TO_TICKS(x) (x)
+typedef struct {unsigned size,full;char data[512];} Queue;
+typedef Queue *QueueHandle_t;
+static Queue qs[4];
+static int indexQ;
+Queue *xQueueCreate(int n,int size){Queue *q=qs+indexQ++;q->size=size;return q;}
+int xQueueSend(Queue *q,const void *data,int wait){memcpy(q->data,data,q->size);return q->full=1;}
+int xQueuePeek(Queue *q,void *data,int wait){if(q->full)memcpy(data,q->data,q->size);return q->full;}
+int xQueueReceive(Queue *q,void *data,int wait){int ok=xQueuePeek(q,data,wait);q->full=0;return ok;}
+#define xQueueOverwrite(q,p) xQueueSend(q,p,0)
+#define xQueueReset(q) ((q)->full=0)
+static uint64_t t,rtc_base=1000;
+static int watched,fed;
+static Inputs input;
+static unsigned writes,tx,ms;
+static bool broken,usb;
+static jmp_buf tick;
+Settings settings;
+char unit_key[17]="test";
+typedef struct {int timeout_ms,trigger_panic;} esp_task_wdt_config_t;
+int esp_task_wdt_reconfigure(esp_task_wdt_config_t *w){assert(w->timeout_ms==1000&&w->trigger_panic);return 0;}
+int esp_task_wdt_add(void *unused){watched++;return 0;}
+int esp_task_wdt_reset(void){fed++;return 0;}
+uint64_t esp_timer_get_time(void){return t*1000;}
+uint64_t esp_rtc_get_time_us(void){return (t+rtc_base)*1000;}
+void vTaskDelay(int d){}
+#ifdef DAY
+#define pause_ms guard_pause
+#endif
+int xTaskGetTickCount(void){return t;}
+void xTaskDelayUntil(TickType_t *w,TickType_t d){assert(d==20);longjmp(tick,1);}
+static int reset_reason=1;
+int esp_reset_reason(void){return reset_reason;}
+int esp_read_mac(uint8_t *mac,int what){memset(mac,0,6);return 0;}
+#define xTaskCreatePinnedToCore(...) pdPASS
+#define xTaskCreate(...) pdPASS
+#define ESP_RST_POWERON 1
+bool store_init(Journal *j){return true;}
+void board_init(void){}
+void start_network(void){}
+void key_release(void){}
+Inputs scan(void){return input;}
+bool radio_quiet(void){return false;}
+int signal_dbm(void){return -61;}
+void usb_data(bool on){usb=on;}
+void notify_network(void){}
+static unsigned resets,held_bell;
+static uint64_t reset_times[5];
+void hold_bell(void){held_bell++;}
+void esp_restart(void){assert(resets<4);reset_times[resets++]=t;}
+void retain_journal(Journal *j){}
+#include "main.c"
+static Journal saved;
+void checkpoint(Journal *j){++j->revision;++writes;saved=*j;}
+uint32_t committed(void){return broken?0:journal.revision;}
+void drive(const View *v){ms+=20*v->bell;tx+=v->tx;}
+static Sample supply={.valid=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
+                      .bat=8000,.sys=7900,.ts=560,.bus=15000};
+static Supply monitor;
+static void run_ms(unsigned len){
+    for(unsigned k=0;k<len;k+=20){
+        t+=20;
+        supply.at=t;
+        Power state={.sample=supply,.failed=!supply.valid,
+            .budget=budget(&monitor,&supply,t,view.bell,view.proof)};
+        post_power(state);
+        if(!setjmp(tick))guard(NULL);
+        assert(watched && fed);
+    }
+}
+static void configure(void){
+    settings.port=1883;
+    settings.exit_s=1;
+    for(int i=0;i<8;++i){
+        settings.zones[i].kind=i==2?MOTION:CONTACT;
+        settings.zones[i].home=i!=2;
+        input.mv[i]=1200;
+    }
+    settings.zones[1].delay=1;
+    input.rail=3300;input.aux_ok=true;
+}
+static void begin(void){
+    commands=xQueueCreate(8,sizeof(Action));receipts=xQueueCreate(4,sizeof(uint32_t));
+    samples=xQueueCreate(1,sizeof(Power));views=xQueueCreate(1,sizeof(View));
+    configure();
+    proof_end=100000000;storage_ok=true;
+    run_ms(8000);
+    assert(view.ready);
+}
+static void arm(void){
+    request(ARM_AWAY);run_ms(1200);assert(view.mode==AWAY);
+}
+static void trip(void){
+    input.mv[0]=1800;run_ms(300);assert(view.mode==ALARM);
+}
+#ifndef OLD
+static uint32_t seed=77;
+static int noise(void){seed=seed*1664525+1013904223;return (int)(seed>>24)%31-15;}
+static unsigned messages,states,events;
+static uint64_t start;
+void day_start(void){
+    begin();arm();start=t;
+    writes=0;
+}
+void day_tick(uint64_t elapsed){
+    static Reporter reporter;
+    static unsigned config;
+    while(t-start<elapsed && t-start<86400000){
+        unsigned n=(t-start)/20;
+        for(int i=0;i<8;i++) input.mv[i]=1200+noise();
+        if(n%54000<10)input.mv[(n/54000)%8]=1800+noise();
+        input.rail=3300+noise();
+        input.key=n%703==0;input.lid=n%1591==0;
+        input.bell_fault=n%1723==0;input.aux_ok=n%3011!=0;
+        supply.bat=7000+noise();supply.ts=560+noise();supply.sys=8000+noise();
+        supply.bus=15000+noise();supply.ibat=noise();supply.ibus=400+noise();
+        supply.status=(n%180000<2500)?0:9;
+        run_ms(20);
+        assert(view.mode==ALARM || view.mode==AWAY);
+        if(n%3000>=1500){
+            const Event *e=priority(&journal);
+            if(e){delivery(e->seq);++messages;}
+            if(n%3000==1500){ reporter.previous[0]=0;config=(n/3000)%60==0?21:1; }
+            if(n%5==0) {
+                char body[768];
+                if(state_update(&reporter,view,t,body,sizeof body))++states;
+                if(config){--config;++events;}
+            }
+        }
+    }
+}
+bool day_pending(Event *event){
+    const Event *e=priority(&journal);
+    if(e)*event=*e;
+    return e!=NULL;
+}
+void day_end(void){
+    printf("24h ticks=%llu events=%u broker ACKs=%u states=%u discovery+online=%u journal checkpoints=%u siren_ms=%u\n",
+           (unsigned long long)((t-start)/20),journal.sequence,messages,states,events,writes,ms);
+    assert(t-start==86400000 && journal.sequence>=80 && messages>=80 && messages<300 &&
+        events==1920 && states<=5000 && writes<1500 && ms==2099500);
+}
+#endif
+#ifndef DAY
+#ifndef OLD
+static void powered(unsigned duration){
+    for(unsigned k=0;k<duration;k+=20){run_ms(20);assert(view.aux);}
+}
+// Start with fresh C statics. Pass only the checkpoint through an anonymous file.
+static void reboot(char **argv){
+    FILE *f=tmpfile();
+    assert(f&&fwrite(&saved,sizeof saved,1,f)==1);
+    rewind(f);
+    assert(dup2(fileno(f),STDIN_FILENO)==STDIN_FILENO);
+    execl(argv[0],argv[0],argv[1],"boot",(char *)NULL);
+    abort();
+}
+static void after_boot(int test){
+    configure();
+    assert(fread(&journal,sizeof journal,1,stdin)==1);
+    uint64_t restart=journal.clock;
+    t=1000;rtc_base=journal.rtc;
+    reset_reason=test==47?ESP_RST_POWERON:2;
+    if(test==51)input.lid=true;
+    else supply.status=0;
+    app_main();
+    if(test==51){
+        assert(view.tamper==256&&priority(&journal));
+        uint32_t seq=priority(&journal)->seq;
+        run_ms(100);
+        assert(view.tamper==256&&priority(&journal)->seq==seq);
+        input.lid=false;run_ms(60);assert(!view.tamper);
+        input.lid=true;run_ms(60);assert(view.tamper==256&&priority(&journal)->seq>seq);
+        return;
+    }
+    run_ms(20);
+    assert(journal.outage&&view.mode==ALARM);
+    if(test==47){assert(journal.shed&&!view.aux);return;}
+    assert(view.aux&&!journal.shed);
+    delivery(priority(&journal)->seq);
+    powered(400);assert(!(view.unavailable&4));
+    input.mv[2]=1800;powered(60);
+    assert(view.trigger==3&&priority(&journal)->zone==3);
+    delivery(priority(&journal)->seq);
+    // The outage preceded the alarm by two samples. Include the second spent rebooting.
+    uint64_t loss=restart-60000-40;
+    assert(logical_ms()==restart+t);
+    powered(loss+895000-20-logical_ms());
+    run_ms(20);assert(journal.shed&&!view.aux&&!resets);
+}
+#endif
+int main(int argc,char **argv){
+    int test=atoi(argv[1]);
+#ifndef OLD
+    if(argc==3){after_boot(test);printf("case %d restored checkpoint\n",test);return 0;}
+#endif
+    begin();
+    switch(test){
+    case 2:arm();trip();supply.valid=false;run_ms(5000);assert(view.bell&&view.tx&&view.aux);break;
+    case 3:supply.ts=660;run_ms(1000);arm();supply.status=0;trip();assert(view.bell&&view.tx);break;
+    case 4:arm();broken=true;trip();assert(view.bell&&view.pending);break;
+    case 5:for(int i=0;i<100;i++){request(DENIED);run_ms(20);}arm();assert(journal.count<10);break;
+    case 6:proof_end=0;supply.bat=6100;run_ms(2000);assert(power.budget.charge);break;
+    case 7:arm();trip();run_ms(1500000);assert(!view.bell);input.mv[4]=1800;run_ms(300);
+        assert(view.bell && view.trigger==5);break;
+    case 10:arm();trip();assert(view.tx);break;
+    case 13:input.mv[2]=1800;input.mv[1]=1800;run_ms(100);arm();
+#ifndef OLD
+        assert(view.bypass==6);input.mv[2]=1200;run_ms(100);input.mv[2]=1800;run_ms(100);
+        assert(view.mode==ALARM);
+#endif
+        break;
+    case 14:arm();input.aux_ok=false;run_ms(500);assert(view.mode==ALARM&&view.bell&&!view.aux);
+        input.aux_ok=true;run_ms(31000);assert(view.aux);break;
+    case 15:arm();trip();supply.status=0;supply.bat=6550;supply.sys=6550;run_ms(500);assert(view.bell);break;
+    case 16:{
+#ifdef OLD
+        Lease lease={0};machine.panel.mode=ALARM;
+        for(int i=0;i<20;i++){lease=(Lease){0};assert(siren(&machine,&lease,1,1,i*1000));}
+#else
+        journal.panel.mode=ALARM;
+        for(int i=0;i<20;i++){journal.clock=t;journal.rtc=t+1000;
+            t=resume_clock(&journal,t+2000,true);assert(siren_window(&journal,false,t));}
+        assert(journal.until-t==881000);
+#endif
+        break;}
+#ifndef OLD
+    case 12:input.key=true;run_ms(5100);assert(view.setup);
+        request(USB_ON);run_ms(40);assert(usb);run_ms(600000);assert(!usb);break;
+    case 17:arm();input.lid=true;run_ms(200);assert(view.bell&&view.trigger==9);break;
+    case 18:arm();input.bell_fault=true;run_ms(800);assert(view.bell&&view.trigger==11);break;
+    case 19:input.mv[0]=1800;run_ms(100);request(ARM_AWAY);run_ms(100);
+        assert(view.mode==OFF&&view.refusal==7&&view.chirp);break;
+    case 20:healthy=t;journal.service=true;run_ms(599980);assert(journal.service);
+        run_ms(20);assert(!journal.service);healthy=t;
+        journal.overflow=true;request(CLEAR);run_ms(40);assert(!journal.overflow);break;
+    case 21:arm();input.mv[0]=-1;run_ms(20);assert(view.mode==AWAY);run_ms(140);
+        assert(view.mode==ALARM);break;
+    case 22:arm();trip();supply.sys=5799;run_ms(40);assert(!view.bell&&view.tx);
+        supply.valid=false;run_ms(40);assert(view.bell&&view.tx);break;
+    case 24:{
+        input.mv[1]=1800;run_ms(100);
+        request(ARM_AWAY);run_ms(1000);
+        unsigned chirps=0;bool tone=false;
+        for(int i=0;i<40;i++){
+            run_ms(20);
+            if(!tone&&view.chirp)++chirps;
+            tone=view.chirp;
+        }
+        assert(chirps==3&&view.bypass==2&&journal.events[0].reason==BYPASS);
+        input.mv[1]=2300;run_ms(200);assert(view.bell&&view.trigger==2);
+        break;}
+    case 25:input.key=true;run_ms(5200);assert(view.setup);
+        request(USB_ON);run_ms(40);assert(usb);arm();
+        assert(!usb&&!view.setup);
+        request(DISARM);run_ms(60);input.key=false;run_ms(61000);
+        input.key=true;run_ms(5500);assert(!view.setup);
+        break;
+    case 26:supply.valid=false;run_ms(100);assert(!view.ready);
+        supply.valid=true;run_ms(3100);assert(view.ready);arm();break;
+    case 27:supply.fault[0]=4;run_ms(20);supply.fault[0]=0;
+        run_ms(6000);assert(!journal.service);arm();break;
+    case 28:arm();trip();for(int i=0;i<8;i++)request(DENIED);
+        request(DISARM);run_ms(20);assert(view.mode==OFF&&!view.bell);break;
+    case 29:arm();trip();run_ms(900000);assert(!view.bell);
+        input.mv[3]=1800;run_ms(200);assert(!view.bell&&view.trigger==4);
+        assert(priority(&journal)->zone==4);
+        run_ms(601000);input.mv[5]=1800;run_ms(200);
+        assert(view.bell&&view.trigger==6&&priority(&journal)->zone==6);break;
+    case 32:input.mv[0]=2400;run_ms(100);request(ARM_HOME);run_ms(1200);
+        assert(view.mode==OFF&&view.refusal==4&&!view.bell);break;
+    case 33:settings.zones[0].kind=ALWAYS;input.mv[0]=1800;run_ms(200);
+        assert(view.mode==ALARM);request(DISARM);run_ms(200);request(ARM_AWAY);run_ms(1200);
+        assert(view.mode==OFF&&view.refusal==7&&!view.bell);break;
+    case 34:arm();trip();supply.sys=5799;run_ms(100);
+        for(int i=0;i<100;i++){supply.sys=i%2?5850:5750;run_ms(100);assert(!view.bell&&view.tx);}
+        supply.sys=6100;run_ms(100);assert(view.bell&&view.tx);break;
+    case 35:{
+        arm();uint64_t edge=t+60;trip();
+        run_ms(4740);assert(!view.rescue);run_ms(20);assert(view.rescue);
+        run_ms(55000);assert(resets==1&&held_bell==1&&view.bell);
+        run_ms(5000000);
+        assert(resets==4&&held_bell==2&&reset_times[0]==edge+60000&&
+               reset_times[1]==edge+360000&&reset_times[2]==edge+1260000&&
+               reset_times[3]==edge+4860000&&journal.until==edge+900000);
+        break;}
+    case 36:input.lid=true;run_ms(5060);assert(view.rescue&&view.mode==OFF);
+        delivery(priority(&journal)->seq);run_ms(90000);assert(!view.rescue&&!resets);break;
+    case 37:case 38:{
+        arm();writes=0;unsigned first=journal.sequence+1;
+        for(int i=0;i<300;i++){
+            input.mv[0]=1800;run_ms(100);input.mv[0]=1200;run_ms(100);
+            if(test==38&&priority(&journal))delivery(priority(&journal)->seq);
+        }
+        assert(journal.sequence==first+5&&writes<=4);
+        if(test==37)assert(priority(&journal)&&priority(&journal)->seq==first&&journal.count<=3);
+        printf("300 openings, 6 events, %u saves\n",writes);break;}
+    case 39:arm();trip();run_ms(900000);
+        for(int i=0;i<2;i++){
+            input.mv[0]=1200;run_ms(539700);input.mv[0]=1800;run_ms(300);}
+        assert(view.bell);break;
+    case 41:{
+        arm();trip();uint32_t seq=priority(&journal)->seq;
+        delivery(seq);request(DISARM);input.mv[0]=1200;run_ms(100);
+        arm();trip();assert(priority(&journal)->reason!=TRIGGER);
+        run_ms(8500);assert(priority(&journal)->reason==TRIGGER&&priority(&journal)->seq>seq);break;}
+    case 42:{
+        // Re-enter app_main with a previously checkpointed image and an RTC delta.
+        indexQ=0;memset(qs,0,sizeof qs);
+        journal=(Journal){.format=2,.panel.mode=ALARM,.clock=800000,.rtc=t-4000,
+                          .until=900000,.unconfirmed=740000,.restart_at=1100000,.restarts=1};
+        record(&journal,TRIGGER,1,&view);
+        reset_reason=2;app_main();run_ms(20);
+        assert(view.bell&&view.rescue&&journal.until==900000&&logical_ms()==805020);
+        run_ms(94980);assert(!view.bell&&!resets);
+        run_ms(200000);assert(resets==1&&journal.restarts==2);break;}
+    case 40:assert(!view.tx || settings.port);settings.port=0;supply.valid=false;
+        run_ms(200);journal.count=0;run_ms(20);assert(!view.tx);break;
+    case 30:input.mv[2]=1800;run_ms(100);request(ARM_HOME);run_ms(1200);
+        assert(view.mode==HOME&&!view.bypass&&!view.bell);break;
+    case 43:case 44:case 45:
+        if(test==45)settings=(Settings){0};
+        input.lid=test!=44;input.key=test!=45;run_ms(5100);
+        if(test==44){request(USB_ON);run_ms(90000);input.lid=true;}
+        run_ms(60060);
+        assert(view.rescue&&!resets&&!journal.restarts);
+        if(test==45){run_ms(600000);assert(!resets);break;}
+        if(test==44){
+            assert(!view.setup&&usb&&!resets);
+            run_ms(usb_end-t-20);assert(usb&&!resets);
+            run_ms(20);assert(!usb);
+        }else{
+            assert(view.setup);
+            run_ms(pair_end-t-20);assert(view.setup&&!resets);
+            run_ms(20);assert(!view.setup);
+        }
+        assert(resets==1&&reset_times[0]==t);break;
+    case 46:case 47:
+        arm();supply.status=0;input.mv[0]=1800;powered(60060);
+        assert(resets==1&&reset_times[0]==t&&view.aux&&saved.outage&&!saved.shed);
+        reboot(argv);break;
+    case 48:case 49:{
+        input.lid=true;run_ms(60);input.lid=false;run_ms(55000);
+        settings.entry_s=10;
+        if(test==48){settings.exit_s=10;request(ARM_AWAY);run_ms(20);}
+        else {arm();input.mv[1]=1800;run_ms(60);}
+        Mode delay=test==48?EXITING:ENTRY;
+        assert(view.mode==delay&&journal.restart_at>t);
+        run_ms(9980);assert(view.mode==delay&&view.rescue&&!resets);
+        run_ms(20);assert(view.mode==(test==48?AWAY:ALARM));
+        assert(resets==1&&reset_times[0]==t);break;}
+    case 50:
+        for(int home=0;home<2;++home){
+            unsigned n=writes;
+            request(home?ARM_HOME:ARM_AWAY);run_ms(20);
+            assert(writes==n+1&&saved.panel.mode==EXITING&&saved.panel.home==home);
+            run_ms(980);assert(writes==n+1);
+            run_ms(20);assert(writes==n+2&&saved.panel.mode==(home?HOME:AWAY));
+            request(DISARM);run_ms(20);assert(writes==n+3&&saved.panel.mode==OFF);
+        }
+        break;
+    case 51:
+        input.lid=true;run_ms(60060);
+        assert(resets==1&&saved.tamper==256&&priority(&saved)->reason==SABOTAGE);
+        reboot(argv);break;
+#endif
+    default:abort();
+    }
+    printf("case %d mode=%d bell=%d tx=%d guard=%d\n",test,view.mode,view.bell,view.tx,fed);
+}
+#endif
