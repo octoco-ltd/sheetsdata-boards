@@ -17,6 +17,8 @@ Each folder has the same three:
 - `case/`: the printed parts as STL and STEP, their source, and how to put it together.
 - `firmware/`: source, tests and a guide to load it and set it up. Gander and Fern come with a finished file.
 
+The fan controller needs no firmware. It has `current/` instead, the program that works out how the current spreads through the board's copper. On [its page](https://sheetsdata.com/blog/astra-designs-a-fan-controller#current) you can set the current and watch it flow.
+
 ## Good to know
 
 These are design examples. **None of them has been built yet.** They were checked against the makers' datasheets by separate AI sessions, and the firmware ran in an emulator, not on a board. AI can make mistakes, so use them at your own risk. If you build one, we'd love to hear how it went: open an issue.
