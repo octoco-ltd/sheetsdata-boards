@@ -17,7 +17,7 @@ Each folder has the same three:
 - `case/`: the printed parts as STL and STEP, their source, and how to put it together.
 - `firmware/`: source, tests and a guide to load it and set it up. Gander and Fern come with a finished file.
 
-The fan controller needs no firmware. It has `current/` instead, the program that works out how the current spreads through the board's copper. On [its page](https://sheetsdata.com/blog/astra-designs-a-fan-controller#current) you can set the current and watch it flow.
+The fan controller needs no firmware. It has `current/` instead, the program that works out how the current spreads through the board's copper. On [its page](https://sheetsdata.com/blog/astra-designs-a-fan-controller#current) you can set the current and watch it flow. The CO2 light has both: on [its page](https://sheetsdata.com/blog/claude-designs-a-co2-light#current) you can make the air worse and watch the lights share their current.
 
 ## Good to know
 
