@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert re.search(r"a4\s+0x60008018", gdb.stdout)
     assert re.search(r"t0\s+0x[89a-f]", gdb.stdout)
     if fault:
-        assert "unexpected reset" in uart and "timer 900000 ms, GPIO mask 0x00" in uart
+        assert "unexpected reset" in uart and "timer 900000 ms, GPIO mask 0x10" in uart
         assert "settings" not in uart and "network attempt" not in uart
         assert "RTC failure count 1" in gdb.stdout
     elif low:

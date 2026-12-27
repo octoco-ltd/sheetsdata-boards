@@ -51,6 +51,7 @@ void fault_pause(Cycle *c, uint64_t now)
 {
     reported(c, false);
     c->next = now + PERIOD;
+    c->fault_wait = true;
     c->error = RESET_FAULT;
 }
 
@@ -103,6 +104,7 @@ bool scheduled(Cycle *c, uint64_t now)
     uint64_t missed = (now - c->next) / PERIOD;
     c->next = now + PERIOD - (now - c->next) % PERIOD;
     c->skip = missed >= c->skip ? 0 : c->skip - missed;
+    if (!c->skip) c->fault_wait = false;
     return true;
 }
 
@@ -127,6 +129,7 @@ void sampled(Cycle *c, bool regular, uint32_t random)
 
 void reported(Cycle *c, bool ack)
 {
+    c->fault_wait = false; // Fern survived the attempt. fault_pause sets it again.
     if (ack) {
         c->failures = c->skip = 0;
     } else {

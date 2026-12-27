@@ -15,7 +15,7 @@ static Settings settings;
 static char id[13], ap[10];
 static bool configured;
 
-static void report(int mv, Power p, bool regular, bool manual)
+static void report(int mv, Power p, bool regular, bool manual, bool already_warned)
 {
     Cycle *c = &rtc.cycle;
     bool attempt = eligible(c, regular, manual) && configured && p == READY;
@@ -35,7 +35,8 @@ static void report(int mv, Power p, bool regular, bool manual)
         }
     }
     ESP_ERROR_CHECK(esp_task_wdt_delete(NULL));
-    blink(flashes(c, p, attempt || manual || (regular && p == LIMITED && c->low), ack));
+    bool warn_low = regular && p == LIMITED && c->low && !already_warned;
+    blink(flashes(c, p, attempt || manual || warn_low, ack));
 }
 
 void app_main(void)
@@ -59,6 +60,10 @@ void app_main(void)
         bool usb = read_cable();
         int mv = read_battery();
         uint64_t now = now_ms();
+        // RTC memory can survive a restart of the RTC clock.
+        if (c->air_after > now + PERIOD) c->air_after = now + PERIOD;
+        if (c->brown_until > now + 3600000) c->brown_until = now + 3600000;
+        rtc.sync_after = 0;
         cable_change(c, now, usb);
         Power power = protect(c, now, mv, reset == ESP_RST_BROWNOUT);
         fault_pause(c, now);
@@ -102,6 +107,13 @@ void app_main(void)
             power = protect(c, now_ms(), mv, false);
             if (power <= EMPTY) continue;
         }
+        // On battery neither a tap nor the setup AP may bypass the fault retry delay.
+        bool paused = action != NONE &&
+                      !c->usb && c->fault_wait && now_ms() < c->next + c->skip * PERIOD;
+        if (paused) {
+            blink(flashes(c, power, true, false));
+            action = NONE;
+        }
         bool service = power == READY && c->usb && (inserted || action == TAP);
         bool manual = action == TAP;
         if (action == HOLD && power == READY) {
@@ -121,7 +133,7 @@ void app_main(void)
         }
 
         bool regular = scheduled(c, now_ms());
-        if (regular || manual) report(mv, power, regular, manual);
+        if (regular || manual) report(mv, power, regular, manual, paused);
         if (service) service_end = esp_timer_get_time() + 60000000;
         if (!c->usb || power != READY) service_end = 0;
         if (esp_timer_get_time() < service_end) {
