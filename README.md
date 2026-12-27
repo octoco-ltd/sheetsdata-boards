@@ -17,6 +17,11 @@ Each folder has the same three:
 - `case/`: the printed parts as STL and STEP, their source, and how to put it together.
 - `firmware/`: source, tests and a guide to load it and set it up. Gander and Fern come with a finished file.
 
+The fan controller needs no firmware.
+
+- `current/`: how the current runs through the board's copper, as SheetsData's own solver worked it out, how it was checked and what was simplified. On the boards' pages you can play with what it found: [set the current of the fan controller](https://sheetsdata.com/blog/astra-designs-a-fan-controller#current), [make the air worse for the CO2 light](https://sheetsdata.com/blog/claude-designs-a-co2-light#current), [wake Fern up](https://sheetsdata.com/blog/astra-designs-a-plant-monitor#current) or [change the frequency on Gander](https://sheetsdata.com/blog/astra-designs-an-alarm-controller#current).
+- `heat/`, for the fan controller: how warm the board gets, and what keeps the heat away from its sensor, also worked out by SheetsData's own solver.
+
 ## Good to know
 
 These are design examples. **None of them has been built yet.** They were checked against the makers' datasheets by separate AI sessions, and the firmware ran in an emulator, not on a board. AI can make mistakes, so use them at your own risk. If you build one, we'd love to hear how it went: open an issue.
