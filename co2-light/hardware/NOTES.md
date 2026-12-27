@@ -27,7 +27,7 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 | | mA |
 |---|---|
 | At night, dial off | **47** (at 5 V) |
-| Radio connected, 5 green lights | **83** (0.4 W, at 5 V) |
+| Radio connected, 5 green lights | **about 85** (0.4 W, at 5 V) |
 | Radio sending without a break, sensor stopped | 284 |
 | Sensor at its peak (up to 0.4 s in every 5), radio listening | 326 |
 | Both at once: allowed for 0.5 ms in every 20, the rest comes from a reservoir on the board | 471 |

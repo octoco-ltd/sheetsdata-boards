@@ -1,11 +1,13 @@
 // current.cpp: how the current spreads through the copper of a real circuit board, for any setting of its loads.
 //
 //   current numbers  <gerber folder>              the checks of the solver, and the results
-//   current settings <gerber folder>              five settings solved directly, as JSON: what the page's sums are tested against
-//   current pack     <gerber folder> <out folder> flow.bin (the fields and the drawing) and facts.json (the read-outs)
+//   current settings <gerber folder>              a few settings solved directly, as JSON: what the page's sums are tested against
+//   current pack     <gerber folder> <out folder> writes flow.bin (the fields and the drawing) and, for the fan controller, facts.json
+//
+// It knows two boards by the names of their files: our 24 V fan controller and our CO2 light. Section 3 has a function for each.
 //
 // 1  read the factory files (Gerber copper with net and pad names, silkscreen, outline, drill)
-// 2  lay each net on a grid of 0.05 mm, two layers joined by plated holes and soldered legs
+// 2  lay each net on a grid of 0.05 or 0.1 mm, its layers joined by plated holes and soldered legs
 // 3  solve div(sigma t grad V) = 0 per net: conjugate gradients with a multigrid preconditioner
 // 4  once for every pin that carries current: 1 A in there, 1 A out at the net's reference pin
 // 5  copper is linear, so any setting of the loads is a weighted sum of those solutions
@@ -13,7 +15,6 @@
 // Plain C++20, no libraries. Units: mm, A, V, S unless a name says otherwise.
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -112,7 +113,9 @@ struct Shape {
 };
 struct Hole { Vec c; double r; bool plated, via; };
 struct Board {
-    vector<Shape> top, bottom, silk, outline;
+    string name;                     // of its files
+    vector<vector<Shape>> copper;    // layer by layer, the top one first
+    vector<Shape> silk, outline;
     vector<Hole> holes;
 };
 
@@ -158,6 +161,7 @@ static vector<Shape> read_gerber(const string& path) {
             a.v = numbers(w.substr(comma + 1));
             if (name == "C" || name == "R" || name == "O") a.kind = name[0];
             else if (name == "RoundRect") a.kind = 'Q';
+            else if (name.rfind("Outline", 0) == 0) a.kind = 'P';   // corners, then an angle
             else fail("unknown aperture " + name);
             apertures[code] = a;
         } else if (w.rfind("TO.N,", 0) == 0) net = w.substr(5);
@@ -183,6 +187,10 @@ static vector<Shape> read_gerber(const string& path) {
             s.r = std::min(w, h) / 2;
             const double dx = std::max(0.0, (w - h) / 2), dy = std::max(0.0, (h - w) / 2);
             s.pts = {{p.x - dx, p.y - dy}, {p.x + dx, p.y + dy}};
+        } else if (now_ap.kind == 'P') {
+            const double q = v.back() * kPi / 180;
+            for (size_t i = 0; i + 2 < v.size(); i += 2)
+                s.pts.push_back({p.x + v[i] * std::cos(q) - v[i + 1] * std::sin(q), p.y - v[i] * std::sin(q) - v[i + 1] * std::cos(q)});
         } else {
             s.r = v[0];
             for (int i = 0; i < 4; i++) s.pts.push_back({p.x + v[1 + 2 * i], p.y - v[2 + 2 * i]});
@@ -272,41 +280,53 @@ static void read_drill(const string& path, bool plated, vector<Hole>& out) {
         else if (line[0] == 'T') tool = line;
         else if (line[0] == 'X' && y != string::npos) {
             const double d = tools.at(tool);
-            out.push_back({{std::atof(line.c_str() + 1), -std::atof(line.c_str() + y + 1)}, d / 2, plated, d < 0.5});
+            auto at = [&](size_t p) { return Vec{std::atof(line.c_str() + p + 1), -std::atof(line.c_str() + line.find('Y', p) + 1)}; };
+            const size_t slot = line.find("G85");   // a slot, from here to there: a row of holes
+            const Vec a = at(0), b = slot == string::npos ? a : at(slot + 3);
+            const int n = (int)std::ceil(length(b - a) / 0.1);
+            for (int i = 0; i <= n; i++) out.push_back({n ? Vec{a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n} : a, d / 2, plated, d < 0.5});
         }
     }
 }
 
 static Board read_board(const string& dir) {
     Board b;
-    auto file = [&](const string& end) {   // KiCad's names: "<board>-F_Cu.gtl"
+    auto file = [&](const string& end, bool must = true) {   // KiCad's names: "<board>-F_Cu.gtl"
         for (const auto& f : std::filesystem::directory_iterator(dir)) if (f.path().string().ends_with(end)) return f.path().string();
-        fail("no file " + end + " in " + dir);
+        if (must) fail("no file " + end + " in " + dir);
+        return string();
     };
-    b.top = read_gerber(file("-F_Cu.gtl"));
-    b.bottom = read_gerber(file("-B_Cu.gbl"));
+    const string top = file("-F_Cu.gtl"), stem = std::filesystem::path(top).filename().string();
+    b.name = stem.substr(0, stem.size() - string("-F_Cu.gtl").size());
+    b.copper.push_back(read_gerber(top));
+    for (int k = 1; !file(".g" + std::to_string(k), false).empty(); k++) b.copper.push_back(read_gerber(file(".g" + std::to_string(k))));
+    b.copper.push_back(read_gerber(file("-B_Cu.gbl")));
     b.silk = read_gerber(file("-F_Silkscreen.gto"));
     b.outline = read_gerber(file("-Edge_Cuts.gm1"));
     read_drill(file("-PTH.drl"), true, b.holes);
     read_drill(file("-NPTH.drl"), false, b.holes);
 
-    // The outline arrives as loose lines: chain them into one contour.
+    // The outline arrives as loose lines: chain them into contours, the board's edge and what is cut out of it.
     vector<Shape> lines = b.outline;
-    vector<Vec> loop = lines[0].pts;
-    lines.erase(lines.begin());
-    while (!lines.empty()) {
-        bool found = false;
-        for (size_t i = 0; i < lines.size() && !found; i++)
-            for (int e = 0; e < 2 && !found; e++)
-                if (length(lines[i].pts[e] - loop.back()) < 1e-3) {
-                    loop.push_back(lines[i].pts[1 - e]);
-                    lines.erase(lines.begin() + i);
-                    found = true;
-                }
-        if (!found) fail("the board outline is not closed");
-    }
     Shape s;
-    s.region = {loop};
+    while (!lines.empty()) {
+        vector<Vec> loop = lines[0].pts;
+        lines.erase(lines.begin());
+        while (length(loop.back() - loop[0]) > 1e-3) {
+            bool found = false;
+            for (size_t i = 0; i < lines.size() && !found; i++)
+                for (int e = 0; e < 2 && !found; e++)
+                    if (length(lines[i].pts[e] - loop.back()) < 1e-3) {
+                        loop.push_back(lines[i].pts[1 - e]);
+                        lines.erase(lines.begin() + i);
+                        found = true;
+                    }
+            if (!found) fail("the board outline is not closed");
+        }
+        s.region.push_back(loop);
+    }
+    auto wide = [](const vector<Vec>& c) { double a = 1e9, e = -1e9; for (Vec p : c) { a = std::min(a, p.x); e = std::max(e, p.x); } return e - a; };
+    std::stable_sort(s.region.begin(), s.region.end(), [&](const auto& a, const auto& c) { return wide(a) > wide(c); });
     b.outline = {s};
     return b;
 }
@@ -401,30 +421,34 @@ template <class Keep> static vector<float> coverage(const vector<Shape>& shapes,
 // 3. The solver. Cells carry a voltage; neighbours exchange current g (Va - Vb).
 
 struct Level {
-    int nx = 0, ny = 0;               // two layers, index (layer * ny + y) * nx + x
-    vector<float> gx, gy, gz, inv;    // to the right, down, to the other layer; 1 / sum
+    int nx = 0, ny = 0, nl = 0;       // index (layer * ny + y) * nx + x
+    vector<float> gx, gy, gz, inv;    // to the right, down, to the layer below; 1 / sum
     vector<float> x, b, r;
 };
 
 static void finish(Level& L) {
-    const int nx = L.nx, ny = L.ny, n = nx * ny;
-    L.inv.assign(2 * n, 0);
-    for (int i = 0; i < 2 * n; i++) {
-        const int c = i % n, x = c % nx, y = c / nx;
-        float d = L.gx[i] + L.gy[i] + L.gz[c];
-        if (x) d += L.gx[i - 1];
-        if (y) d += L.gy[i - nx];
+    const int nx = L.nx, n = nx * L.ny, all = L.nl * n;
+    L.inv.assign(all, 0);
+    for (int i = 0; i < all; i++) {
+        const int c = i % n;
+        float d = L.gx[i] + L.gy[i];
+        if (i + n < all) d += L.gz[i];
+        if (i >= n) d += L.gz[i - n];
+        if (c % nx) d += L.gx[i - 1];
+        if (c >= nx) d += L.gy[i - nx];
         L.inv[i] = d > 0 ? 1 / d : 0;
     }
-    L.x.assign(2 * n, 0);
-    L.b.assign(2 * n, 0);
-    L.r.assign(2 * n, 0);
+    L.x.assign(all, 0);
+    L.b.assign(all, 0);
+    L.r.assign(all, 0);
 }
 
-// Sum of g * neighbour for one cell. Edges of the grid carry g = 0, and reads stay inside.
-template <class T> static inline T pull(const Level& L, const T* v, int i, int c, int other) {
-    const int nx = L.nx;
-    T s = L.gx[i] * v[i + (L.gx[i] > 0)] + L.gy[i] * v[i + (L.gy[i] > 0 ? nx : 0)] + L.gz[c] * v[other];
+// Sum of g * neighbour for one cell of a layer. Edges of the grid carry g = 0, and reads stay inside.
+template <class T> static inline T pull(const Level& L, const T* v, int l, int c) {
+    const int nx = L.nx, n = nx * L.ny, i = l * n + c;
+    T s = L.gx[i] * v[i + (L.gx[i] > 0)] + L.gy[i] * v[i + (L.gy[i] > 0 ? nx : 0)];
+    if (l + 1 < L.nl) s += L.gz[i] * v[i + n];
+    if (l) s += L.gz[i - n] * v[i - n];
     if (c % nx) s += L.gx[i - 1] * v[i - 1];
     if (c >= nx) s += L.gy[i - nx] * v[i - nx];
     return s;
@@ -432,12 +456,12 @@ template <class T> static inline T pull(const Level& L, const T* v, int i, int c
 
 static void smooth(Level& L, int colour) {
     const int nx = L.nx, ny = L.ny, n = nx * ny;
-    parallel_rows(ny, 2 * nx, [&](int y0, int y1) {
-        for (int l = 0; l < 2; l++)
+    parallel_rows(ny, L.nl * nx, [&](int y0, int y1) {
+        for (int l = 0; l < L.nl; l++)
             for (int y = y0; y < y1; y++)
                 for (int x = (y + l + colour) & 1; x < nx; x += 2) {
                     const int c = y * nx + x, i = l * n + c;
-                    if (L.inv[i] > 0) L.x[i] = (L.b[i] + pull(L, L.x.data(), i, c, i + (l ? -n : n))) * L.inv[i];
+                    if (L.inv[i] > 0) L.x[i] = (L.b[i] + pull(L, L.x.data(), l, c)) * L.inv[i];
                 }
     });
 }
@@ -450,17 +474,18 @@ static vector<Level> build_levels(Level fine) {
         Level c;
         c.nx = (f.nx + 1) / 2;
         c.ny = (f.ny + 1) / 2;
+        c.nl = f.nl;
         const int fn = f.nx * f.ny, cn = c.nx * c.ny;
-        c.gx.assign(2 * cn, 0);
-        c.gy.assign(2 * cn, 0);
-        c.gz.assign(cn, 0);
-        for (int l = 0; l < 2; l++)
+        c.gx.assign(c.nl * cn, 0);
+        c.gy.assign(c.nl * cn, 0);
+        c.gz.assign((c.nl - 1) * cn, 0);
+        for (int l = 0; l < f.nl; l++)
             for (int y = 0; y < f.ny; y++)
                 for (int x = 0; x < f.nx; x++) {
                     const int i = l * fn + y * f.nx + x, k = l * cn + (y / 2) * c.nx + x / 2;
                     if (x & 1) c.gx[k] += 0.5f * f.gx[i];  // two in parallel, each twice as long
                     if (y & 1) c.gy[k] += 0.5f * f.gy[i];
-                    if (!l) c.gz[k] += f.gz[i];
+                    if (l + 1 < f.nl) c.gz[k] += f.gz[i];
                 }
         finish(c);
         all.push_back(std::move(c));
@@ -479,21 +504,21 @@ static void vcycle(vector<Level>& all, size_t k) {
     Level& C = all[k + 1];
     const int nx = L.nx, ny = L.ny, n = nx * ny, cn = C.nx * C.ny;
     for (int s = 0; s < 2; s++) { smooth(L, 0); smooth(L, 1); }
-    parallel_rows(C.ny, 8 * C.nx, [&](int y0, int y1) {
-        for (int l = 0; l < 2; l++)
+    parallel_rows(C.ny, 4 * L.nl * C.nx, [&](int y0, int y1) {
+        for (int l = 0; l < L.nl; l++)
             for (int cy = y0; cy < y1; cy++) {
                 float* row = &C.b[l * cn + cy * C.nx];
                 std::fill(row, row + C.nx, 0.0f);
                 for (int y = 2 * cy; y < std::min(ny, 2 * cy + 2); y++)
                     for (int x = 0; x < nx; x++) {
                         const int c = y * nx + x, i = l * n + c;
-                        if (L.inv[i] > 0) row[x >> 1] += L.b[i] - L.x[i] / L.inv[i] + pull(L, L.x.data(), i, c, i + (l ? -n : n));
+                        if (L.inv[i] > 0) row[x >> 1] += L.b[i] - L.x[i] / L.inv[i] + pull(L, L.x.data(), l, c);
                     }
             }
     });
     vcycle(all, k + 1);
-    parallel_rows(ny, 2 * nx, [&](int y0, int y1) {
-        for (int l = 0; l < 2; l++)
+    parallel_rows(ny, L.nl * nx, [&](int y0, int y1) {
+        for (int l = 0; l < L.nl; l++)
             for (int y = y0; y < y1; y++)
                 for (int x = 0; x < nx; x++) {
                     const int i = l * n + y * nx + x;
@@ -520,7 +545,7 @@ struct Solution { vector<double> v; int rounds = 0; double residual = 0; };
 static Solution solve(vector<Level>& all, const vector<double>& b) {
     Level& L = all[0];
     const int nx = L.nx, ny = L.ny, n = nx * ny;
-    const size_t N = 2 * (size_t)n;
+    const size_t N = L.nl * (size_t)n;
     vector<double> x(N, 0), r = b, z(N), p(N, 0), q(N);
     const double b2 = std::sqrt(inner(b, b));
     double rz_old = 1;
@@ -532,18 +557,19 @@ static Solution solve(vector<Level>& all, const vector<double>& b) {
         for (size_t i = 0; i < N; i++) z[i] = L.x[i];
         const double rz = inner(r, z), beta = it == 1 ? 0 : rz / rz_old;
         rz_old = rz;
-        parallel_rows(ny, 2 * nx, [&](int y0, int y1) {
-            for (int l = 0; l < 2; l++)
+        parallel_rows(ny, L.nl * nx, [&](int y0, int y1) {
+            for (int l = 0; l < L.nl; l++)
                 for (int i = l * n + y0 * nx; i < l * n + y1 * nx; i++) p[i] = z[i] + beta * p[i];
         });
-        parallel_rows(ny, 2 * nx, [&](int y0, int y1) {  // q = A p
-            for (int l = 0; l < 2; l++)
+        parallel_rows(ny, L.nl * nx, [&](int y0, int y1) {  // q = A p
+            for (int l = 0; l < L.nl; l++)
                 for (int y = y0; y < y1; y++)
                     for (int x1 = 0; x1 < nx; x1++) {
                         const int c = y * nx + x1, i = l * n + c;
                         if (!(L.inv[i] > 0)) { q[i] = 0; continue; }
-                        const int o = i + (l ? -n : n);
-                        double s = L.gx[i] * (p[i] - p[i + (L.gx[i] > 0)]) + L.gy[i] * (p[i] - p[i + (L.gy[i] > 0 ? nx : 0)]) + L.gz[c] * (p[i] - p[o]);
+                        double s = L.gx[i] * (p[i] - p[i + (L.gx[i] > 0)]) + L.gy[i] * (p[i] - p[i + (L.gy[i] > 0 ? nx : 0)]);
+                        if (l + 1 < L.nl) s += L.gz[i] * (p[i] - p[i + n]);
+                        if (l) s += L.gz[i - n] * (p[i] - p[i - n]);
                         if (x1) s += L.gx[i - 1] * (p[i] - p[i - 1]);
                         if (y) s += L.gy[i - nx] * (p[i] - p[i - nx]);
                         q[i] = s;
@@ -563,18 +589,20 @@ static Solution solve(vector<Level>& all, const vector<double>& b) {
 // 2. One net on the grid, and what flows in it
 
 constexpr double kCopper = 5.8e7;         // S/m at 20 C
-constexpr double kThick = 35e-6;          // m, 1 oz, from the job file
-constexpr double kBoardThick = 1.6e-3;    // m
+constexpr double kOunce = 35e-6;          // m, the thickness of an outer layer
 constexpr double kPlating = 18e-6;        // m, on the wall of a via
 constexpr double kPin = 1.5e7;            // S/m, solder and brass leg in a component hole
-constexpr double kSheet = kCopper * kThick;  // S per square
+
+// The board from the side, in m: the copper of each layer, and from the middle of one to the middle of the next.
+struct Stack { vector<double> copper, gap; };
 
 struct Copper {
     string net;
     double h = 0, x0 = 0, y0 = 0;   // cell size and corner, mm
-    int nx = 0, ny = 0;
+    int nx = 0, ny = 0, nl = 0;
+    vector<double> sheet;           // S per square, of each layer
     vector<float> fill;             // share of the cell that is copper (6.2 where a leg fills the hole)
-    vector<float> gz;               // conductance to the other layer
+    vector<float> gz;               // conductance to the layer below
     vector<uint8_t> leg;            // cell lies in a soldered hole
     vector<vector<int>> cells;      // of each pin
     vector<Level> levels;
@@ -592,13 +620,15 @@ static void ready(Copper& c) {
     Level L;
     L.nx = c.nx;
     L.ny = c.ny;
+    L.nl = c.nl;
     const int N = c.nx * c.ny;
-    L.gx.assign(2 * N, 0);
-    L.gy.assign(2 * N, 0);
+    L.gx.assign(c.nl * N, 0);
+    L.gy.assign(c.nl * N, 0);
     L.gz = c.gz;
-    auto join = [](float a, float b) { return a > 0 && b > 0 ? (float)(kSheet * 2 * a * b / (a + b)) : 0.0f; };
-    for (int i = 0; i < 2 * N; i++) {
+    for (int i = 0; i < c.nl * N; i++) {
         const int x = i % N % c.nx, y = i % N / c.nx;
+        const double sheet = c.sheet[i / N];
+        auto join = [&](float a, float b) { return a > 0 && b > 0 ? (float)(sheet * 2 * a * b / (a + b)) : 0.0f; };
         if (x + 1 < c.nx) L.gx[i] = join(c.fill[i], c.fill[i + 1]);
         if (y + 1 < c.ny) L.gy[i] = join(c.fill[i], c.fill[i + c.nx]);
     }
@@ -609,18 +639,18 @@ static void ready(Copper& c) {
 static Flow push(Copper& c, const vector<double>& b) {
     Solution s = solve(c.levels, b);
     const Level& L = c.levels[0];
-    const int N = c.nx * c.ny;
+    const int N = c.nx * c.ny, all = c.nl * N;
     Flow f;
     f.v = std::move(s.v);
     f.rounds = s.rounds;
     f.residual = s.residual;
-    f.fx.assign(2 * N, 0);
-    f.fy.assign(2 * N, 0);
-    f.fz.assign(N, 0);
-    for (int i = 0; i < 2 * N; i++) {
+    f.fx.assign(all, 0);
+    f.fy.assign(all, 0);
+    f.fz.assign(all - N, 0);
+    for (int i = 0; i < all; i++) {
         if (L.gx[i] > 0) f.fx[i] = (float)(L.gx[i] * (f.v[i] - f.v[i + 1]));
         if (L.gy[i] > 0) f.fy[i] = (float)(L.gy[i] * (f.v[i] - f.v[i + c.nx]));
-        if (i < N && c.gz[i] > 0) f.fz[i] = (float)(c.gz[i] * (f.v[i] - f.v[i + N]));
+        if (i + N < all && c.gz[i] > 0) f.fz[i] = (float)(c.gz[i] * (f.v[i] - f.v[i + N]));
     }
     for (const auto& pin : c.cells) {
         double sum = 0;
@@ -632,15 +662,19 @@ static Flow push(Copper& c, const vector<double>& b) {
 
 // Current enters and leaves evenly over the soldered leg, or over a surface-mount pad.
 static vector<double> spread(const Copper& c, const vector<double>& amps) {
-    vector<double> b(2 * (size_t)c.nx * c.ny, 0);
+    vector<double> b(c.nl * (size_t)c.nx * c.ny, 0);
     for (size_t k = 0; k < amps.size(); k++) for (int i : c.cells[k]) b[i] += amps[k] / c.cells[k].size();
     return b;
 }
 
-static Copper lay(const Board& board, const string& net, const vector<string>& pins, double h) {
+// A pin is a pad ("J3.1"), or several that share its current evenly ("J1.A1 J1.B1").
+static Copper lay(const Board& board, const Stack& stack, const string& net, const vector<string>& pins, double h) {
     Copper n;
     n.net = net;
     n.h = h;
+    n.nl = (int)board.copper.size();
+    if (stack.copper.size() != board.copper.size()) fail("this board has another number of layers");
+    for (double t : stack.copper) n.sheet.push_back(kCopper * t);
     // The part of the board this net covers, plus a cell all round.
     double x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     auto grow = [&](Vec p, double r) {
@@ -648,8 +682,8 @@ static Copper lay(const Board& board, const string& net, const vector<string>& p
         x1 = std::max(x1, p.x + r); y1 = std::max(y1, p.y + r);
     };
     auto mine = [&](const Shape& s) { return s.net == net; };
-    for (auto* layer : {&board.top, &board.bottom})
-        for (const Shape& s : *layer) if (mine(s)) {
+    for (const auto& layer : board.copper)
+        for (const Shape& s : layer) if (mine(s)) {
             for (Vec p : s.pts) grow(p, s.r);
             for (const auto& c : s.region) for (Vec p : c) grow(p, 0);
         }
@@ -659,11 +693,12 @@ static Copper lay(const Board& board, const string& net, const vector<string>& p
     n.ny = (int)std::ceil((y1 - n.y0) / h) + 1;
     const int N = n.nx * n.ny;
     const View view{n.x0, n.y0, 1 / h, n.nx, n.ny};
-    n.fill = coverage(board.top, view, mine);
-    const vector<float> under = coverage(board.bottom, view, mine);
-    n.fill.insert(n.fill.end(), under.begin(), under.end());
+    for (const auto& layer : board.copper) {
+        const vector<float> one = coverage(layer, view, mine);
+        n.fill.insert(n.fill.end(), one.begin(), one.end());
+    }
     n.leg.assign(N, 0);
-    n.gz.assign(N, 0);
+    n.gz.assign((n.nl - 1) * (size_t)N, 0);
 
     auto near = [&](Vec c, double r, auto f) {
         for (int y = std::max(0, (int)((c.y - r - n.y0) / h) - 1); y <= std::min(n.ny - 1, (int)((c.y + r - n.y0) / h) + 1); y++)
@@ -672,41 +707,55 @@ static Copper lay(const Board& board, const string& net, const vector<string>& p
     };
     // Does a pad of this net sit on the hole? Then the hole belongs to it.
     auto owns = [&](const Hole& o) {
-        for (const Shape& s : board.top)  // two points without a pad name: a track
+        for (const Shape& s : board.copper[0])  // two points without a pad name: a track
             if (mine(s) && s.region.empty() && (s.pts.size() != 2 || !s.pad.empty()) && distance_to(s, o.c) < 0) return true;
         return false;
     };
     for (const Hole& o : board.holes) {
         if (!o.plated || !owns(o)) continue;
         if (o.via) {  // empty, with a plated wall that joins the layers
-            vector<int> wall;
             near(o.c, o.r + 2 * h, [&](int c, double d) {
-                const float left = (float)std::clamp((d - o.r) / h + 0.5, 0.0, 1.0);
-                for (int l = 0; l < 2; l++) n.fill[l * N + c] *= left;
-                if (d >= o.r && d < o.r + 1.5 * h && n.fill[c] > 0 && n.fill[N + c] > 0) wall.push_back(c);
+                for (int l = 0; l < n.nl; l++) n.fill[l * N + c] *= (float)std::clamp((d - o.r) / h + 0.5, 0.0, 1.0);
             });
-            const double g = kCopper * kPi * 2 * o.r * 1e-3 * kPlating / kBoardThick;
-            for (int c : wall) n.gz[c] += (float)(g / wall.size());
-        } else {      // filled by the leg and solder: half the board's thickness on each layer
+            for (int l = 0; l + 1 < n.nl; l++) {
+                vector<int> wall;
+                near(o.c, o.r + 2 * h, [&](int c, double d) {
+                    if (d >= o.r && d < o.r + 1.5 * h && n.fill[l * N + c] > 0 && n.fill[(l + 1) * N + c] > 0) wall.push_back(l * N + c);
+                });
+                if (wall.empty()) fail("a via of " + net + " touches no copper on layer " + std::to_string(l + 1) + " or the next");
+                const double g = kCopper * kPi * 2 * o.r * 1e-3 * kPlating / stack.gap[l];
+                for (int i : wall) n.gz[i] += (float)(g / wall.size());
+            }
+        } else {      // filled by the leg and solder: each layer gets the half of the board next to it
             near(o.c, o.r, [&](int c, double d) {
                 if (d > o.r) return;
                 n.leg[c] = 1;
-                for (int l = 0; l < 2; l++) n.fill[l * N + c] = (float)(kPin * kBoardThick / 2 / kSheet);
-                n.gz[c] = (float)(kPin * h * h * 1e-6 / kBoardThick);
+                for (int l = 0; l < n.nl; l++) {
+                    const double part = (l ? stack.gap[l - 1] / 2 : 0) + (l + 1 < n.nl ? stack.gap[l] / 2 : 0);
+                    n.fill[l * N + c] = (float)(kPin * part / n.sheet[l]);
+                    if (l + 1 < n.nl) n.gz[l * N + c] = (float)(kPin * h * h * 1e-6 / stack.gap[l]);
+                }
             });
         }
     }
     for (const string& pin : pins) {
         vector<int> cells;
-        for (const Shape& s : board.top) {
-            if (s.pad != pin || !mine(s)) continue;
-            const Hole* hole = nullptr;
-            for (const Hole& o : board.holes) if (o.plated && !o.via && distance_to(s, o.c) < 0) hole = &o;
-            if (hole) near(hole->c, hole->r, [&](int c, double d) { if (d <= hole->r) cells.push_back(c); });
-            else for (int y = 0; y < n.ny; y++) for (int x = 0; x < n.nx; x++)
-                if (distance_to(s, {n.x0 + (x + 0.5) * h, n.y0 + (y + 0.5) * h}) < 0) cells.push_back(y * n.nx + x);
+        std::istringstream names(pin);
+        for (string name; names >> name;) {
+            const size_t before = cells.size();
+            for (int l : {0, n.nl - 1}) {   // parts sit on top or underneath; a leg in a hole is found on top
+                if (cells.size() > before) break;
+                for (const Shape& s : board.copper[l]) {
+                    if (s.pad != name || !mine(s)) continue;
+                    const Hole* hole = nullptr;
+                    for (const Hole& o : board.holes) if (o.plated && !o.via && distance_to(s, o.c) < 0) hole = &o;
+                    if (hole) near(hole->c, hole->r, [&](int c, double d) { if (d <= hole->r) cells.push_back(c); });
+                    else for (int y = 0; y < n.ny; y++) for (int x = 0; x < n.nx; x++)
+                        if (distance_to(s, {n.x0 + (x + 0.5) * h, n.y0 + (y + 0.5) * h}) < 0) cells.push_back(l * N + y * n.nx + x);
+                }
+            }
+            if (cells.size() == before) fail("no pad " + name);
         }
-        if (cells.empty()) fail("no pad " + pin);
         n.cells.push_back(cells);
     }
     ready(n);
@@ -715,70 +764,99 @@ static Copper lay(const Board& board, const string& net, const vector<string>& p
 
 // Current that crosses the border of a pin, summed from the solved field.
 static double measured(const Copper& n, const Flow& f, int pin) {
-    const int N = n.nx * n.ny;
-    vector<uint8_t> in(N, 0);
-    for (int c : n.cells[pin]) in[c] = 1;
+    const int N = n.nx * n.ny, all = n.nl * N;
+    vector<uint8_t> in(all, 0);
+    for (int i : n.cells[pin])
+        if (n.leg[i % N]) for (int l = 0; l < n.nl; l++) in[l * N + i % N] = 1;   // a leg goes through all layers
+        else in[i] = 1;
     double s = 0;
-    for (int l = 0; l < 2; l++)
-        for (int c = 0; c < N; c++) {
-            const int i = l * N + c;
-            if (f.fx[i] != 0 && in[c] != in[c + 1]) s += in[c] ? f.fx[i] : -f.fx[i];
-            if (f.fy[i] != 0 && in[c] != in[c + n.nx]) s += in[c] ? f.fy[i] : -f.fy[i];
-        }
-    for (int c : n.cells[pin]) if (n.leg[c] == 0) s += f.fz[c];
+    for (int i = 0; i < all; i++) {
+        if (f.fx[i] != 0 && in[i] != in[i + 1]) s += in[i] ? f.fx[i] : -f.fx[i];
+        if (f.fy[i] != 0 && in[i] != in[i + n.nx]) s += in[i] ? f.fy[i] : -f.fy[i];
+        if (i + N < all && f.fz[i] != 0 && in[i] != in[i + N]) s += in[i] ? f.fz[i] : -f.fz[i];
+    }
     return s;
 }
 
 // ------------------------------------------------------------------------------------------------
-// 3. The board: which pin carries what. Another two-layer board needs another section 3 and nothing else.
+// 3. The boards: which pin carries what, and where the wires are drawn. Another board, made in KiCad, needs another
+//    function like the two below, a line in `plan`, and nothing else.
 
-// Two loads can be set: the fan, and the 5 V output. The regulator is taken at 24 V in, with the duty from the
-// design notes: D = (5 + 0.85) / (BUS - 1.4 + 0.85), BUS = 24 - 0.85. Its switch U1 carries the coil's current for the
-// share D of the time, the diode D2 for the rest. So the board draws the fan's current plus D times the 5 V current.
-using Amps = std::array<double, 2>;   // per ampere of the fan, per ampere at 5 V
-constexpr double kDuty = (5 + 0.85) / (24 - 0.85 - 1.4 + 0.85);
-constexpr Amps kMost{3.0, 3.0};       // A, the ends of the page's sliders
+using Amps = vector<double>;     // one number for each load
 
-struct Pin { string name; Amps on, off; };   // while U1 conducts, while D2 does. Plus: into the copper
-struct Wiring { string net; bool back; vector<Pin> pins; };   // back: the return. The last pin is the reference
-
-static vector<Wiring> wiring() {
-    const Amps none{0, 0}, fan{1, 0}, out{0, 1}, in{1, kDuty}, from_fan{-1, 0}, from_out{0, -1}, from_in{-1, -kDuty};
-    // Between the pulses C1 and C2 fill up; during them they help out, half each.
-    const Amps give{0, (1 - kDuty) / 2}, take{0, -kDuty / 2}, give_back{0, -give[1]}, take_back{0, -take[1]};
-    return {
-        {"/RAW", false, {{"J1.1", in, in}, {"F1.1", from_in, from_in}}},
-        {"/FUSED", false, {{"F1.2", in, in}, {"D1.2", from_in, from_in}}},
-        {"/BUS", false, {{"C1.1", give, take}, {"C2.1", give, take}, {"J3.1", from_fan, from_fan}, {"U1.1", from_out, none}, {"D1.1", in, in}}},
-        {"/FAN-", false, {{"J3.2", fan, fan}, {"Q1.2", from_fan, from_fan}}},
-        {"/SW", false, {{"U1.2", out, none}, {"D2.1", none, out}, {"L1.1", from_out, from_out}}},
-        {"/5V", false, {{"L1.2", out, out}, {"J2.1", from_out, from_out}}},
-        {"/GND", true, {{"Q1.3", fan, fan}, {"J2.2", out, out}, {"C1.2", give_back, take_back}, {"C2.2", give_back, take_back}, {"D2.2", none, from_out}, {"J1.2", from_in, from_in}}},
-    };
-}
-
-// The way to the fan and back, for the voltage lost on it.
-struct Stretch { string net, from, to; };
-static const vector<Stretch> kFanWay{{"/RAW", "J1.1", "F1.1"}, {"/FUSED", "F1.2", "D1.2"}, {"/BUS", "D1.1", "J3.1"}, {"/FAN-", "J3.2", "Q1.2"}, {"/GND", "Q1.3", "J1.2"}};
+struct Pin { string name; Amps on, off; };   // amps into the copper, per unit of each load: while a switch conducts, and while it doesn't
+struct Net {
+    string name;
+    bool back;                   // the return
+    vector<Pin> pins;            // the last one is the reference
+    double h;                    // our cells, mm
+    int coarse;                  // how many of them make one of the page's
+    double unit;                 // the smallest current in the page's file, A
+};
 
 // Drawn, not solved: the wires at the terminals, and the way through the parts, so that the eye can follow it.
 struct Way {
-    vector<Vec> route;    // in the direction of the current, in the Gerbers' coordinates
+    vector<Vec> route;            // in the direction of the current, in the Gerbers' coordinates
     Amps amps;
     bool back;
     double spread, soak, light;   // mm to each side; mm over which strands join and leave; brightness
     int open;                     // which end hangs in the air: -1 the first, 1 the last, 0 none
 };
-static vector<Way> ways() {
-    auto bow = [](Vec a, double drop, Vec b, double depth) {   // from a, half a turn, to b
-        vector<Vec> p{a};
-        for (int i = 0; i <= 24; i++) {
-            const double q = kPi * i / 24;
-            p.push_back({(a.x + b.x) / 2 + (a.x - b.x) / 2 * std::cos(q), a.y + drop + depth * std::sin(q)});
-        }
-        p.push_back(b);
-        return p;
-    };
+struct Label { string text; Vec at; int side; };   // side: 1 ends at the point, -1 starts there
+struct Stretch { string net, from, to; };
+struct Loss { string what; vector<Stretch> way; };   // voltage lost in the copper on a way
+struct Setting { string name; Amps set; };
+
+struct Plan {
+    Stack stack;
+    vector<Net> nets;
+    Amps input;                  // A drawn from the supply, per unit of each load
+    Amps most;                   // the loads at their fullest
+    double duty = 1;             // share of the time in which the switch conducts
+    double drawn = 1;            // amperes in the picture for each real one: a board with little current would look dark
+    bool sides = false;          // the return is drawn by side (two layers), or all layers added up
+    vector<Way> ways;
+    vector<Label> labels;
+    vector<Vec> left_out;        // print that isn't drawn
+    vector<string> lamps;        // parts that shine, one for each load
+    double dark = 0;             // what a lamp takes when it doesn't
+    vector<Loss> lost;
+    vector<Setting> settings;    // solved again without the sums, as a check
+};
+
+static vector<Vec> bow(Vec a, double drop, Vec b, double depth) {   // from a, half a turn, to b
+    vector<Vec> p{a};
+    for (int i = 0; i <= 24; i++) {
+        const double q = kPi * i / 24;
+        p.push_back({(a.x + b.x) / 2 + (a.x - b.x) / 2 * std::cos(q), a.y + drop + depth * std::sin(q)});
+    }
+    p.push_back(b);
+    return p;
+}
+
+// The 24 V fan controller. Two loads can be set: the fan, and the 5 V output. The regulator is taken at 24 V in, with the
+// duty from the design notes: D = (5 + 0.85) / (BUS - 1.4 + 0.85), BUS = 24 - 0.85. Its switch U1 carries the coil's
+// current for the share D of the time, the diode D2 for the rest. So the board draws the fan's current plus D times the 5 V current.
+static Plan fan_controller() {
+    const double D = (5 + 0.85) / (24 - 0.85 - 1.4 + 0.85);
+    const Amps none{0, 0}, fan{1, 0}, out{0, 1}, in{1, D}, from_fan{-1, 0}, from_out{0, -1}, from_in{-1, -D};
+    // Between the pulses C1 and C2 fill up; during them they help out, half each.
+    const Amps give{0, (1 - D) / 2}, take{0, -D / 2}, give_back{0, -give[1]}, take_back{0, -take[1]};
+    Plan p;
+    p.stack = {{kOunce, kOunce}, {1.6e-3}};
+    p.input = in;
+    p.most = {3, 3};
+    p.duty = D;
+    p.sides = true;
+    auto supply = [&](const string& name, const vector<Pin>& pins) { p.nets.push_back({name, false, pins, 0.05, 2, 5e-5}); };
+    supply("/RAW", {{"J1.1", in, in}, {"F1.1", from_in, from_in}});
+    supply("/FUSED", {{"F1.2", in, in}, {"D1.2", from_in, from_in}});
+    supply("/BUS", {{"C1.1", give, take}, {"C2.1", give, take}, {"J3.1", from_fan, from_fan}, {"U1.1", from_out, none}, {"D1.1", in, in}});
+    supply("/FAN-", {{"J3.2", fan, fan}, {"Q1.2", from_fan, from_fan}});
+    supply("/SW", {{"U1.2", out, none}, {"D2.1", none, out}, {"L1.1", from_out, from_out}});
+    supply("/5V", {{"L1.2", out, out}, {"J2.1", from_out, from_out}});
+    p.nets.push_back({"/GND", true, {{"Q1.3", fan, fan}, {"J2.2", out, out}, {"C1.2", give_back, take_back}, {"C2.2", give_back, take_back}, {"D2.2", none, from_out}, {"J1.2", from_in, from_in}}, 0.05, 4, 1e-5});
+
     vector<Vec> coil{{122.0, 91}, {125.4, 91}};   // L1: four turns, as in the drawing symbol
     for (int i = 0; i <= 160; i++) {
         const double q = i / 160.0, a = 2 * kPi * 4 * q, big = 2.1;
@@ -786,13 +864,13 @@ static vector<Way> ways() {
     }
     coil.push_back({136.6, 91});
     coil.push_back({140.0, 91});
-    const Amps in{1, kDuty}, fan{1, 0}, out{0, 1}, on{0, kDuty}, off{0, 1 - kDuty};
+    const Amps on{0, D}, off{0, 1 - D};
     const double reach = 21.5, wide = 0.72;
     auto wire = [&](Vec pin, double side, bool leaves) {
         const Vec far{pin.x + side * reach, pin.y};
         return leaves ? vector<Vec>{pin, far} : vector<Vec>{far, pin};
     };
-    return {
+    p.ways = {
         {wire({84.85, 72}, -1, false), in, false, wide, 0.45, 0.50, -1},   // J1, 24 V in
         {wire({84.85, 77}, -1, true), in, true, wide, 0.45, 0.36, 1},
         {wire({84.85, 94}, -1, true), fan, false, wide, 0.45, 0.50, 1},    // J3, the fan
@@ -806,44 +884,129 @@ static vector<Way> ways() {
         {coil, out, false, 0.32, 2.6, 0.075, 0},                                              // L1
         {bow({105.46, 101}, 0.9, {102.92, 101}, 1.0), fan, false, 0.30, 0.3, 0.10, 0},        // Q1, drain to source
     };
+    p.labels = {{"24 V in", {78.4, 74.5}, 1}, {"Fan", {78.4, 96.5}, 1}, {"5 V out", {157.6, 73.5}, -1}};
+    // The triangles that mark pin 1 of J1, J2 and J3 lie on glowing copper and would read as arrows, two of them
+    // against the current.
+    p.left_out = {{80.6, 72}, {80.6, 94}, {155.25, 76}};
+    p.lost = {{"to the fan and back", {{"/RAW", "J1.1", "F1.1"}, {"/FUSED", "F1.2", "D1.2"}, {"/BUS", "D1.1", "J3.1"}, {"/FAN-", "J3.2", "Q1.2"}, {"/GND", "Q1.3", "J1.2"}}}};
+    p.settings = {{"1.5 A, 2 A", {1.5, 2}}, {"0 A, 2 A", {0, 2}}, {"3 A, 3 A", {3, 3}}, {"0.7 A, 0.4 A", {0.7, 0.4}}, {"3 A, 0 A", {3, 0}}};
+    return p;
 }
 
-// What the wires are, written between them. side: 1 ends at the point, -1 starts there.
-struct Label { string text; Vec at; int side; };
-static const vector<Label> kLabels{{"24 V in", {78.4, 74.5}, 1}, {"Fan", {78.4, 96.5}, 1}, {"5 V out", {157.6, 73.5}, -1}};
+// The CO2 light. Its loads are the 21 lights of the dial, in mA. Which light gets how much is up to the firmware:
+// lights.c asks it. Only the dial's own current is here, on its way from the USB plug and back. The radio and the
+// sensor take theirs besides.
+static Plan co2_light() {
+    constexpr int kLights = 21;
+    constexpr double kIdle = 0.5;                        // mA, a light that is dark (SK6805-EC20 p.6)
+    constexpr double kFull = 5 * 285 / 255.0 + kIdle;    // mA, a green light: colours 255 and 30, each 5 mA at 255 (p.6)
+    constexpr double kShared = 5 * 95 / 255.0 + kIdle;   // mA, with all 21 in red: the firmware's 50 mA, shared out
+    auto each = [](int from, int to, double lit, double other) {
+        Amps a;
+        for (int k = 0; k < kLights; k++) a.push_back(k >= from && k < to ? lit : other);
+        return a;
+    };
+    const Amps in = each(0, kLights, 1, 1), from_in = each(0, kLights, -1, -1);
+    Plan p;
+    p.stack = {{kOunce, 15.2e-6, 15.2e-6, kOunce}, {0.2355e-3, 1.0802e-3, 0.2355e-3}};   // JLC04161H-7628, from the design notes
+    p.input = in;
+    p.most = each(0, kLights, kFull, 0);
+    p.drawn = 0.04;                                      // A for each mA: 40 times what flows
+    p.dark = kIdle;
+    const string plug = "J1.A4 J1.A9 J1.B4 J1.B9", plug_back = "J1.A1 J1.A12 J1.B1 J1.B12";
+    p.nets = {
+        {"/Power/VBUS_IN", false, {{plug, in, in}, {"F1.1", from_in, from_in}}, 0.05, 2, 1e-4},
+        {"VBUS", false, {{"F1.2", in, in}, {"U8.1", from_in, from_in}}, 0.05, 2, 1e-4},
+        {"5V", false, {{"U8.6", in, in}, {"U5.1", from_in, from_in}}, 0.05, 4, 1e-4},
+        {"5V_LED", false, {}, 0.05, 4, 5e-4},
+        {"GND", true, {}, 0.1, 4, 5e-4},
+    };
+    for (int k = 0; k < kLights; k++) {
+        const string name = "D" + std::to_string(k + 1);
+        const Amps into = each(k, k + 1, 1, 0), out = each(k, k + 1, -1, 0);
+        p.lamps.push_back(name);
+        p.nets[3].pins.push_back({name + ".3", out, out});
+        p.nets[4].pins.push_back({name + ".1", into, into});
+    }
+    p.nets[3].pins.push_back({"U5.6", in, in});
+    p.nets[4].pins.push_back({plug_back, from_in, from_in});
+    // The plug's contacts, on both sides of it: 5 V in, ground out.
+    const Amps half = each(0, kLights, p.drawn / 2, 0), whole = each(0, kLights, p.drawn, 0);
+    const double far = -36.8, contacts = -24.1;
+    for (double side : {-1.0, 1.0}) {
+        p.ways.push_back({{{2.4 * side, far}, {2.4 * side, contacts}}, half, false, 0.24, 0.3, 0.5, -1});
+        p.ways.push_back({{{3.2 * side, contacts}, {3.2 * side, far}}, half, true, 0.24, 0.3, 0.36, 1});
+    }
+    p.ways.push_back({{{-5, -20.8}, {-7.8, -20.8}}, whole, false, 0.6, 0.5, 0.22, 0});          // F1
+    p.ways.push_back({{{-11.4, -19.25}, {-14, -19.25}}, whole, false, 0.22, 0.5, 0.15, 0});     // U8
+    p.ways.push_back({{{-22.7, -6.35}, {-25.3, -6.35}}, whole, false, 0.22, 0.5, 0.15, 0});     // U5
+    p.labels = {{"5 V from USB", {4.7, -33.9}, -1}};
+    p.lost = {{"from U5 to D1", {{"5V_LED", "U5.6", "D1.3"}}}, {"from U5 to D21", {{"5V_LED", "U5.6", "D21.3"}}}};
+    p.settings = {{"1 light", each(0, 1, kFull, kIdle)}, {"7 lights", each(0, 7, kFull, kIdle)}, {"21 lights", each(0, 21, kShared, kIdle)}};
+    return p;
+}
 
-// The triangles that mark pin 1 of J1, J2 and J3 lie on glowing copper and would read as arrows, two of them
-// against the current: they are left out of the drawing.
-static const vector<Vec> kLeftOut{{80.6, 72}, {80.6, 94}, {155.25, 76}};
+static Plan plan(const Board& board) {   // known by the name of its files
+    if (board.name == "fan") return fan_controller();
+    if (board.name == "air-dial") return co2_light();
+    fail("no plan for the board " + board.name + ": write one in section 3");
+}
 
 // ------------------------------------------------------------------------------------------------
 // 4 and 5. One solution for each pin, and their sums
 
-struct Solved { Wiring wiring; Copper copper; vector<Flow> unit; };   // unit[k]: 1 A in at pin k, out at the last
-
-static Copper lay(const Board& board, const Wiring& w, double h) {
-    vector<string> names;
-    for (const Pin& p : w.pins) names.push_back(p.name);
-    return lay(board, w.net, names, h);
+// The page's grid for a net: each cell takes in f x f of ours, with an empty one all round.
+struct Grid { int f, gx, gy, cx, cy, nx, ny, layers; };
+static int below(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
+static Grid page_grid(const Copper& c, int f, int layers) {
+    const int gx = (int)std::lround(c.x0 / c.h), gy = (int)std::lround(c.y0 / c.h);
+    const int cx = below(gx, f) - 1, cy = below(gy, f) - 1;
+    return {f, gx, gy, cx, cy, below(gx + c.nx - 1, f) - cx + 2, below(gy + c.ny - 1, f) - cy + 2, layers};
+}
+// Our cells one by one, with the page's cell each lies in: all layers in one, or each in its own.
+template <class F> static void each_cell(const Copper& c, const Grid& g, F f) {
+    for (int l = 0; l < c.nl; l++) for (int y = 0; y < c.ny; y++) for (int x = 0; x < c.nx; x++) {
+        const int to = (g.layers > 1 ? l : 0) * g.nx * g.ny + (below(g.gy + y, g.f) - g.cy) * g.nx + below(g.gx + x, g.f) - g.cx;
+        f(l, (l * c.ny + y) * c.nx + x, to, (g.gx + x + 1) % g.f == 0, (g.gy + y + 1) % g.f == 0);
+    }
 }
 
-static vector<Solved> solve_board(const Board& board, double h) {
+// 1 A in at one pin, out at the last: the voltage of each pin, and the current on the page's grid (right, down, from the other side).
+struct Unit { vector<double> at, right, down, enters; double crosses, residual; int rounds; };
+struct Solved { Net net; Copper copper; Grid grid; vector<Unit> unit; };
+
+static Copper lay(const Board& board, const Plan& plan, const Net& net) {
+    vector<string> names;
+    for (const Pin& p : net.pins) names.push_back(p.name);
+    return lay(board, plan.stack, net.name, names, net.h);
+}
+
+static vector<Solved> solve_board(const Board& board, const Plan& plan) {
     vector<Solved> all;
-    for (const Wiring& w : wiring()) {
-        Solved s{w, lay(board, w, h), {}};
-        for (size_t k = 0; k + 1 < w.pins.size(); k++) {
-            vector<double> amps(w.pins.size(), 0);
+    for (const Net& net : plan.nets) {
+        Solved s{net, lay(board, plan, net), {}, {}};
+        s.grid = page_grid(s.copper, net.coarse, net.back && plan.sides ? 2 : 1);
+        const size_t n = 2 * (size_t)s.grid.nx * s.grid.ny;
+        const int N = s.copper.nx * s.copper.ny;
+        for (size_t k = 0; k + 1 < net.pins.size(); k++) {
+            vector<double> amps(net.pins.size(), 0);
             amps[k] = 1;
             amps.back() = -1;
-            s.unit.push_back(push(s.copper, spread(s.copper, amps)));
-            vector<double>().swap(s.unit.back().v);   // the voltages at the pins are kept
+            const Flow f = push(s.copper, spread(s.copper, amps));
+            Unit u{f.at, vector<double>(n, 0), vector<double>(n, 0), vector<double>(n, 0), measured(s.copper, f, (int)k), f.residual, f.rounds};
+            each_cell(s.copper, s.grid, [&](int l, int i, int to, bool right, bool down) {
+                if (right) u.right[to] += f.fx[i];
+                if (down) u.down[to] += f.fy[i];
+                if (s.grid.layers == 2) u.enters[to] += l ? f.fz[i - N] : -f.fz[i];
+            });
+            s.unit.push_back(std::move(u));
         }
         all.push_back(std::move(s));
     }
     return all;
 }
 
-static double average(const Pin& p, int load) { return kDuty * p.on[load] + (1 - kDuty) * p.off[load]; }
+static double average(const Plan& plan, const Pin& p, size_t load) { return plan.duty * p.on[load] + (1 - plan.duty) * p.off[load]; }
 
 // Voltage of pin j when the pins carry `amps`: the sum of the solutions.
 static double volts(const Solved& s, size_t j, const vector<double>& amps) {
@@ -851,69 +1014,76 @@ static double volts(const Solved& s, size_t j, const vector<double>& amps) {
     for (size_t k = 0; k < s.unit.size(); k++) v += amps[k] * s.unit[k].at[j];
     return v;
 }
+static size_t index(const Net& net, const string& pin) {
+    for (size_t i = 0; i < net.pins.size(); i++) if (net.pins[i].name == pin) return i;
+    fail("no pin " + pin);
+}
 
-// All the page needs: three sums over the settings of the two loads.
+// Three sums over the settings of the loads.
 struct Facts {
-    Amps input{1, kDuty};       // A drawn from the supply, per A
-    Amps lost{0, 0};            // V on the way to the fan and back, per A
-    double heat[2][2] = {};     // W in all copper: the sum of heat[a][b] * load a * load b
+    Amps input;          // A drawn from the supply, per A
+    vector<Amps> lost;   // V on each of the plan's ways, per A
+    vector<Amps> heat;   // W in all copper: the sum of heat[a][b] * load a * load b
 };
 
-static Facts facts(const vector<Solved>& all) {
-    Facts f;
+static Facts facts(const Plan& plan, const vector<Solved>& all) {
+    const size_t loads = plan.input.size();
+    Facts f{plan.input, vector<Amps>(plan.lost.size(), Amps(loads, 0)), vector<Amps>(loads, Amps(loads, 0))};
     for (const Solved& s : all) {
-        const auto& pins = s.wiring.pins;
-        auto index = [&](const string& name) { for (size_t i = 0; i < pins.size(); i++) if (pins[i].name == name) return i; fail("no pin " + name); };
-        auto currents = [&](int load, int phase) {   // 0 off, 1 on, 2 the average
+        const auto& pins = s.net.pins;
+        auto currents = [&](size_t load, int phase) {   // 0 off, 1 on, 2 the average
             vector<double> a;
-            for (const Pin& p : pins) a.push_back(phase == 2 ? average(p, load) : phase ? p.on[load] : p.off[load]);
+            for (const Pin& p : pins) a.push_back(phase == 2 ? average(plan, p, load) : phase ? p.on[load] : p.off[load]);
             return a;
         };
-        for (const Stretch& w : kFanWay) if (w.net == s.wiring.net)
-            for (int load = 0; load < 2; load++) f.lost[load] += volts(s, index(w.from), currents(load, 2)) - volts(s, index(w.to), currents(load, 2));
-        // Heat goes with the square of the current, so the averages are not enough: U1 and D2 take turns.
+        for (size_t which = 0; which < plan.lost.size(); which++) for (const Stretch& w : plan.lost[which].way) if (w.net == s.net.name)
+            for (size_t load = 0; load < loads; load++) f.lost[which][load] += volts(s, index(s.net, w.from), currents(load, 2)) - volts(s, index(s.net, w.to), currents(load, 2));
+        // Heat goes with the square of the current, so the averages are not enough where a switch and a diode take turns.
         for (int phase = 0; phase < 2; phase++)
-            for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
+            for (size_t a = 0; a < loads; a++) for (size_t b = 0; b < loads; b++) {
                 const auto ia = currents(a, phase), ib = currents(b, phase);
-                for (size_t j = 0; j < pins.size(); j++) f.heat[a][b] += (phase ? kDuty : 1 - kDuty) * ia[j] * volts(s, j, ib);
+                for (size_t j = 0; j < pins.size(); j++) f.heat[a][b] += (phase ? plan.duty : 1 - plan.duty) * ia[j] * volts(s, j, ib);
             }
     }
     return f;
 }
 
-struct Reading { double input, lost, heat; };
-static Reading reading(const Facts& f, Amps set) {
-    Reading r{0, 0, 0};
-    for (int a = 0; a < 2; a++) {
+struct Reading { double input; vector<double> lost; double heat; };
+static Reading reading(const Facts& f, const Amps& set) {
+    Reading r{0, vector<double>(f.lost.size(), 0), 0};
+    for (size_t a = 0; a < set.size(); a++) {
         r.input += f.input[a] * set[a];
-        r.lost += f.lost[a] * set[a];
-        for (int b = 0; b < 2; b++) r.heat += f.heat[a][b] * set[a] * set[b];
+        for (size_t w = 0; w < f.lost.size(); w++) r.lost[w] += f.lost[w][a] * set[a];
+        for (size_t b = 0; b < set.size(); b++) r.heat += f.heat[a][b] * set[a] * set[b];
     }
     return r;
 }
 
-// The same three numbers without the sums: every net solved again, for this one setting.
-static Reading solved_directly(const Board& board, Amps set, double h) {
-    Reading r{set[0] + kDuty * set[1], 0, 0};
-    for (const Wiring& w : wiring()) {
-        Copper c = lay(board, w, h);
+// The same numbers without the sums: every net solved again, for this one setting.
+static Reading solved_directly(const Board& board, const Plan& plan, const Amps& set) {
+    Reading r{0, vector<double>(plan.lost.size(), 0), 0};
+    for (size_t a = 0; a < set.size(); a++) r.input += plan.input[a] * set[a];
+    for (const Net& net : plan.nets) {
+        Copper c = lay(board, plan, net);
         auto run = [&](auto of) {
             vector<double> amps;
-            for (const Pin& p : w.pins) amps.push_back(of(p, 0) * set[0] + of(p, 1) * set[1]);
+            for (const Pin& p : net.pins) {
+                amps.push_back(0);
+                for (size_t a = 0; a < set.size(); a++) amps.back() += of(p, a) * set[a];
+            }
             const Flow f = push(c, spread(c, amps));
             double heat = 0;
             for (size_t j = 0; j < amps.size(); j++) heat += amps[j] * f.at[j];
-            return std::pair{f, heat};
+            return std::pair{f.at, heat};
         };
-        auto pin = [&](const string& name) { size_t i = 0; while (w.pins[i].name != name) i++; return i; };
-        const Flow mean = run(average).first;
-        for (const Stretch& s : kFanWay) if (s.net == w.net) r.lost += mean.at[pin(s.from)] - mean.at[pin(s.to)];
-        r.heat += kDuty * run([](const Pin& p, int l) { return p.on[l]; }).second + (1 - kDuty) * run([](const Pin& p, int l) { return p.off[l]; }).second;
+        const auto [mean, heat] = run([&](const Pin& p, size_t a) { return average(plan, p, a); });
+        for (size_t w = 0; w < plan.lost.size(); w++) for (const Stretch& s : plan.lost[w].way)
+            if (s.net == net.name) r.lost[w] += mean[index(net, s.from)] - mean[index(net, s.to)];
+        if (plan.duty == 1) { r.heat += heat; continue; }
+        r.heat += plan.duty * run([](const Pin& p, size_t a) { return p.on[a]; }).second + (1 - plan.duty) * run([](const Pin& p, size_t a) { return p.off[a]; }).second;
     }
     return r;
 }
-
-static const vector<Amps> kSettings{{1.5, 2}, {0, 2}, {3, 3}, {0.7, 0.4}, {3, 0}};
 
 // ------------------------------------------------------------------------------------------------
 // Proof of the solver against formulas
@@ -930,9 +1100,9 @@ static void check_strip(double degrees, double h) {
     for (auto [a, b] : {std::pair{-half, -1.0}, {half, -1.0}, {half, 1.0}, {-half, 1.0}})
         s.pts.push_back({c.x + a * d.x - b * w / 2 * d.y, c.y + a * d.y + b * w / 2 * d.x});
     n.fill = coverage({s}, {0, 0, 1 / h, n.nx, n.ny}, [](const Shape&) { return true; });
-    n.fill.resize(2 * N, 0);
-    n.gz.assign(N, 0);
-    vector<double> in(2 * N, 0);
+    n.nl = 1;
+    n.sheet = {kCopper * kOunce};
+    vector<double> in(N, 0);
     auto along = [&](int i) { return ((i % n.nx + 0.5) * h - c.x) * d.x + ((i / n.nx + 0.5) * h - c.y) * d.y; };
     for (int side : {-1, 1}) {
         double total = 0;
@@ -947,7 +1117,7 @@ static void check_strip(double degrees, double h) {
             const double off = along(i) - (k ? 15 : -15);
             if (n.fill[i] > 0.99 && std::fabs(off) < 0.5) { v[k] += f.v[i]; m[k] += 1; }
         }
-    const double got = v[0] / m[0] - v[1] / m[1], want = 30.0 / (w * kSheet);
+    const double got = v[0] / m[0] - v[1] / m[1], want = 30.0 / (w * kCopper * kOunce);
     std::printf("  strip 30 x 2 mm, turned %2.0f degrees: %.4f mOhm, formula %.4f, off by %+.2f %%\n", degrees, got * 1e3, want * 1e3, (got / want - 1) * 100);
 }
 
@@ -959,9 +1129,9 @@ static void check_ring(double h) {
     const int N = n.nx * n.ny;
     const Vec c{21, 21};
     n.fill = coverage({Shape{{c}, 20, {}, "", ""}}, {0, 0, 1 / h, n.nx, n.ny}, [](const Shape&) { return true; });
-    n.fill.resize(2 * N, 0);
-    n.gz.assign(N, 0);
-    vector<double> b(2 * N, 0);
+    n.nl = 1;
+    n.sheet = {kCopper * kOunce};
+    vector<double> b(N, 0);
     auto radius = [&](int i) { return length({(i % n.nx + 0.5) * h - c.x, (i / n.nx + 0.5) * h - c.y}); };
     double in = 0, out = 0;
     for (int i = 0; i < N; i++) { if (radius(i) < 0.65) in++; if (radius(i) > 19 && n.fill[i] > 0) out += n.fill[i]; }
@@ -970,24 +1140,25 @@ static void check_ring(double h) {
     const Flow f = push(n, b);
     double v[2] = {}, m[2] = {};
     for (int i = 0; i < N; i++) for (int k = 0; k < 2; k++) if (std::fabs(radius(i) - (k ? 15 : 1)) < h) { v[k] += f.v[i]; m[k]++; }
-    const double got = v[0] / m[0] - v[1] / m[1], want = std::log(15.0) / (2 * kPi * kSheet);
+    const double got = v[0] / m[0] - v[1] / m[1], want = std::log(15.0) / (2 * kPi * kCopper * kOunce);
     std::printf("  round plate, from 1 to 15 mm:        %.4f mOhm, formula %.4f, off by %+.2f %%\n", got * 1e3, want * 1e3, (got / want - 1) * 100);
 }
 
-static void print_numbers(const Board& board, double h) {
+static void print_numbers(const Board& board, const Plan& plan) {
+    const double h = 0.05;
     std::printf("The solver against formulas, cells of %.2f mm\n", h);
     for (double q : {0.0, 30.0, 45.0}) check_strip(q, h);
     check_ring(h);
-    std::printf("\nCopper %.0f um, %.3f mOhm a square. Duty of the regulator at 24 V: %.3f\n\n", kThick * 1e6, 1e3 / kSheet, kDuty);
-    const auto all = solve_board(board, h);
+    std::printf("\nCopper %.0f um outside, %.3f mOhm a square\n\n", kOunce * 1e6, 1e3 / (kCopper * kOunce));
+    const auto all = solve_board(board, plan);
     for (const Solved& s : all) {
-        const auto& pins = s.wiring.pins;
+        const auto& pins = s.net.pins;
         const size_t last = pins.size() - 1;
-        std::printf("%-5s %d x %d cells on two layers\n", s.wiring.net.c_str() + 1, s.copper.nx, s.copper.ny);
+        std::printf("%s: %d x %d cells of %.2f mm on %d layers\n", s.net.name.c_str(), s.copper.nx, s.copper.ny, s.copper.h, s.copper.nl);
         for (size_t k = 0; k < last; k++) {
-            const Flow& f = s.unit[k];
+            const Unit& u = s.unit[k];
             std::printf("   1 A from %s to %s: %.3f mV, %.6f A crosses the border of the pin, %d rounds, residual %.0e\n", pins[k].name.c_str(), pins[last].name.c_str(),
-                1e3 * (f.at[k] - f.at[last]), measured(s.copper, f, (int)k), f.rounds, f.residual);
+                1e3 * (u.at[k] - u.at[last]), u.crosses, u.rounds, u.residual);
         }
         // Swap the pin where the current enters with the one where the voltage is read: nothing may change.
         double worst = 0;
@@ -995,13 +1166,14 @@ static void print_numbers(const Board& board, double h) {
             worst = std::max(worst, std::fabs((s.unit[k].at[j] - s.unit[k].at[last]) - (s.unit[j].at[k] - s.unit[j].at[last])));
         if (last > 1) std::printf("   swapping the pins changes %.0e mV at most\n", worst * 1e3);
     }
-    const Facts f = facts(all);
-    std::printf("\nPer ampere of the fan and at 5 V: %.4f and %.4f A drawn, %.3f and %.3f mV lost on the way to the fan and back\n", f.input[0], f.input[1], f.lost[0] * 1e3, f.lost[1] * 1e3);
-    std::printf("Heat in all copper: %.3f fan^2 + %.3f fan x out + %.3f out^2 mW\n\n", f.heat[0][0] * 1e3, (f.heat[0][1] + f.heat[1][0]) * 1e3, f.heat[1][1] * 1e3);
-    std::printf("  fan   5 V    drawn     lost, summed   solved again    heat, summed   solved again\n");
-    for (Amps set : kSettings) {
-        const Reading a = reading(f, set), b = solved_directly(board, set, h);
-        std::printf("  %.1f   %.1f   %6.3f A   %8.4f mV    %8.4f mV    %8.3f mW    %8.3f mW\n", set[0], set[1], a.input, a.lost * 1e3, b.lost * 1e3, a.heat * 1e3, b.heat * 1e3);
+    const Facts f = facts(plan, all);
+    for (const Setting& s : plan.settings) {
+        const Reading a = reading(f, s.set), b = solved_directly(board, plan, s.set);
+        const double unit = plan.lamps.empty() ? 1 : 1e-3;   // lights are set in mA
+        std::printf("\n%s: %.4g %s drawn\n", s.name.c_str(), a.input, plan.lamps.empty() ? "A" : "mA");
+        for (size_t w = 0; w < a.lost.size(); w++)
+            std::printf("   lost in the copper %s: %.4f mV as a sum, %.4f solved again\n", plan.lost[w].what.c_str(), a.lost[w] * unit * 1e3, b.lost[w] * unit * 1e3);
+        std::printf("   heat in the copper: %.4g mW as a sum, %.4g solved again\n", a.heat * unit * unit * 1e3, b.heat * unit * unit * 1e3);
     }
 }
 
@@ -1011,45 +1183,37 @@ static void print_numbers(const Board& board, double h) {
 //    in every cell, what flows in flows out, exactly. So only the right faces and the places where current enters
 //    or changes layers are stored; the page works out the lower faces while it reads.
 
-struct Field { Amps per; vector<int> right, down, enters; };   // per: its amperes at a setting of the loads
-struct Fields { string net; bool back; double x, y, h, unit; int nx, ny, layers; vector<Field> fields; };
+struct Field { Amps per; vector<int> right, down, enters; };   // per: the picture's amperes at a setting of the loads
+struct Fields { double x, y, h; int nx, ny, layers; vector<Field> fields; };
 
-static int below(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
-
-static Fields fields(const Solved& s, int f, double unit) {
+static Fields fields(const Plan& plan, const Solved& s) {
     const Copper& c = s.copper;
-    const int gx = (int)std::lround(c.x0 / c.h), gy = (int)std::lround(c.y0 / c.h), N = c.nx * c.ny;
-    const int cx = below(gx, f) - 1, cy = below(gy, f) - 1;   // an empty cell all round
-    Fields out{s.wiring.net, s.wiring.back, cx * f * c.h, cy * f * c.h, f * c.h, unit, below(gx + c.nx - 1, f) - cx + 2, below(gy + c.ny - 1, f) - cy + 2, s.wiring.back ? 2 : 1, {}};
-    const int nx = out.nx, ny = out.ny, n = nx * ny;
-    const auto& pins = s.wiring.pins;
+    const Grid& g = s.grid;
+    const int nx = g.nx, ny = g.ny, n = nx * ny, f = g.f;
+    const double unit = s.net.unit;
+    Fields out{g.cx * f * c.h, g.cy * f * c.h, f * c.h, nx, ny, g.layers, {}};
+    const auto& pins = s.net.pins;
+    const size_t loads = plan.input.size();
 
+    // Two pins: one field for all loads. More: one for each load that uses the net.
     vector<Amps> per;
     if (pins.size() == 2) per = {pins[0].on};
-    else for (int load = 0; load < 2; load++) {
+    else for (size_t load = 0; load < loads; load++) {
         bool any = false;
-        for (const Pin& p : pins) any = any || average(p, load) != 0;
-        if (any) per.push_back({load == 0 ? 1.0 : 0.0, load == 1 ? 1.0 : 0.0});
+        for (const Pin& p : pins) any = any || average(plan, p, load) != 0;
+        if (any) { per.push_back(Amps(loads, 0)); per.back()[load] = 1; }
     }
-    for (size_t which = 0; which < per.size(); which++) {
+    for (const Amps& mine : per) {
         vector<double> amps;   // of each pin, for 1 A of this field
-        for (const Pin& p : pins) amps.push_back(pins.size() == 2 ? (&p == &pins[0] ? 1 : -1) : average(p, per[which][1] == 1));
+        for (const Pin& p : pins) amps.push_back(pins.size() == 2 ? (&p == &pins[0] ? 1 : -1) : average(plan, p, std::find(mine.begin(), mine.end(), 1) - mine.begin()));
         const vector<double> b = spread(c, amps);
         vector<double> X(2 * n, 0), Y(2 * n, 0), D(2 * n, 0);
-        for (int l = 0; l < 2; l++) for (int y = 0; y < c.ny; y++) for (int x = 0; x < c.nx; x++) {
-            const int i = (l * c.ny + y) * c.nx + x, at = y * c.nx + x;
-            double fx = 0, fy = 0, fz = 0;
-            for (size_t k = 0; k < s.unit.size(); k++) if (amps[k] != 0) {
-                fx += amps[k] * s.unit[k].fx[i];
-                fy += amps[k] * s.unit[k].fy[i];
-                fz += amps[k] * s.unit[k].fz[at];
-            }
-            // The supply's two layers are drawn as one: their currents add up.
-            const int to = (out.layers == 2 ? l : 0) * n, me = (below(gy + y, f) - cy) * nx + below(gx + x, f) - cx;
-            if ((gx + x + 1) % f == 0) X[to + me] += fx / unit;
-            if ((gy + y + 1) % f == 0) Y[to + me] += fy / unit;
-            D[to + me] += (b[l * N + at] + (out.layers == 2 ? (l ? fz : -fz) : 0)) / unit;
+        for (size_t k = 0; k < s.unit.size(); k++) if (amps[k] != 0) for (int i = 0; i < 2 * n; i++) {
+            X[i] += amps[k] * s.unit[k].right[i] / unit;
+            Y[i] += amps[k] * s.unit[k].down[i] / unit;
+            D[i] += amps[k] * s.unit[k].enters[i] / unit;
         }
+        each_cell(c, g, [&](int, int i, int to, bool, bool) { D[to] += b[i] / unit; });
         // Whole numbers for what enters each cell, such that every piece of copper still balances: round the running sum.
         vector<int> enters(2 * n, 0), seen(2 * n, 0);
         vector<double> rest(2 * n, 0);
@@ -1073,12 +1237,13 @@ static Fields fields(const Solved& s, int f, double unit) {
                 before = std::round(sum);
                 rest[i] = enters[i] - (X[i] - (i % nx ? X[i - 1] : 0) + Y[i] - (i % n >= nx ? Y[i - nx] : 0));
             }
-            if (std::fabs(sum) > 0.4) fail("a piece of " + s.wiring.net + " does not balance");
+            if (std::fabs(sum) > 0.4) fail("a piece of " + s.net.name + " does not balance");
         }
         // The rounding is a tiny current of its own. Let it flow through the same copper.
         Level L;
         L.nx = nx;
         L.ny = ny;
+        L.nl = 2;
         L.gx.assign(2 * n, 0);
         L.gy.assign(2 * n, 0);
         L.gz.assign(n, 0);
@@ -1090,7 +1255,7 @@ static Fields fields(const Solved& s, int f, double unit) {
             if (Y[i] != 0) Y[i] += fix.v[i] - fix.v[i + nx];
         }
         // Round the current that passes above a point, instead of each face: then the rounding never adds up.
-        Field field{per[which], vector<int>(2 * n, 0), vector<int>(2 * n, 0), enters};
+        Field field{mine, vector<int>(2 * n, 0), vector<int>(2 * n, 0), enters};
         double worst = 0;
         long leaks = 0;
         for (int l = 0; l < out.layers; l++) for (int x = 0; x < nx; x++) {
@@ -1106,7 +1271,8 @@ static Fields fields(const Solved& s, int f, double unit) {
                 leaks += (X[i] == 0 && field.right[i]) + (Y[i] == 0 && field.down[i]);
             }
         }
-        std::fprintf(stderr, "%-6s %d x %d x %d, unit %.2g mA, rounding at most %.2f units, %ld leaks\n", s.wiring.net.c_str(), nx, ny, out.layers, unit * 1e3, worst, leaks);
+        for (double& a : field.per) a *= plan.drawn;
+        std::fprintf(stderr, "%-6s %d x %d x %d, unit %.2g mA, rounding at most %.2f units, %ld leaks\n", s.net.name.c_str(), nx, ny, out.layers, unit * 1e3, worst, leaks);
         if (leaks) fail("current leaves the copper");
         out.fields.push_back(std::move(field));
     }
@@ -1116,8 +1282,37 @@ static Fields fields(const Solved& s, int f, double unit) {
 // ------------------------------------------------------------------------------------------------
 // 7. The files
 
+// Points that lie within `off` mm of the line between their neighbours say nothing.
+static vector<Vec> plainer(const vector<Vec>& p, double off) {
+    if (off <= 0 || p.size() < 4) return p;
+    vector<uint8_t> keep(p.size(), 0);
+    vector<std::pair<size_t, size_t>> todo{{0, p.size() / 2}, {p.size() / 2, p.size() - 1}};
+    keep[0] = keep[p.size() / 2] = keep.back() = 1;
+    while (!todo.empty()) {
+        const auto [a, b] = todo.back();
+        todo.pop_back();
+        double worst = off;
+        size_t at = 0;
+        for (size_t i = a + 1; i < b; i++) {
+            const double d = distance_to(Shape{{p[a], p[b]}, 0, {}, "", ""}, p[i]);
+            if (d > worst) { worst = d; at = i; }
+        }
+        if (at) { keep[at] = 1; todo.push_back({a, at}); todo.push_back({at, b}); }
+    }
+    vector<Vec> out;
+    for (size_t i = 0; i < p.size(); i++) if (keep[i]) out.push_back(p[i]);
+    return out;
+}
+
+static double area(const vector<Vec>& p) {
+    double sum = 0;
+    for (size_t i = 0; i < p.size(); i++) { const Vec a = p[i], b = p[(i + 1) % p.size()]; sum += a.x * b.y - b.x * a.y; }
+    return sum / 2;
+}
+
 // The board's own drawing as paths in 1/100 mm from its top left corner: one filled path, and strokes by width.
-static string paths(const vector<Shape>& shapes, Vec corner) {
+// `cut`: a region's later contours are holes in its first.
+static string paths(const vector<Shape>& shapes, Vec corner, double off = 0, bool cut = false) {
     auto whole = [&](Vec p) { return std::pair{(long)std::lround((p.x - corner.x) * 100), (long)std::lround((p.y - corner.y) * 100)}; };
     auto number = [](string& to, long v) { if (v >= 0 && !to.empty() && std::isdigit((unsigned char)to.back())) to += ' '; to += std::to_string(v); };
     auto trail = [&](string& to, const vector<Vec>& pts, bool closed) {
@@ -1138,11 +1333,9 @@ static string paths(const vector<Shape>& shapes, Vec corner) {
         if (closed) to += 'z';
     };
     // All contours turn the same way, so that overlapping ones join.
-    auto turned = [](vector<Vec> p) {
-        double area = 0;
-        for (size_t i = 0; i < p.size(); i++) { const Vec a = p[i], b = p[(i + 1) % p.size()]; area += a.x * b.y - b.x * a.y; }
-        if (area < 0) std::reverse(p.begin(), p.end());
-        return p;
+    auto turned = [&](vector<Vec> p, bool hole = false) {
+        if ((area(p) < 0) != hole) std::reverse(p.begin(), p.end());
+        return plainer(p, off);
     };
     string fill;
     std::map<long, string> strokes;
@@ -1150,7 +1343,7 @@ static string paths(const vector<Shape>& shapes, Vec corner) {
     auto done = [&](long w) { if (!open[w].empty()) trail(strokes[w], open[w], false); open[w].clear(); };
     for (const Shape& s : shapes) {
         const long w = std::lround(200 * s.r);
-        if (!s.region.empty()) for (const auto& c : s.region) trail(fill, turned(c), true);
+        if (!s.region.empty()) for (const auto& c : s.region) trail(fill, turned(c, cut && &c != &s.region[0]), true);
         else if (s.pts.size() == 1 || (s.pts.size() == 2 && length(s.pts[1] - s.pts[0]) < 0.005)) {
             const auto p = whole(s.pts[0]);
             const long r = w / 2;
@@ -1176,7 +1369,7 @@ static string paths(const vector<Shape>& shapes, Vec corner) {
 }
 
 static string text(const char* format, double v) { char t[40]; std::snprintf(t, sizeof t, format, v); return t; }
-static string list(const std::initializer_list<double>& v, const char* format = "%.9g") {
+static string list(const vector<double>& v, const char* format = "%.9g") {
     string s = "[";
     for (double x : v) s += (s.size() > 1 ? "," : "") + text(format, x);
     return s + "]";
@@ -1188,37 +1381,45 @@ static void save(const string& path, const string& bytes) {
     if (!f) fail("cannot write " + path);
 }
 
-static void pack(const Board& board, const string& folder) {
+static void pack(const Board& board, const Plan& plan, const string& folder) {
     std::filesystem::create_directories(folder);
-    const auto all = solve_board(board, 0.05);
-    const Facts f = facts(all);
+    const auto all = solve_board(board, plan);
+    const Facts f = facts(plan, all);
     const vector<Vec>& edge = board.outline[0].region[0];
     Vec corner{1e9, 1e9}, end{-1e9, -1e9};
     for (Vec p : edge) { corner = {std::min(corner.x, p.x), std::min(corner.y, p.y)}; end = {std::max(end.x, p.x), std::max(end.y, p.y)}; }
 
-    save(folder + "/facts.json",
-        "{\n  \"most\": " + list({kMost[0], kMost[1]}) +
-        ",\n  \"input\": " + list({f.input[0], f.input[1]}) +
-        ",\n  \"lost\": " + list({f.lost[0], f.lost[1]}) +
-        ",\n  \"heat\": [" + list({f.heat[0][0], f.heat[0][1]}) + ", " + list({f.heat[1][0], f.heat[1][1]}) + "]\n}\n");
+    auto comma = [](const auto& items, auto write) { string all; for (const auto& item : items) all += (all.empty() ? "" : ",") + write(item); return all; };
+    if (plan.lamps.empty())   // what a dial shows comes from its firmware (lights.c)
+        save(folder + "/facts.json",
+            "{\n  \"most\": " + list(plan.most) + ",\n  \"input\": " + list(f.input) + ",\n  \"lost\": " + list(f.lost[0]) +
+            ",\n  \"heat\": [" + list(f.heat[0]) + ", " + list(f.heat[1]) + "]\n}\n");
 
     std::map<string, bool> supply, back;
-    for (const Solved& s : all) (s.wiring.back ? back : supply)[s.wiring.net] = true;
-    auto pick = [&](const vector<Shape>& from, auto keep) { vector<Shape> v; for (const Shape& s : from) if (keep(s)) v.push_back(s); return paths(v, corner); };
+    for (const Net& n : plan.nets) (n.back ? back : supply)[n.name] = true;
+    const vector<Shape>&top = board.copper.front(), &bottom = board.copper.back();
+    const double off = plan.sides ? 0 : 0.012;
+    auto pick = [&](const vector<Shape>& from, auto keep) { vector<Shape> v; for (const Shape& s : from) if (keep(s)) v.push_back(s); return paths(v, corner, off); };
     auto is_supply = [&](const Shape& s) { return supply.count(s.net) > 0; };
     auto is_back = [&](const Shape& s) { return back.count(s.net) > 0; };
     auto is_other = [&](const Shape& s) { return !supply.count(s.net) && !back.count(s.net); };
+    // Where all layers are added up, the supply's copper on all of them is drawn, and nothing of the underside.
+    vector<Shape> through = top, under = bottom;
+    if (!plan.sides) {
+        for (size_t l = 1; l < board.copper.size(); l++) through.insert(through.end(), board.copper[l].begin(), board.copper[l].end());
+        under.clear();
+    }
     vector<Shape> drilled;
     for (const Hole& o : board.holes) drilled.push_back({{o.c}, o.r, {}, "", ""});
-    // The capacitors' dark halves are printed as hundreds of close strokes: they are drawn more quietly.
-    auto left_out = [](const Shape& q) {
-        for (Vec m : kLeftOut) {
+    auto left_out = [&](const Shape& q) {
+        for (Vec m : plan.left_out) {
             bool in = true;
             for (Vec p : q.region.empty() ? q.pts : q.region[0]) in = in && std::fabs(p.x - m.x) < 0.4 && std::fabs(p.y - m.y) < 0.5;
             if (in) return true;
         }
         return false;
     };
+    // Large white areas are drawn more quietly: a capacitor's dark half, which is printed as hundreds of close strokes, or a dial.
     vector<Shape> print, hatch;
     for (const Shape& a : board.silk) {
         if (left_out(a)) continue;
@@ -1226,38 +1427,46 @@ static void pack(const Board& board, const string& folder) {
         if (a.pts.size() == 2 && std::fabs(a.pts[0].x - a.pts[1].x) < 1e-6)
             for (const Shape& b : board.silk)
                 close += b.pts.size() == 2 && std::fabs(b.pts[0].x - b.pts[1].x) < 1e-6 && std::fabs(a.pts[0].x - b.pts[0].x) < 0.5 && std::fabs(a.pts[0].y - b.pts[0].y) < 8;
-        (close > 12 ? hatch : print).push_back(a);
+        (close > 12 || (!a.region.empty() && std::fabs(area(a.region[0])) > 30) ? hatch : print).push_back(a);
     }
 
-    string head = "{\"size\":" + list({end.x - corner.x, end.y - corner.y}, "%g") + ",\"most\":" + list({kMost[0], kMost[1]});
-    head += ",\"art\":{\"outline\":" + paths(board.outline, corner) + ",\"supply\":" + pick(board.top, is_supply) + ",\"back\":" + pick(board.top, is_back) + ",\"other\":" + pick(board.top, is_other);
-    head += ",\"under\":" + pick(board.bottom, is_back) + ",\"underOther\":" + pick(board.bottom, [&](const Shape& s) { return !is_back(s); });
-    head += ",\"pads\":" + pick(board.top, [](const Shape& s) { return !s.pad.empty(); });
-    head += ",\"holes\":" + paths(drilled, corner) + ",\"print\":" + paths(print, corner) + ",\"hatch\":" + paths(hatch, corner) + "},\"ways\":[";
-    bool first = true;
-    for (const Way& w : ways()) {
-        head += first ? "{" : ",{";
-        first = false;
-        head += "\"amps\":" + list({w.amps[0], w.amps[1]}, "%.6g") + ",\"back\":" + (w.back ? "true" : "false") + ",\"spread\":" + text("%g", w.spread) + ",\"soak\":" + text("%g", w.soak) + ",\"light\":" + text("%g", w.light) + ",\"open\":" + std::to_string(w.open) + ",\"route\":[";
-        for (size_t i = 0; i < w.route.size(); i++) head += (i ? "," : "") + text("%.4g", w.route[i].x - corner.x) + "," + text("%.4g", w.route[i].y - corner.y);
-        head += "]}";
-    }
+    string head = "{\"size\":" + list({end.x - corner.x, end.y - corner.y}, "%g") + ",\"most\":" + list(plan.most);
+    head += ",\"art\":{\"outline\":" + paths(board.outline, corner, off, true) + ",\"supply\":" + pick(through, is_supply) + ",\"back\":" + pick(top, is_back) + ",\"other\":" + pick(top, is_other);
+    head += ",\"under\":" + pick(under, is_back) + ",\"underOther\":" + pick(under, [&](const Shape& s) { return !is_back(s); });
+    head += ",\"pads\":" + pick(top, [](const Shape& s) { return !s.pad.empty(); });
+    head += ",\"holes\":" + paths(drilled, corner) + ",\"print\":" + paths(print, corner, off) + ",\"hatch\":" + paths(hatch, corner, off) + "},\"ways\":[";
+    head += comma(plan.ways, [&](const Way& w) {
+        string t = "{\"amps\":" + list(w.amps, "%.6g") + ",\"back\":" + (w.back ? "true" : "false") + ",\"spread\":" + text("%g", w.spread) + ",\"soak\":" + text("%g", w.soak) + ",\"light\":" + text("%g", w.light) + ",\"open\":" + std::to_string(w.open) + ",\"route\":[";
+        for (size_t i = 0; i < w.route.size(); i++) t += (i ? "," : "") + text("%.4g", w.route[i].x - corner.x) + "," + text("%.4g", w.route[i].y - corner.y);
+        return t + "]}";
+    });
     head += "],\"labels\":[";
-    first = true;
-    for (const Label& l : kLabels) {
-        head += string(first ? "" : ",") + "[\"" + l.text + "\"," + text("%g", l.at.x - corner.x) + "," + text("%g", l.at.y - corner.y) + "," + std::to_string(l.side) + "]";
-        first = false;
-    }
-    head += "],\"grids\":[";
+    head += comma(plan.labels, [&](const Label& l) { return "[\"" + l.text + "\"," + text("%g", l.at.x - corner.x) + "," + text("%g", l.at.y - corner.y) + "," + std::to_string(l.side) + "]"; });
+    if (!plan.lamps.empty()) {   // the middle of each lamp's pads
+        head += "],\"lamps\":{\"dark\":" + text("%g", plan.dark) + ",\"at\":[" + comma(plan.lamps, [&](const string& name) {
+            Vec sum;
+            int pads = 0;
+            for (const Shape& s : top) if (s.pad.rfind(name + ".", 0) == 0) {
+                Vec mean;
+                for (Vec p : s.pts) mean = {mean.x + p.x / s.pts.size(), mean.y + p.y / s.pts.size()};
+                sum = {sum.x + mean.x, sum.y + mean.y};
+                pads++;
+            }
+            if (!pads) fail("no lamp " + name);
+            return "[" + text("%.4g", sum.x / pads - corner.x) + "," + text("%.4g", sum.y / pads - corner.y) + "]";
+        }) + "]},\"grids\":[";
+    } else head += "],\"grids\":[";
     string planes;
-    first = true;
+    bool first = true;
     for (const Solved& s : all) {
-        const Fields g = s.wiring.back ? fields(s, 4, 1e-5) : fields(s, 2, 5e-5);
+        const Fields g = fields(plan, s);
         head += first ? "{" : ",{";
         first = false;
-        head += "\"back\":" + string(g.back ? "true" : "false") + ",\"x\":" + text("%.4g", g.x - corner.x) + ",\"y\":" + text("%.4g", g.y - corner.y) + ",\"h\":" + text("%g", g.h) + ",\"nx\":" + std::to_string(g.nx) + ",\"ny\":" + std::to_string(g.ny) + ",\"layers\":" + std::to_string(g.layers) + ",\"unit\":" + text("%g", g.unit) + ",\"per\":[";
-        for (size_t i = 0; i < g.fields.size(); i++) head += (i ? "," : "") + list({g.fields[i].per[0], g.fields[i].per[1]});
-        head += "]}";
+        head += "\"back\":" + string(s.net.back ? "true" : "false") + ",\"x\":" + text("%.4g", g.x - corner.x) + ",\"y\":" + text("%.4g", g.y - corner.y) + ",\"h\":" + text("%g", g.h) + ",\"nx\":" + std::to_string(g.nx) + ",\"ny\":" + std::to_string(g.ny) + ",\"layers\":" + std::to_string(g.layers) + ",\"unit\":" + text("%g", s.net.unit);
+        // The roundings of many fields hardly add up: what is only rounding is less than the page assumes for one or two.
+        if (g.fields.size() > 2) head += ",\"faint\":" + text("%.2g", 4 / std::sqrt(g.fields.size()));
+        head += ",\"per\":[";
+        head += comma(g.fields, [&](const Field& field) { return list(field.per); }) + "]}";
         const size_t n = (size_t)g.nx * g.ny * g.layers;
         for (const Field& field : g.fields) {
             // Small numbers pack best: store how far each one is from what its neighbours suggest, low bytes first.
@@ -1293,16 +1502,21 @@ int main(int argc, char** argv) {
     if (what != "numbers" && what != "settings" && !(what == "pack" && argc > 3)) fail("use: current numbers|settings <gerber folder>, or current pack <gerber folder> <out folder>");
     const double start = now();
     const Board board = read_board(argv[2]);
-    if (what == "numbers") print_numbers(board, 0.05);
+    const Plan plan = ::plan(board);
+    if (what == "numbers") print_numbers(board, plan);
     if (what == "settings") {
-        std::printf("[\n");
-        for (size_t i = 0; i < kSettings.size(); i++) {
-            const Amps set = kSettings[i];
-            const Reading r = solved_directly(board, set, 0.05);
-            std::printf("  { \"set\": [%g, %g], \"input\": %.6g, \"lost\": %.6g, \"heat\": %.6g }%s\n", set[0], set[1], r.input, r.lost, r.heat, i + 1 < kSettings.size() ? "," : "");
+        const double unit = plan.lamps.empty() ? 1 : 1e-3;   // lights are set in mA
+        string all;
+        for (const Setting& s : plan.settings) {
+            const Reading r = solved_directly(board, plan, s.set);
+            string set, lost;
+            for (double a : s.set) set += (set.empty() ? "" : ", ") + text("%g", a);
+            for (double v : r.lost) lost += (lost.empty() ? "" : ", ") + text("%.6g", v * unit);
+            if (r.lost.size() > 1) lost = "[" + lost + "]";
+            all += string(all.empty() ? "" : ",\n") + "  { \"set\": [" + set + "], \"input\": " + text("%.6g", r.input) + ", \"lost\": " + lost + ", \"heat\": " + text("%.6g", r.heat * unit * unit) + " }";
         }
-        std::printf("]\n");
+        std::printf("[\n%s\n]\n", all.c_str());
     }
-    if (what == "pack") pack(board, argv[3]);
+    if (what == "pack") pack(board, plan, argv[3]);
     std::fprintf(stderr, "%.1f s\n", now() - start);
 }

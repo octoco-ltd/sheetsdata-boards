@@ -9,14 +9,15 @@ so nothing here is measured. AI can make mistakes: use it at your own risk (LICE
 
 ## Run it
 
-You need a C++20 compiler and the board's Gerber files. They are next door, in `../hardware/gerbers`.
+You need a C++20 compiler and the board's Gerber files, unpacked into a folder (`fan-controller-rev-b-gerbers.zip`,
+on the same page).
 
     c++ -std=c++20 -O3 -ffp-contract=off -o current current.cpp
-    ./current numbers  ../hardware/gerbers        # the checks and the results, about two minutes
-    ./current settings ../hardware/gerbers        # five settings of the sliders, each solved from the start
-    ./current pack     ../hardware/gerbers out    # writes out/flow.bin and out/facts.json, for the page
+    ./current numbers  gerbers        # the checks and the results, about a minute
+    ./current settings gerbers        # five settings of the sliders, each solved from the start
+    ./current pack     gerbers out    # writes out/flow.bin and out/facts.json, for the page
 
-It uses four threads. `numbers` needs up to 1.2 GB of memory, `pack` half of that.
+It uses four threads and up to 1 GB of memory.
 
 ## What it does
 
@@ -93,5 +94,5 @@ The current of the 5 V output uses part of the fan's copper, so 3.4 mV are still
 
 ## Another board
 
-Section 3 of the program says which pin carries what, and where to draw the wires. For another board with two layers, made in
-KiCad, that is the part to rewrite.
+Section 3 of the program says which pin carries what, and where to draw the wires. It has our CO2 light too, a board with four
+layers. For another board made in KiCad, write another function there. It can have any number of layers.
