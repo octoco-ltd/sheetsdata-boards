@@ -52,12 +52,12 @@ Setup uses HTTP over the protected Wi-Fi link. Flash stores settings unencrypted
 
 ## Button and light
 
-Tap WAKE to try now without moving the next reading. Holding WAKE during reset puts the chip in the loader. Reset again with WAKE released to run.
+Tap WAKE to try now without moving the next reading. If Fern resets unexpectedly, it stops sending for 15 minutes, and for up to two hours if that keeps happening. On battery WAKE then only gives two flashes and setup stays closed. To send or open setup sooner, connect USB and press again. After a brownout, USB does not shorten the hour described below. Holding WAKE during reset puts the chip in the loader. Reset again with WAKE released to run.
 
 | Red light | Meaning |
 |---|---|
 | One flash | Broker confirmed the report. |
-| Two flashes | Reporting failed, a tap found no settings or setup failed to open. |
+| Two flashes | Reporting failed, a tap found no settings, setup failed to open or Fern is waiting after an unexpected reset. |
 | Three flashes | Low battery takes priority over the report result. |
 | One flash every two seconds | Setup is open. Flashes pause during probe readings. |
 | Steady on USB | Charging. A dark LED cannot confirm a full or connected cell. |

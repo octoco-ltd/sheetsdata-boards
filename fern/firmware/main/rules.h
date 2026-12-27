@@ -24,7 +24,7 @@ typedef struct {
     uint64_t next, air_after, brown_until;
     uint32_t seq, session;
     unsigned failures, skip, daily;
-    bool low, inhibit, usb, locked, discovery;
+    bool low, inhibit, usb, locked, discovery, fault_wait;
 } Cycle;
 typedef enum { NONE, TAP, HOLD } Gesture;
 typedef struct {

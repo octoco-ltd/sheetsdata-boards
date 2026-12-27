@@ -168,7 +168,8 @@ void sleep_if_idle(Retained *r, Power power, bool fault)
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
     Sleep plan = sleep_plan(c, now_ms(), power);
     // A fault must reach sleep even with a key held or a bouncing cable.
-    if (fault && power > EMPTY) plan = (Sleep){.ms = PERIOD};
+    if (fault && power > EMPTY)
+        plan = (Sleep){.ms = PERIOD, .key = plan.key && !held()};
     uint64_t pins = (plan.key ? BIT(KEY) : 0) | (plan.cable ? BIT(USB_N) : 0);
     if (!fault && (attached() != c->usb ||
         (power > EMPTY && (held() != c->locked || key_pending(c))))) return;
