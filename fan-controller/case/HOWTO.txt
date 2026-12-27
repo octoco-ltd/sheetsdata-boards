@@ -7,6 +7,7 @@ PRINT (the files in print/ lie the way they are printed), ASA or ABS, 0.2 mm lay
   base.stl     no supports
   lid.stl      supports under the two low shelves
   labels.stl   together with the lid, in white; or leave it out and fill the letters with paint
+               (the SheetsData mark beside SENSOR is pressed in, in the lid's own colour: no paint)
   clip.stl     supports under the lips of the two hooks only
   lights.stl   clear plastic
 

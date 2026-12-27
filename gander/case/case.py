@@ -16,7 +16,7 @@ inside. The STL files lie as they are printed:
   spring   on its side: presses the lid switch
   pin      flat: the PAIR button's push rod
 """
-import cadquery as cq, math
+import cadquery as cq, math, os
 WP=cq.Workplane
 X0,X1,Y0,Y1=-5.0,125.0,-43.0,112.0       # 130 x 155
 W=2.0; BT=1.6; POST=5.5; BACK=1.5; FACE=2.0; R=12.0
@@ -36,6 +36,14 @@ def many(q):
     s=None
     for a in q: s=a if s is None else s.union(a)
     return s
+def mark(x,y,z,up=0,below=False,d=0.4):
+    """The SheetsData mark, 10 mm, pressed d deep into a face at height z, in the part's own
+    colour: the stroke sinks and its S stays. Turned by up degrees; mirrored where it is read
+    from below. Its outline is the brand's sheetsdata-mark-mono.dxf, copied beside this file."""
+    f=cq.importers.importDXF(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sheetsdata-mark-mono.dxf')).faces().val()
+    if below: f=f.mirror('YZ')
+    s=cq.Solid.extrudeLinear(f,cq.Vector(0,0,d+0.01)).rotate(cq.Vector(),cq.Vector(0,0,1),up)
+    return cq.Workplane(obj=s.translate(cq.Vector(x,y,z-0.01 if below else z-d)))
 
 # ── base ─────────────────────────────────────────────
 base=rbox(X0,X1,Y0,Y1,ZB,SPLIT,R).faces('<Z').edges().chamfer(1.0)
@@ -69,6 +77,8 @@ base=base.cut(box(X0-1,IX0+1,PY-1.4,PY+1.4,0.35,SPLIT+1))      # open at the top
 # air, low at the sides
 for y in range(8,29,5):
     for x in (X0-1,IX1-1): base=base.cut(box(x,x+4,y,y+2.0,-5.6,0.6).edges('|X').fillet(0.95))
+
+base=base.cut(mark((X0+X1)/2,(Y0+Y1)/2,ZB,below=True))           # the maker's mark, in the middle of the back
 
 # ── cover ────────────────────────────────────────────
 cover=rbox(X0,X1,Y0,Y1,SPLIT,ZF,R).faces('>Z').edges().chamfer(2.0)          # 45 degrees: it is printed on this face
