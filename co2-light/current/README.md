@@ -4,9 +4,9 @@ SheetsData's own solver worked out how the current of the 21 lights of our CO2 l
 the way there and back, from the files a factory gets for the board. The picture with the slider shows what it found:
 https://sheetsdata.com/blog/claude-designs-a-co2-light
 
-It is the same solver as for our fan controller. Every step of the slider shows the full result, not a blend of nearby
-ones: in copper, currents simply add up. The board is a design example and hasn't been built yet, so nothing here is
-measured. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+It is the same solver as for our fan controller. Every step of the slider shows the exact result for that step, not a
+blend of nearby ones: in copper, currents simply add up. The board is a design example and hasn't been built yet, so
+nothing here is measured. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
 ## What flows
 
@@ -35,11 +35,13 @@ From the eighth light on, the firmware makes all of them darker, so that the rin
 
 ## How we checked it
 
-**Against formulas.** Two shapes with a known answer, a straight strip and a round plate, come out right to 0.01 %. A
-strip at a slant comes out up to 1 % too high.
+**Against formulas.** A strip of 30 x 2 mm comes out right to 0.01 %, and 1.0 % too high when it is turned by 30 or 45
+degrees. A round plate with the current entering in the middle is right to 0.01 %.
 
 **Against itself.** No current gets lost: what enters at a pin crosses its edge in full, to six digits. Swapping the
-pin where the current enters with the pin where the voltage is read changes nothing, as it should be.
+pin where the current enters with the pin where the voltage is read changes nothing, as it should be. With 1, 7 and 21
+lights on, working the whole board out again from the start gives the same result as the page, to the last digit
+shown here.
 
 **Against a second solver.** It was written separately and reads the KiCad board instead of the files a factory gets.
 This is the voltage lost in the band, from U5 to the first and to the last light:

@@ -45,7 +45,8 @@ because both make heat.
 
 The numbers beside the picture are worked out for each of the 41 steps of the slider. The picture itself is worked out
 for every other step, and in between it shows the average of its two neighbours, which puts its share at most 0.5
-points off. The current is drawn as 3 A, or the board would look dark, and the wire is drawn 0.6 mm wide instead of 0.12.
+points off the number beside it. The current is drawn as 3 A, or the board would look dark, and the wire is drawn
+0.6 mm wide instead of 0.12.
 
 ## How we checked it
 
@@ -58,14 +59,14 @@ calculated by hand. Our solver against the formula:
 | 100 kHz | 46.9% | 46.9% | 2.972 mΩ | 2.980 mΩ |
 | 1 MHz | 92.1% | 92.0% | 11.450 mΩ | 11.526 mΩ |
 
-**In finer detail.** Worked out in finer detail, the share changes by at most 1 point: 11.7% for a steady current, 40.3%
-at 20 kHz, 84.9% at 100 kHz and 98.0% at 4 MHz. The resistance changes by at most 1.7% up to 100 kHz, and at 4 MHz it
+**In finer detail.** The share changes by at most 1 point: 11.7% for a steady current, 40.3% at 20 kHz, 84.9% at
+100 kHz and 98.0% at 4 MHz. The resistance changes by at most 1.7% up to 100 kHz, and at 4 MHz it
 goes from 66 to 69 mΩ.
 
-**Against other solvers.** Four of them were written separately and read the KiCad board instead of the files a factory
-gets. The first takes the whole board and looks at the single cut at x = 72 mm. The second does the same for a steady
-current only. The third treats the stretch from x = 60 to 95 mm as an endless straight wire. The fourth was written
-last, with none of our solver's code: the whole board, and the mean over the same cuts as ours.
+**Against other solvers.** There are four, each written separately, and they read the KiCad board instead of the files
+a factory gets. The first takes the whole board and looks at the single cut at x = 72 mm. The second does the same for
+a steady current only. The third treats the stretch from x = 60 to 95 mm as an endless straight wire. The fourth was
+written last, with none of our solver's code: the whole board, and the mean over the same cuts as ours.
 
 | Within 2 mm | Steady | 10 kHz | 20 kHz | 100 kHz | 4 MHz |
 |---|---|---|---|---|---|

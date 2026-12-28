@@ -52,11 +52,13 @@ Asleep, the current goes many small ways (uA, from the design notes at 4.2 V):
 
 ## How we checked it
 
-**Against formulas.** Two shapes with a known answer, a straight strip and a round plate, come out right to 0.01 %. A
-strip at a slant comes out up to 1 % too high.
+**Against formulas.** A strip of 30 x 2 mm comes out right to 0.01 %, and 1.0 % too high when it is turned by 30 or 45
+degrees. A round plate with the current entering in the middle is right to 0.01 %.
 
 **Against itself.** No current gets lost: what enters at a pin crosses its edge in full, to six digits. Swapping the
-pin where the current enters with the pin where the voltage is read changes nothing, as it should be.
+pin where the current enters with the pin where the voltage is read changes nothing, as it should be. Working the
+whole board out again from the start, for Fern awake and for Fern asleep, gives the same result as the page, to the
+last digit shown here.
 
 **Against a second solver.** It was written separately and reads the KiCad board instead of the files a factory gets.
 This is the voltage lost in the copper at 345 mA:
@@ -68,7 +70,7 @@ This is the voltage lost in the copper at 345 mA:
 | 3.3 V, from the regulator to the module | 9.276 mV | 9.066 mV | 2.3 % |
 | ground, from the module to the plug | 1.002 mV | 1.002 mV | 0.0 % |
 
-On the tracks ours come out a little high, as the strip at a slant does above.
+On the tracks ours come out a little high, as the turned strip does above.
 
 ## What is simplified
 

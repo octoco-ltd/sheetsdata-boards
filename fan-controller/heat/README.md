@@ -28,7 +28,7 @@ large ones, and the small ones add the rest. In normal use the board should make
 
 ## The pictures
 
-They show the temperature of the board's top side, with the board's own print over it. The pictures of the whole board
+The pictures show the temperature of the board's top side, with the board's own print over it. Those of the whole board
 go from 0 to 80 °C, and those of the corner with the sensor from 0 to 30 °C. In the corner's pictures everything above
 30 °C is white. Each colour is lighter than the one before it, so the pictures can also be read without telling the
 colours apart.
