@@ -28,7 +28,8 @@ large ones, and the small ones add the rest. In normal use the board should make
 
 ## How we solved it
 
-1. The solver reads the copper of both sides, the holes, the print and the outline from the Gerber files.
+1. The solver reads the copper of both sides, the holes, the print and the outline from the Gerber files, and where
+   each part's pads are from the KiCad board.
 2. It cuts the board and the air close to it into 1.5 million boxes. A box is 0.25 mm wide and long. The board has
    five layers of them, two of copper and three of board, and there are six layers of air above and six below.
 3. Heat flows from a warm box to a cooler one like current through a resistor. What flows into a box also flows out
@@ -78,7 +79,7 @@ which the second calculation takes to conduct more than twice as well along the 
   and as radiation, together 12 W for each m² and °C. In real air the warm air rises, and it matters which way up the
   board hangs. In the second calculation the sensor gets much warmer when its end is up.
 - **How well the air cools is a guess, and it matters more than anything else.** The comparison between the three boards
-  holds, but a single temperature is only as good as this number. Other values, solved with boxes of 0.5 mm:
+  holds, but a single temperature is only as good as this number. Three values, solved with boxes of 0.5 mm:
 
   | Air and radiation, W/(m² °C) | As built | Slot filled | Slot filled, with copper |
   |---|---|---|---|
