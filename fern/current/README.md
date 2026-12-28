@@ -1,23 +1,12 @@
 # The current through Fern, awake and asleep
 
-SheetsData's own solver read the files a factory gets for Fern, our plant monitor, and worked out how the current of its
-battery spreads through the copper, on the way there and back, while Fern is awake and while it sleeps. The picture with
-the button is made from what it found: https://sheetsdata.com/blog/astra-designs-a-plant-monitor
+SheetsData's own solver worked out how the current of the battery spreads through the copper of Fern, our plant
+monitor, on the way there and back, while Fern is awake and while it sleeps. It worked from the files a factory gets
+for the board. The picture with the button shows what it found: https://sheetsdata.com/blog/astra-designs-a-plant-monitor
 
 It is the same solver as for our fan controller and our CO2 light. The board is a design example and hasn't been built
 yet, so nothing here is measured. AI can make mistakes: use these results at your own risk
 ([LICENSE.txt](../../LICENSE.txt)).
-
-## How we solved it
-
-1. The solver reads the copper of both sides with the names of its nets and pads, the holes, the print and the outline.
-2. It lays each net on a grid with cells of 0.05 mm. The walls of the vias and the legs of the USB plug join the two sides.
-3. For every pin that carries current it solves the net once: 1 A in at that pin, 1 A out at another one.
-4. In copper, twice the current gives twice the voltage everywhere, and two currents add up. So Fern awake and Fern
-   asleep are two sums of those solutions, and the page only makes them stronger or weaker.
-
-For the page both sides of the board are added up and the fields written in coarser cells, 0.1 mm for the supply and
-0.3 mm for the ground. Every cell still passes on exactly what it receives.
 
 ## What flows
 
@@ -32,7 +21,10 @@ One report, as the design notes estimate it. This is what plays on the page, in 
 | **awake, together** | **2.20** | | **189 mA·s** |
 | sleeps | the rest of 15 minutes | 0.06 mA | 54 mA·s |
 
-So one report costs as much as 189 / 0.06 = 3,150 seconds of sleep, which is 52 minutes. With 700 mAh to spend, the
+The page has one picture of Fern awake and one of Fern asleep, and only makes them stronger or weaker as the current
+changes.
+
+One report costs as much as 189 / 0.06 = 3,150 seconds of sleep, which is 52 minutes. With 700 mAh to spend, the
 battery lasts 700 / (24 x (0.06 + 189 / seconds between two reports)) days. The 15 minutes are fixed in the firmware. The
 other rows show what another interval would do to the battery:
 
@@ -60,15 +52,14 @@ Asleep, the current goes many small ways (uA, from the design notes at 4.2 V):
 
 ## How we checked it
 
-**Against formulas.** A strip of 30 x 2 mm comes out right to 0.01 % along the grid and 1.0 % too high when it is turned by
-30 or 45 degrees. A round plate with the current entering in the middle is right to 0.01 %.
+**Against formulas.** Two shapes with a known answer, a straight strip and a round plate, come out right to 0.01 %. A
+strip at a slant comes out up to 1 % too high.
 
-**Against itself.** The current that crosses the border of a pin is the current we put in, to six digits. If you swap the pin where
-the current enters with the pin where the voltage is read, nothing changes, as it should be. The sums agree with solving
-the whole board again, to the last digit shown here.
+**Against itself.** No current gets lost: what enters at a pin crosses its edge in full, to six digits. Swapping the
+pin where the current enters with the pin where the voltage is read changes nothing, as it should be.
 
-**Against a second solver.** It was written separately, in Python, reads the KiCad board instead of the Gerber files, and
-has triangles that follow the edge of the copper instead of a grid. This is the voltage lost in the copper at 345 mA:
+**Against a second solver.** It was written separately and reads the KiCad board instead of the files a factory gets.
+This is the voltage lost in the copper at 345 mA:
 
 | Way | Our solver | Second solver | Apart |
 |---|---|---|---|
@@ -77,7 +68,7 @@ has triangles that follow the edge of the copper instead of a grid. This is the 
 | 3.3 V, from the regulator to the module | 9.276 mV | 9.066 mV | 2.3 % |
 | ground, from the module to the plug | 1.002 mV | 1.002 mV | 0.0 % |
 
-On the tracks ours are a little high because the edge of a slanted track is a staircase on a grid.
+On the tracks ours come out a little high, as the strip at a slant does above.
 
 ## What is simplified
 
@@ -90,5 +81,5 @@ On the tracks ours are a little high because the edge of a slanted track is a st
 - Fern asleep is drawn 5,000 times as strong as Fern awake, and everything 8 times as strong as in our picture of the fan
   controller, or the board would look dark.
 - Copper is 35 um thick, at 20 degrees C. The wall of a via is 18 um thick.
-- A part is a pad where current enters or leaves evenly. The faint lines through the parts and the wires of the battery are
-  drawn, not solved. The two sides of the board are drawn as one.
+- Current enters and leaves each part evenly over its pads. The faint lines through the parts and the wires of the battery are
+  only drawn, not calculated. The two sides of the board are drawn as one.

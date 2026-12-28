@@ -1,10 +1,10 @@
 # How the heat spreads on a real circuit board
 
-SheetsData's own solver read the published files of our 24 V fan controller and worked out how warm every spot of the
-board gets. The board measures the temperature of the room, so its sensor must not feel the heat of its own regulator.
-That is why the sensor sits on an arm behind a slot, and why the big copper areas stop before the arm. The
-results show what each of the two is worth. The pictures are on the board's page:
-https://sheetsdata.com/blog/astra-designs-a-fan-controller#heat
+SheetsData's own solver worked out how warm every spot of our 24 V fan controller gets. It read the files a factory
+gets for the board, and where each part's pads are from the KiCad board. The board measures the temperature of the
+room, so its sensor must not feel the heat of its own regulator. That is why the sensor sits on an arm behind a slot,
+and why the big copper areas stop before the arm. The results show what each of the two is worth. The pictures are on
+the board's page: https://sheetsdata.com/blog/astra-designs-a-fan-controller#heat
 
 The board is a design example and hasn't been built yet, so nothing here is measured. AI can make mistakes: use
 these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
@@ -26,29 +26,20 @@ away part of what is left. Neither of them changes how warm the rest of the boar
 The load is 6.4 W: every part at its worst case, all at the same time. The board's design notes give 6.3 W for the
 large ones, and the small ones add the rest. In normal use the board should make less heat.
 
-## How we solved it
+## The pictures
 
-1. The solver reads the copper of both sides, the holes, the print and the outline from the Gerber files, and where
-   each part's pads are from the KiCad board.
-2. It cuts the board and the air close to it into 1.5 million boxes. A box is 0.25 mm wide and long. The board has
-   five layers of them, two of copper and three of board, and there are six layers of air above and six below.
-3. Heat flows from a warm box to a cooler one like current through a resistor. What flows into a box also flows out
-   of it. That gives one equation for each box, and all of them are solved together.
-4. The parts that get warm, and the big ones that help to cool, are single points with a surface of their own. They
-   touch the board at their pads.
-5. The pictures show the temperature of the board's top side, with the board's own print over it.
-
-The pictures of the whole board go from 0 to 80 °C, and those of the corner with the sensor from 0 to 30 °C. In the
-corner's pictures everything above 30 °C is white. Each colour is lighter than the one before it, so the pictures can
-also be read without telling the colours apart.
+They show the temperature of the board's top side, with the board's own print over it. The pictures of the whole board
+go from 0 to 80 °C, and those of the corner with the sensor from 0 to 30 °C. In the corner's pictures everything above
+30 °C is white. Each colour is lighter than the one before it, so the pictures can also be read without telling the
+colours apart.
 
 ## How we checked it
 
 **Against formulas.** We solved two shapes that have a known answer. A strip of board that is warm at one end comes
 out right to 0.2 %. So does a round plate with copper on both sides and heat in the middle.
 
-**Against itself.** The heat that leaves the board is the heat we put in, 6.3824 W, to five digits. The solver stops if
-they differ. With boxes of 0.5 mm the sensor gets 3.3, 4.8 and 15.9 °C.
+**Against itself.** The heat that leaves the board is the heat we put in, 6.3824 W, to five digits. Worked out in
+coarser detail, the sensor gets 3.3, 4.8 and 15.9 °C instead of 3.4, 4.8 and 16.0.
 
 **Against a second calculation.** It was written separately, and it is a different kind of calculation: it reads
 only the KiCad board, and it also works out how the warm air rises along the board. The board hangs upright with the
@@ -79,7 +70,8 @@ which the second calculation takes to conduct more than twice as well along the 
   and as radiation, together 12 W for each m² and °C. In real air the warm air rises, and it matters which way up the
   board hangs. In the second calculation the sensor gets much warmer when its end is up.
 - **How well the air cools is a guess, and it matters more than anything else.** The comparison between the three boards
-  holds, but a single temperature is only as good as this number. Three values, solved with boxes of 0.5 mm:
+  holds, but a single temperature is only as good as this number. Three values, each worked out in the coarser detail of
+  the check above:
 
   | Air and radiation, W/(m² °C) | As built | Slot filled | Slot filled, with copper |
   |---|---|---|---|
@@ -91,7 +83,8 @@ which the second calculation takes to conduct more than twice as well along the 
 - The board is on its own. In its printed case a wall stands in the slot and the air inside is warmer, which our
   solver doesn't calculate. The second calculation does: in the closed case, with 2.6 W, its sensor gets 9.8 °C
   above the air.
-- The parts' surfaces and how well heat gets from a part into its pads are estimates. The small parts that make no heat, the
-  connectors, the cables and the screws are left out.
+- Each part that gets warm, and each big one that helps to cool, is a single point with a surface of its own that
+  touches the board at its pads. Those surfaces, and how well heat gets from a part into its pads, are estimates. The
+  small parts that make no heat, the connectors, the cables and the screws are left out.
 - How the copper would be carried on is our choice: both sides of the arm are filled up to 0.5 mm from the edge,
   apart from a gap of 0.2 mm around the sensor's track.
