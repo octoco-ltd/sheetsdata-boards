@@ -82,7 +82,7 @@ P12 assumes capacitors keep 70 % of their value at 5 V. **Check with an oscillos
 | L5 | Never more than 150 mA, whatever the firmware does | TPS2553 p.7: 210 kΩ gives 110 / 130 / 150 mA (SD) | R9 within 3 mm of pin 5 (p.25). The 1 % resistor adds about 1 %. C44 fills in 5.4 ms; U5 may report a fault after 3 ms (p.7), so the firmware ignores it for 20 ms |
 | L6 | Firmware limit well below the switch's lowest limit | own | 50 mA on average (it was 90). |
 | L7 | Off during start-up: the control pin must not be pulled up at reset | Espressif schematic checklist, table of pin states (out) | IO3; IO18 to IO23 *are* pulled up at reset, 45 kΩ (p.26) against 10 kΩ would still be safe, 100 kΩ would not |
-| L8 | Pads 0.8 × 0.7 mm, 0.5 mm apart | SK6805-EC20 p.5 (out: LCSC PDF) | own footprint |
+| L8 | Pads 0.8 × 0.7 mm, 0.5 mm apart | SK6805-EC20 p.5 (out) | own footprint |
 | L10 | C44 beside U5; the lights' supply is a band round the whole dial, C14 and C15 at its two ends | own | band 0.5 mm wide at radius 25.4 mm, between the screw posts and the light capacitors |
 | L11 | A black board must not cost light | own, `calc/chamber.py` | black alone would swallow about a quarter of what leaves the ring; white print round the lights brings the loss down to an eighth. The case's inner walls and the ring do the rest: print them in white |
 | L9 | Dots blend when the plastic is at least one light spacing away | own, rule of thumb | 7.0 mm above lights that are 6.3 mm apart |
