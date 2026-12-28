@@ -5,9 +5,8 @@ files a factory gets for it. The picture with the two sliders shows what it foun
 https://sheetsdata.com/blog/astra-designs-a-fan-controller
 
 Every position of the sliders shows the exact result for that setting, not a blend of nearby ones: in copper, currents
-simply add up.
-The board is a design example and hasn't been built yet, so nothing here is measured. AI can make mistakes: use
-these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+simply add up. The board is a design example and hasn't been built yet, so nothing here is measured. AI can make
+mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
 ## What flows
 
@@ -32,9 +31,9 @@ that.
 | Voltage lost in the copper on the way to the fan and back | 34.4 mV |
 | Heat in all copper | 0.096 W |
 
-The voltage is an average. The heat is worked out for each position of the switch: U1 and D2 take turns carrying all
-of the coil's current, and heat grows with the square of the current. From the average current alone it would come out
-5 % too low.
+The voltage and the heat are averages over time. The heat is worked out for each position of the switch and weighted by
+the time in it: U1 and D2 take turns carrying all of the coil's current, and heat grows with the square of the current.
+From the average current alone it would come out 5 % too low.
 
 ## At five settings
 
@@ -55,7 +54,8 @@ degrees. A round plate with the current entering in the middle is right to 0.01 
 
 **Against itself.** No current gets lost: what enters at a pin crosses its edge in full, to six digits. Swapping the
 pin where the current enters with the pin where the voltage is read changes nothing, as it should be. At the five
-settings above, working the whole board out again from the start gives the same numbers as the page, to five digits.
+settings above, working the whole board out again from the start gives the same numbers as the page works out, to
+five digits.
 
 **Against a second solver.** It was written separately and reads the KiCad board instead of the files a factory gets.
 At 1.5 A and 2 A, and with the fan off, its voltage losses agree with ours within 2 % on every net.
@@ -67,7 +67,8 @@ At 1.5 A and 2 A, and with the fan off, its voltage losses agree with ours withi
 - Current enters and leaves each part evenly over its pads. The faint lines through F1, D1, U1, D2, L1 and Q1 and the
   wires at the terminals are only drawn, not calculated. The four turns in L1 are the symbol of a coil, not its winding.
 - The coil's ripple is left out. At 1.5 A and 2 A it would add less than 1 mW of heat.
-- The current that U1 draws in bursts comes half from C1 and half from C2, the two capacitors at its input.
+- While U1's switch is on, the supply's steady current covers only part of what U1 draws. C1 and C2, the two large
+  capacitors at its input, give the rest, half each, and fill up again between the pulses.
 - The few milliamperes of the lights, the thermostat and the regulator itself are left out, so the page says 0 A when both
   sliders are at 0.
 - A soldered hole counts as filled with its leg and solder, which conduct about a quarter as well as copper. A via has a

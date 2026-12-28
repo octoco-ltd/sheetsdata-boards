@@ -59,9 +59,9 @@ calculated by hand. Our solver against the formula:
 | 100 kHz | 46.9% | 46.9% | 2.972 mΩ | 2.980 mΩ |
 | 1 MHz | 92.1% | 92.0% | 11.450 mΩ | 11.526 mΩ |
 
-**In finer detail.** The share changes by at most 1 point: 11.7% for a steady current, 40.3% at 20 kHz, 84.9% at
-100 kHz and 98.0% at 4 MHz. The resistance changes by at most 1.7% up to 100 kHz, and at 4 MHz it
-goes from 66 to 69 mΩ.
+**Worked out in finer detail.** The share changes by at most 1 point: 11.7% for a steady current, 40.3% at 20 kHz,
+84.9% at 100 kHz and 98.0% at 4 MHz. The resistance changes by at most 1.7% up to 100 kHz, and at 4 MHz it goes from 66
+to 69 mΩ. Coarser detail is not enough for this board: there the share at 20 kHz comes out at 34.7%.
 
 **Against other solvers.** There are four, each written separately, and they read the KiCad board instead of the files
 a factory gets. The first takes the whole board and looks at the single cut at x = 72 mm. The second does the same for

@@ -52,8 +52,9 @@ This is the voltage lost in the band, from U5 to the first and to the last light
 | 7 | 0.530 mV | 0.533 mV | 0.564 mV | 0.579 mV |
 | 21 | 0.251 mV | 0.260 mV | 2.105 mV | 2.130 mV |
 
-In the ground both agree on how the current splits left and right around the sensor: for the six lights we compared,
-to half a percent of the current.
+The band is only 0.5 mm wide, so the second solver needed fine detail there: in coarser detail its values were up to
+13 % higher than ours. In the ground both agree on how the current splits left and right around the sensor: for the six
+lights we compared, to half a percent of the current.
 
 ## What is simplified
 
