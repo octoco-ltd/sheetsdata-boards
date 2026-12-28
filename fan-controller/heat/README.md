@@ -87,7 +87,7 @@ which the second calculation takes to conduct more than twice as well along the 
   | 12 + 6 = 18 | 1.1 | 1.8 | 8.3 |
 
 - **The load is the worst case.** With half the heat every temperature here would be half as high.
-- The board is on its own. In its printed case a wall stands in the slot and the air inside is warmer, which this
+- The board is on its own. In its printed case a wall stands in the slot and the air inside is warmer, which our
   solver doesn't calculate. The second calculation does: in the closed case, with 2.6 W, its sensor gets 9.8 °C
   above the air.
 - The parts' surfaces and how well heat gets from a part into its pads are estimates. The small parts that make no heat, the

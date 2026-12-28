@@ -66,7 +66,7 @@ is drawn as 3 A, or the board would look dark, and the wire is drawn 0.6 mm wide
 ## How we checked it
 
 **Against a formula.** For a long straight wire over a plain sheet of copper, the way the current spreads can be
-calculated by hand:
+calculated by hand. Our solver against the formula:
 
 | Frequency | Within 2 mm | Formula | Resistance of 20 mm | Formula |
 |---|---|---|---|---|
