@@ -5,8 +5,7 @@ monitor, on the way there and back, while Fern is awake and while it sleeps. It 
 for the board. The picture with the button shows what it found: https://sheetsdata.com/blog/astra-designs-a-plant-monitor
 
 It is the same solver as for our fan controller and our CO2 light. The board is a design example and hasn't been built
-yet, so nothing here is measured. AI can make mistakes: use these results at your own risk
-([LICENSE.txt](../../LICENSE.txt)).
+yet. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
 ## What flows
 

@@ -21,6 +21,6 @@ BUILD
 
 USE
   35 mm DIN rail, 1 mm thick. The sensor's end hangs down. 10 mm free on both long sides.
-  In the closed case keep the 5 V output to 1 A in a 40 degrees C cabinet (calculated).
+  In the closed case keep the 5 V output to 1 A in a 40 degrees C cabinet.
 
 step/ has the parts for CAD. case.py is the source (CadQuery).

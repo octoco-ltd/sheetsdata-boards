@@ -6,8 +6,8 @@ room, so its sensor must not feel the heat of its own regulator. That is why the
 and why the big copper areas stop before the arm. The results show what each of the two is worth. The pictures are on
 the board's page: https://sheetsdata.com/blog/astra-designs-a-fan-controller#heat
 
-The board is a design example and hasn't been built yet, so nothing here is measured. AI can make mistakes: use
-these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+The board is a design example and hasn't been built yet. AI can make mistakes: use these results at your own risk
+([LICENSE.txt](../../LICENSE.txt)).
 
 ## The three boards
 

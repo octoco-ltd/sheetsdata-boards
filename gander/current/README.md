@@ -9,8 +9,8 @@ ground copper. A slow current spreads over the whole board, because that way has
 under the wire, because that way makes the smallest loop. The change begins at a few kilohertz, much earlier than many
 people expect.
 
-The board is a design example and hasn't been built yet, so nothing here is measured. AI can make mistakes: use these
-results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+The board is a design example and hasn't been built yet. AI can make mistakes: use these results at your own risk
+([LICENSE.txt](../../LICENSE.txt)).
 
 ## What comes out
 

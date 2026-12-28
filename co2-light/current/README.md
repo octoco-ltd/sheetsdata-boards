@@ -5,8 +5,8 @@ the way there and back, from the files a factory gets for the board. The picture
 https://sheetsdata.com/blog/claude-designs-a-co2-light
 
 It is the same solver as for our fan controller. Every step of the slider shows the exact result for that step, not a
-blend of nearby ones: in copper, currents simply add up. The board is a design example and hasn't been built yet, so
-nothing here is measured. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+blend of nearby ones: in copper, currents simply add up. The board is a design example and hasn't been built yet. AI can
+make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
 ## What flows
 

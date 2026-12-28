@@ -5,8 +5,8 @@ files a factory gets for it. The picture with the two sliders shows what it foun
 https://sheetsdata.com/blog/astra-designs-a-fan-controller
 
 Every position of the sliders shows the exact result for that setting, not a blend of nearby ones: in copper, currents
-simply add up. The board is a design example and hasn't been built yet, so nothing here is measured. AI can make
-mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+simply add up. The board is a design example and hasn't been built yet. AI can make mistakes: use these results at your
+own risk ([LICENSE.txt](../../LICENSE.txt)).
 
 ## What flows
 
