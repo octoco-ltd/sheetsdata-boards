@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem in the firmware
+    url: https://github.com/octoco-ltd/sheetsdata-boards/blob/main/SECURITY.md
+    about: Please report it by email, not in a public issue.

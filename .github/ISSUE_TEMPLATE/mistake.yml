@@ -1,0 +1,39 @@
+name: Report a mistake
+description: Something is wrong in a design, the firmware, a case or the notes.
+body:
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board
+      options:
+        - Gander, the alarm controller
+        - Fern, the plant monitor
+        - CO2 light
+        - Fan controller
+        - More than one, or the whole repository
+    validations:
+      required: true
+  - type: dropdown
+    id: folder
+    attributes:
+      label: Folder
+      options:
+        - hardware
+        - firmware
+        - case
+        - current or heat
+        - a README or other notes
+    validations:
+      required: true
+  - type: textarea
+    id: mistake
+    attributes:
+      label: What is wrong
+      description: The file, and the line, page or part. What it says, and what it should say.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What shows it
+      description: For a design, the datasheet and its page. For the firmware, the version and what happened. A measurement or a photo, if you have one.

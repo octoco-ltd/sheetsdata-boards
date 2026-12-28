@@ -1,0 +1,26 @@
+name: Tell us about your build
+description: You built, printed or flashed one of the boards. We'd love to hear how it went.
+body:
+  - type: dropdown
+    id: board
+    attributes:
+      label: Board
+      options:
+        - Gander, the alarm controller
+        - Fern, the plant monitor
+        - CO2 light
+        - Fan controller
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Board revision and firmware version
+      placeholder: Rev B, firmware 1.0
+  - type: textarea
+    id: report
+    attributes:
+      label: How it went
+      description: What worked, what didn't, and what you changed. Photos and measurements are welcome.
+    validations:
+      required: true
