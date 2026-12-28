@@ -1,7 +1,7 @@
 # How a current finds its way back through a real circuit board
 
-`return.py` reads the files a factory gets for Gander, our alarm controller, and works out where the current of one wire
-comes back. The picture with the slider is made from what it writes:
+SheetsData's own solver read the files a factory gets for Gander, our alarm controller, and worked out where the
+current of one wire comes back. The picture with the slider is made from what it found:
 https://sheetsdata.com/blog/astra-designs-an-alarm-controller
 
 The wire carries the 4 MHz clock from the processor to the LoRa module. All its current has to come back through the
@@ -9,30 +9,8 @@ ground copper. A slow current spreads over the whole board, because that way has
 under the wire, because that way makes the smallest loop. The change begins at a few kilohertz, much earlier than many
 people expect.
 
-It is one file of Python. The board is a design example and hasn't been built yet, so nothing here is measured. AI can
-make mistakes: use it at your own risk (LICENSE.txt).
-
-## Run it
-
-You need Python 3.12 or newer. Put these two archives into an empty folder. They are both in
-`https://sheetsdata.com/boards/gander/`:
-
-- `gander-rev-a-return-source.zip`, this program
-- `gander-rev-a-gerbers.zip`, the files a factory gets
-
-Then run this in the folder, on Linux or a Mac:
-
-    unzip gander-rev-a-return-source.zip
-    unzip gander-rev-a-gerbers.zip -d gerbers
-    python3 -m venv python
-    python/bin/pip install numpy scipy pillow
-    python/bin/python gander-return/return.py check
-    python/bin/python gander-return/return.py numbers gerbers
-    python/bin/python gander-return/return.py pack gerbers out
-
-`check` compares the solver with a formula and takes a minute. `numbers` solves eight frequencies in about two minutes.
-`pack` solves all 41 of the slider in about eight minutes and writes `flow.bin` and `gander.json` for the page. It needs
-about 1.2 GB of memory. With `--cell 0.5` at the end, `numbers` takes 20 seconds and is less exact.
+The board is a design example and hasn't been built yet, so nothing here is measured. AI can make mistakes: use these
+results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
 ## What comes out
 
@@ -55,14 +33,14 @@ edge. At a single cut it is up to 11 points more or less. Near the processor, wh
 runs on the third layer, less of it stays within 2 mm: about three quarters at 4 MHz. The resistance is the heat of all currents in the ground, for
 a current of 1 A in the wire. At 4 MHz it is 45 times what it is for a steady current.
 
-## What it does
+## How we solved it
 
-1. It reads the ground copper of the first, second and fourth layer from the Gerber files, the vias from the drill file,
-   and the wire's route through all layers.
+1. The solver reads the ground copper of the first, second and fourth layer from the Gerber files, the vias from the
+   drill file, and the wire's route through all layers.
 2. It cuts the copper into 320,000 square cells of 0.25 mm. Neighbouring cells are joined by the resistance of the
    copper between them, and the layers by the copper walls of about 360 vias and holes.
 3. Every current makes a magnetic field, and a changing field induces a voltage in all copper around it. How strongly
-   two pieces of copper are coupled is their partial inductance. The program calculates it between every cell and every
+   two pieces of copper are coupled is their partial inductance. The solver calculates it between every cell and every
    other one, 100 billion pairs, and between the wire and every cell.
 4. For each frequency it looks for the currents at which two things hold: what flows into a cell flows out of it, and
    around every loop the voltages from resistance and induction add up to zero.
@@ -80,7 +58,7 @@ every cut across the board the first part adds up to the wire's whole current, a
 on one side and back on the other. It isn't small. Between 10 kHz and 1 MHz it is about half to three quarters as strong
 as the first where we look, and at 4 MHz a fifth. The resistance counts both parts, because both make heat.
 
-`pack` writes the first part in cells of 0.5 mm, for every other step of the slider. Every cell still passes on exactly
+The page has the first part in cells of 0.5 mm, for every other step of the slider. Every cell still passes on exactly
 what it receives. For the steps between, the page takes half of each neighbour. The numbers beside the picture are
 solved for all 41 steps. In the picture between two solved steps the share is at most 0.5 points off them. The current
 is drawn as 3 A, or the board would look dark, and the wire is drawn 0.6 mm wide instead of 0.12.
@@ -88,7 +66,7 @@ is drawn as 3 A, or the board would look dark, and the wire is drawn 0.6 mm wide
 ## How we checked it
 
 **Against a formula.** For a long straight wire over a plain sheet of copper, the way the current spreads can be
-calculated by hand. `check` compares:
+calculated by hand:
 
 | Frequency | Within 2 mm | Formula | Resistance of 20 mm | Formula |
 |---|---|---|---|---|
@@ -103,12 +81,12 @@ at 4 MHz it goes from 66 to 69 mΩ. Cells of 0.5 mm are too large for this board
 **Against other solvers.** They were written separately and read the KiCad board instead of the Gerber files. The first
 two treat the board as it is, in cells of 0.5 mm with a magnetic field and of 0.25 mm without. The third cuts through
 the board between x = 60 and 95 mm and treats it as an endless straight wire, in strips of 0.1 mm. The first two look at
-the single cut at x = 72 mm. The fourth was written last, with none of this program's code: the whole board
+the single cut at x = 72 mm. The fourth was written last, with none of our solver's code: the whole board
 with its magnetic field, in cells of 0.25 mm, and the mean over the same cuts as here.
 
 | Within 2 mm | Steady | 10 kHz | 20 kHz | 100 kHz | 4 MHz |
 |---|---|---|---|---|---|
-| This program | 12.2% | 26.3% | 41.2% | 84.6% | 97.8% |
+| Our solver | 12.2% | 26.3% | 41.2% | 84.6% | 97.8% |
 | Whole board, 0.5 mm | 11.5% | 25% | 40% | 84% | 98% |
 | Whole board, steady current only | 11.5% | | | | |
 | Endless wire | | 24% | 41% | 87% | 97% |

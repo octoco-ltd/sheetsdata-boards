@@ -1,42 +1,26 @@
 # The current through the ring of the CO2 light
 
-`current.cpp` reads the files a factory gets for our CO2 light and works out how the current of its 21 lights
-spreads through the copper, on the way there and back. The picture with the slider is made from what it writes:
+SheetsData's own solver read the files a factory gets for our CO2 light and worked out how the current of its 21 lights
+spreads through the copper, on the way there and back. The picture with the slider is made from what it found:
 https://sheetsdata.com/blog/claude-designs-a-co2-light
 
-It is one file of plain C++20 without libraries, the same one as for our fan controller. The board is a design example
-and hasn't been built yet, so nothing here is measured. AI can make mistakes: use it at your own risk (LICENSE.txt).
+It is the same solver as for our fan controller. The board is a design example and hasn't been built yet, so nothing
+here is measured. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
-## Run it
+## How we solved it
 
-You need a C and a C++20 compiler. Put two more files from the same page beside these: `co2-light-rev-0.6-gerbers.zip` and
-`co2-light-rev-0.6-firmware.zip`. Then:
-
-    unzip co2-light-rev-0.6-gerbers.zip -d gerbers
-    unzip co2-light-rev-0.6-firmware.zip
-    main=co2-light-rev-0.6-firmware/main
-    cc -I $main -o lights lights.c $main/logic.c
-    ./lights                          # what the firmware gives each light, for every step of the slider
-    c++ -std=c++20 -O3 -ffp-contract=off -o current current.cpp
-    ./current numbers  gerbers        # the checks and the results, about a minute
-    ./current settings gerbers        # 1, 7 and 21 lights, each solved from the start
-    ./current pack     gerbers out    # writes out/flow.bin, for the page
-
-It uses four threads and up to 850 MB of memory.
-
-## What it does
-
-1. `lights.c` asks the firmware. It calls the firmware's own rules (`logic.c`) for every step from 400 to 2,400 ppm and prints
-   the current of each light.
-2. `current.cpp` reads the copper of all four layers with the names of its nets and pads, the holes, the print and the outline.
+1. The firmware's own rules ([firmware/main/logic.c](../firmware/main/logic.c)) give the current of each light, for
+   every step from 400 to 2,400 ppm.
+2. The solver reads the copper of all four layers with the names of its nets and pads, the holes, the print and the
+   outline.
 3. It lays each net on a grid, with cells of 0.05 mm for the supply and 0.1 mm for the ground. The walls of the vias and the legs
    of the USB plug join the layers.
 4. For every light it solves the way there and the way back once, for 1 A.
 5. In copper, twice the current gives twice the voltage everywhere, and two currents add up. So every step of the slider is a
    sum of those solutions, weighted by what the firmware gives each light. The page works out that sum, which is exact.
 
-`pack` adds the four layers up and writes the fields in coarser cells, 0.1 or 0.2 mm for the supply and 0.4 mm for the ground. Every
-cell still passes on exactly what it receives.
+For the page the four layers are added up and the fields written in coarser cells, 0.1 or 0.2 mm for the supply and
+0.4 mm for the ground. Every cell still passes on exactly what it receives.
 
 ## What flows
 
@@ -49,7 +33,7 @@ cell still passes on exactly what it receives.
 | GND | the 21 lights | the four ground contacts of J1 |
 
 A light takes 5 mA for each colour that is fully on, and 0.5 mA even when it is dark (SK6805-EC20 datasheet, p. 6). So there is a little
-current in the band next to dark lights too. A few steps, as `lights` gives them:
+current in the band next to dark lights too. A few steps, as the firmware gives them:
 
 | CO2 | Lights | Each lit light | The whole ring |
 |---|---|---|---|
@@ -95,8 +79,3 @@ of the current.
   not solved.
 - The four layers are drawn as one. The 5 V between U8 and U5 runs on the third layer, under the ground that you see on top.
 - The current is drawn 40 times as strong as in our picture of the fan controller, or the board would look dark.
-
-## Another board
-
-Section 3 of the program says which pin carries what, and where to draw the wires. For another board made in KiCad, write another
-function there. It can have any number of layers.
