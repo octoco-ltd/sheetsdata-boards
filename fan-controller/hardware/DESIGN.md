@@ -75,7 +75,7 @@ D5 with R7 gives approximately (5 − 2.8)/1k = 2.2 mA. D6 with R8 gives (23.1 �
 
 ## Evidence and library checks
 
-Pages refer to the stated edition, or else to the maker's datasheet for the part in the BOM. Pad dimensions are measured from the project library in mm. Stock symbols were checked by pin number against the corresponding device. Diode band or LED K is pad 1. All resistors, ceramic capacitors, L1, F1 and the bidirectional TVS are interchangeable end for end.
+Pages refer to the stated edition, or else to the maker's document for the part, as read with SheetsData. Pad dimensions are measured from the project library in mm. Stock symbols were checked by pin number against the corresponding device. Diode band or LED K is pad 1. All resistors, ceramic capacitors, L1, F1 and the bidirectional TVS are interchangeable end for end.
 
 |Part and document|Data used and comparison|
 |---|---|
@@ -89,12 +89,12 @@ Pages refer to the stated edition, or else to the maker's datasheet for the part
 |D5 NationStar NCD0805G1 drawing printed p1 and electrical table p1. D6 NationStar NCD0805R1 pp2–3|Green mark at K pin 1, body 2 × 1.2, recommended gap 0.90 and outer 2.50. Green 20 mA max, 2.5/2.8/3.6 V at 5 mA. Red p2 2 × 1.25, 1 K. p3 25 mA max, 1.6/2.0/2.6 V at 20 mA. Both reverse 5 V. LED_0805 lands 0.975 × 1.4 on 1.875 pitch, gap 0.90. LED symbol 2 A.|
 |R9 [Yageo RL1206FR-070R047L](https://yageogroup.com/component-documentation/download/specsheet/RL1206FR-070R047L) p1|47 mΩ ±1%, ±1200 ppm/°C, 0.25 W at 70 °C, 0.1 V continuous at rated power. 3.1 × 1.6 body. Device R with 1.125 × 1.75 pads at 2.925.|
 |J1–3 Kefa KF301-5.0 drawing p1|2 poles at 5 pitch, 7.7 depth, 10 high, Ø1 pins, Ø1.20 +0.10/−0.00 holes. UL 16 A and 300 V. Conn_01x02 numbering assigned here. MX126 proxy has 5 pitch, 7.8 depth and 2.8 pads. 1.30 drills give (2.80 − 1.30)/2 = 0.75 nominal ring. Mouths face outward.|
-|C4–6 Samsung CL21B104KCFNNNE p62 row 163|CL21B104KCFNNN# 100 nF ±10%, X7R, 100 V, 1.35 maximum thickness. CL21 is the 0805 size. Nonpolar C symbol and two 1.00 × 1.45 pads at 1.90 pitch.|
+|C4–6 Samsung CL21B104KCFNNNE|The selected part is 100 nF ±10%, X7R, 100 V, 1.35 mm maximum thickness. CL21 is the 0805 size (Samsung MLCC catalogue, November 2015, p4). Nonpolar C symbol and two 1.00 × 1.45 pads at 1.90 pitch.|
 |Q1 [Infineon IRLZ44NPbF](https://www.infineon.com/assets/row/public/documents/24/49/infineon-irlz44n-datasheet-en.pdf) pp 1, 2, 8|p1 55 V, gate ±16 V, front G D S and drain tab. p2 maximum 35 mΩ at 4 V gate, 21 A and 25 °C, total charge 48 nC at datasheet test point. p8 TO-220AB 2.54 pitch. Q_NMOS_GDS 1 G, 2 D, 3 S. TO-220-3_Vertical holes enlarged to 1.2, pads 1.905 × 2.|
 |U2 [Microchip MCP6561T-E/OT, DS20002139E](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP6561-1R-1U-2-4-1.8V-Low-Power-Push-Pull-Output-Comparator-DS20002139E.pdf) pp 1, 3, 15, 19, 31|p1 rail-to-rail input, push-pull. p3 1.8–5.5 V, IQ 130 µA max at 25 °C, ±10 mV offset and 1–5 mV hysteresis at VCM = VSS, high ≥VDD−0.7, low ≤0.6 at specified 3/8 mA loads for 1.8/5.5 V. p15 standard MCP6561 column 1 OUT, 2 VSS, 3 +, 4 −, 5 VDD, exactly Comparator MCP6561-OT. Avoid R and U pin variants. p19 10–100 nF within 2 mm, C5 adjacent. p31 OT SOT-23-5 0.95 pitch matches pads 1.325 × 0.60 at 0.95 on the three-pin side.|
 |RT1 Murata NCP18XH103F03RB p2|10 kΩ ±1% at 25 °C, B25/50 3380 K ±1%, B25/80 reference 3428 K. 5 V max, 0.1 mA operating at 25 °C, typical dissipation 1 mW/°C. 1.6 × 0.8 nonpolar Thermistor_NTC on R_0603 with 0.80 × 0.95 pads at 1.65 pitch.|
 |RV1 [Bourns 3296W-1-103LF](https://www.bourns.com/docs/Product-Datasheets/3296.pdf) pp 1–2|p1 ±10%, 0.5 W at 70 °C, 2 wiper between 1 and 3. p2 W inline 2.54 pitch, approximately 0.51 leads. 103 = 10 kΩ. R_Potentiometer pin 2 wiper matches 3296W_Vertical with pads 1, 2, 3 at x = 0, −2.54, −5.08, Ø0.8 drills.|
-|R1–8 UNI-ROYAL 0805W8F series p4|p4 2.00 × 1.25 nominal, 1/8 W at 70 °C for standard series. F is ±1%. Four-digit codes use first three digits × 10^last in ohms. 5602 = 56k, 1003 = 100k, 4701 = 4.7k, 2204 = 2.2M, 1001 = 1k, 1002 = 10k. R symbol, two interchangeable pads 1.025 × 1.4 at 1.825.|
+|R1–8 UNI-ROYAL 0805W8F series pp2,4|p4 2.00 × 1.25 nominal, 1/8 W at 70 °C for standard series. p2 F is ±1%. Four-digit codes use first three digits × 10^last in ohms. 5602 = 56k, 1003 = 100k, 4701 = 4.7k, 2204 = 2.2M, 1001 = 1k, 1002 = 10k. R symbol, two interchangeable pads 1.025 × 1.4 at 1.825.|
 
 ## Fabrication and assembly
 
@@ -121,7 +121,7 @@ Local symbols, footprints and STEP files derive from the [KiCad 10 libraries](ht
 
 ### Lifecycle
 
-RT1 is flagged NRND (not recommended for new designs) as of 26 December 2026. Retained it for the characterized curve and available inventory. Requalify any replacement against the same B interval, tolerance and dissipation. JLCPCB assembly availability was not checked, and no parts are reserved.
+SheetsData's BOM check flags RT1 as NRND (not recommended for new designs) as of 26 December 2026. Retained it for the characterized curve and available inventory. Requalify any replacement against the same B interval, tolerance and dissipation. JLCPCB assembly availability was not checked, and no parts are reserved.
 
 ## Case
 

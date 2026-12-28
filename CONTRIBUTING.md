@@ -5,8 +5,8 @@ builds, prints or flashes one, and every mistake someone finds in a design.
 
 ## Issues
 
-Open an issue for a mistake, a question, or how your build went. The forms ask for the board and the folder. For a
-mistake in a design, name the datasheet and the page that shows it, as the notes do.
+Open an issue for a mistake, a question, or how your build went. The forms ask for the board, and the mistake form for
+the folder too. For a mistake in a design, name the datasheet and the page that shows it, as the notes do.
 
 A security problem in the firmware goes by email instead: see [SECURITY.md](SECURITY.md).
 
@@ -15,7 +15,8 @@ A security problem in the firmware goes by email instead: see [SECURITY.md](SECU
 - Keep each pull request to one change, and say why it is needed.
 - Hardware: change the KiCad 10 project, not only the files made from it, and run the design rule and electrical rule
   checks before you send it.
-- Firmware: build it and run its tests the way its README describes.
+- Firmware: build it and run its tests. The CO2 light's [README](co2-light/firmware/README.md) says how. For
+  Fern and Gander, `build-report.txt` lists the commands.
 - Case: change the source, `case.py` where there is one, together with the STL and STEP files made from it.
 - Notes: plain, short sentences, with the datasheet page behind each value.
 

@@ -24,4 +24,4 @@ been built yet**, and the firmware has run in an emulator, not on a board. AI ca
 The board and the case: [hardware/LICENSE.txt](hardware/LICENSE.txt) and [case/LICENSE.txt](case/LICENSE.txt). The
 firmware: MIT, in [firmware/LICENSE.txt](firmware/LICENSE.txt); RadioLib, in `firmware/components/`, keeps its own. The
 results in `current/`: [LICENSE.txt](../LICENSE.txt) at the top. Symbols, footprints and 3D models from the KiCad
-libraries keep their own licence, as each `LICENSE.txt` says.
+libraries keep their own licence, as the `hardware/` and `case/` licence files say.

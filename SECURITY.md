@@ -13,5 +13,8 @@ Please don't open a public issue for it before we have answered.
 - The firmware in each board's `firmware/` folder, with `provision.py` for Fern and Gander.
 - Gander's LoRaWAN decoder, [gander/firmware/lorawan-decoder.js](gander/firmware/lorawan-decoder.js).
 
+Problems in RadioLib, which Gander's firmware bundles, go to RadioLib. See its
+[security policy](gander/firmware/components/RadioLib/SECURITY.md).
+
 Only the latest version on `main` is looked after. None of the boards has been built yet. A mistake in the electronics
 that isn't about security is welcome as a normal issue: see [CONTRIBUTING.md](CONTRIBUTING.md).
