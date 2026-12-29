@@ -1,8 +1,40 @@
 ** Drc report for air-dial-panel.kicad_pcb **
-** Created on 2026-12-26T15:49:38 **
+** Created on 2026-12-29T06:51:35 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 0 DRC violations **
+** Found 8 DRC violations **
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H3: 2.6 mm free')
+    Rule: keepout area 'Screw post H3: 2.6 mm free'; error (excluded)
+    @(119.5000 mm, 108.0000 mm): NPTH pad of H3
+    H3's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H3: 2.6 mm free')
+    Rule: keepout area 'Screw post H3: 2.6 mm free'; error (excluded)
+    @(119.5000 mm, 108.0000 mm): Footprint H3
+    H3 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H4: 2.6 mm free')
+    Rule: keepout area 'Screw post H4: 2.6 mm free'; error (excluded)
+    @(80.5000 mm, 108.0000 mm): NPTH pad of H4
+    H4's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H4: 2.6 mm free')
+    Rule: keepout area 'Screw post H4: 2.6 mm free'; error (excluded)
+    @(80.5000 mm, 108.0000 mm): Footprint H4
+    H4 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H2: 2.6 mm free')
+    Rule: keepout area 'Screw post H2: 2.6 mm free'; error (excluded)
+    @(81.0000 mm, 88.0000 mm): NPTH pad of H2
+    H2's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H2: 2.6 mm free')
+    Rule: keepout area 'Screw post H2: 2.6 mm free'; error (excluded)
+    @(81.0000 mm, 88.0000 mm): Footprint H2
+    H2 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H1: 2.6 mm free')
+    Rule: keepout area 'Screw post H1: 2.6 mm free'; error (excluded)
+    @(119.0000 mm, 88.0000 mm): NPTH pad of H1
+    H1's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
+[items_not_allowed]: Items not allowed (keepout area 'Screw post H1: 2.6 mm free')
+    Rule: keepout area 'Screw post H1: 2.6 mm free'; error (excluded)
+    @(119.0000 mm, 88.0000 mm): Footprint H1
+    H1 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw
 
 ** Found 0 unconnected pads **
 

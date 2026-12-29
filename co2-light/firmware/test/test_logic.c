@@ -56,6 +56,13 @@ static void power(void) {
 }
 // A small world: the sensor needs 5 s for a reading; the radio wants to send in a random pattern. Never both.
 static void air(void) {
+    // The millisecond clock can wrap while the sensor is stopping.
+    air_t stopping = {.state = AIR_STOPPING, .since = UINT32_MAX - 250};
+    air_step(&stopping, true, true, false, stopping.since + SENSOR_STOP_MS);
+    CHECK(!air_may_send(&stopping));
+    air_step(&stopping, true, true, false, stopping.since + SENSOR_STOP_MS + 1);
+    CHECK(air_may_send(&stopping));
+
     air_t a = {0}; bool sensor = false; uint32_t s_since = 0, stopped = 0, seed = 1; int readings = 0, sent = 0, wait = 0, longest = 0, between = 0, starved = 0; bool wants = false;
     for (uint32_t t = 0; t < 3600000; t += 10) {
         seed = seed * 1103515245u + 12345u; if ((seed >> 16) % 300 == 0) wants = !wants;
@@ -84,9 +91,15 @@ static void sensor(void) {
     h.last_good = 0; CHECK(!health_step(&h, false, false, 500000)); CHECK(!health_step(&h, true, false, 500010));
 }
 static void limiter(void) {
-    limit_t l = {0}; int n = 0; for (uint32_t t = 1000; t < 1015; t++) n += limit_step(&l, true, 1000, t); CHECK(n == 0);     // C44 fills
-    for (uint32_t t = 1015; t < 1025; t++) n += limit_step(&l, false, 1000, t); CHECK(n == 0);
-    for (uint32_t t = 2000; t < 2005; t++) n += limit_step(&l, true, 1000, t); limit_step(&l, false, 1000, 2005); CHECK(n == 0);  // a needle
-    for (uint32_t t = 3000; t < 3012; t++) n += limit_step(&l, true, 1000, t); CHECK(n == 1);
+    limit_t l = {0}; int n = 0;
+    for (uint32_t t = 1000; t < 1015; t++) n += limit_step(&l, true, 1000, t);
+    CHECK(n == 0);  // C44 fills
+    for (uint32_t t = 1015; t < 1025; t++) n += limit_step(&l, false, 1000, t);
+    CHECK(n == 0);
+    for (uint32_t t = 2000; t < 2005; t++) n += limit_step(&l, true, 1000, t);
+    limit_step(&l, false, 1000, 2005);
+    CHECK(n == 0);  // a needle
+    for (uint32_t t = 3000; t < 3012; t++) n += limit_step(&l, true, 1000, t);
+    CHECK(n == 1);
 }
 int main(void) { dial(); start(); lid(); power(); air(); sensor(); limiter(); printf("%d checks, %d failed\n", done, failed); return failed != 0; }

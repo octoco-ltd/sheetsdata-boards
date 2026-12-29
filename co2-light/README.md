@@ -9,6 +9,8 @@ Claude designed it and its case, and other Claude sessions reviewed it. **It has
 compiles and its rules are tested on a computer, but it hasn't run on a board. AI can make mistakes: use it at your own
 risk.
 
+The [hardware loop](../loop-log/CO2-LIGHT-LOOP.md) shows the measurements to make on the first board, including a simulated dip below the radio regulator’s input limit.
+
 ## What is where
 
 | Folder | What it holds |

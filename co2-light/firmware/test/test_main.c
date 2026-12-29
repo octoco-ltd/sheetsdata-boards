@@ -44,8 +44,12 @@ esp_err_t nvs_set_blob(nvs_handle_t h, const char *k, const void *v, size_t n) {
 
 void scd41_off(void) { if (sensor.supply) sensor.off_since = now_ms; sensor.supply = sensor.measuring = false; sensor.starts = 0; }
 esp_err_t scd41_on(uint16_t alt, float o) { (void)o; CHECK(!sensor.supply); if (sensor.ons) CHECK(now_ms - sensor.off_since >= 1000); sensor.supply = true; sensor.ons++; sensor.altitude = alt; world(110); return sensor.dead ? ESP_FAIL : ESP_OK; }
-esp_err_t scd41_start(void) { CHECK(sensor.supply && !sensor.measuring); sensor.measuring = true; sensor.starts++; sensor.since = now_ms; return ESP_OK; }
-esp_err_t scd41_stop(void) { if (sensor.deaf_to_stop) return ESP_FAIL; sensor.measuring = false; sensor.stopped = now_ms; return ESP_OK; }
+esp_err_t scd41_start(void) { CHECK(sensor.supply && !sensor.measuring); CHECK(!may_send); sensor.measuring = true; sensor.starts++; sensor.since = now_ms; return ESP_OK; }
+esp_err_t scd41_stop(void) {
+    world(13);  // I2C and scheduling delay, longer than one pass through the main loop
+    if (sensor.deaf_to_stop) return ESP_FAIL;
+    sensor.measuring = false; sensor.stopped = now_ms; return ESP_OK;
+}
 bool scd41_read(reading_t *r) {
     if (!sensor.measuring || sensor.silent || now_ms - sensor.since < 5000) return false;
     sensor.since = now_ms; sensor.readings++; *r = (reading_t){sensor.ppm, 22.0f, 45.0f}; return true;

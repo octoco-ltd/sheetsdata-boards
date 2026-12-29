@@ -65,7 +65,40 @@
           "width": 0.25
         }
       ],
-      "drc_exclusions": [],
+      "drc_exclusions": [
+        [
+          "items_not_allowed|119000000|88000000|e576888c-21a8-452c-9cf1-fd855d0abfd5|00000000-0000-0000-0000-000000000000",
+          "H1's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|119500000|108000000|504ee29c-0db0-4167-8773-7fafb5102cda|00000000-0000-0000-0000-000000000000",
+          "H3's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|120900000|88000000|c45decc4-88fb-48a5-9240-106d9744aa6c|00000000-0000-0000-0000-000000000000",
+          "H1 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|121400000|108000000|12385198-d72d-4f1e-bb88-b6129de292c3|00000000-0000-0000-0000-000000000000",
+          "H3 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|80500000|108000000|80fd4ec0-e0d6-4210-b1d7-0a8010a8747f|00000000-0000-0000-0000-000000000000",
+          "H4's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|81000000|88000000|e6c4abd1-c0d9-4448-91c5-ae38eed57d56|00000000-0000-0000-0000-000000000000",
+          "H2's own hole inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|82400000|108000000|b08fed7b-29c1-4d30-ac94-e142b6eb37e4|00000000-0000-0000-0000-000000000000",
+          "H4 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ],
+        [
+          "items_not_allowed|82900000|88000000|101dbece-3da1-4f6a-9453-47e1455a3dda|00000000-0000-0000-0000-000000000000",
+          "H2 itself inside its own keepout: the keepout keeps tracks, vias, copper and other parts 2.6 mm from the screw"
+        ]
+      ],
       "meta": {
         "version": 2
       },

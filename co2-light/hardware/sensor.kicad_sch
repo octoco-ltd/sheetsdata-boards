@@ -2382,7 +2382,7 @@
 			)
 		)
 	)
-	(text "The sensor's supply may move by 30 mV at most because\nof other loads; a separate LDO is recommended\n(SCD4x v1.7 p.4, p.5). It may draw 205 mA for\n0.4 s at a time (p.4). U4 gives 300 mA, is made for ceramic\ncapacitors of 1 to 200 µF (TPS7A20 p.5) and passes\n0.002 % of a 1 kHz ripple (92 to 95 dB, p.7).\nSwitched by the module (0.9 V is enough, p.7): plugging\nin stays gentle and a stuck sensor can be restarted.\nR20 keeps it off until the firmware runs.\nWhy 3.3 V and not 5 V: at 5 V the sensor would want\n3.25 V on SDA and SCL (0.65 × VDD, p.4)."
+	(text "The sensor's supply may move by 30 mV at most because\nof other loads; a separate LDO is recommended\n(SCD4x v1.7 pp.4–5). Budget 207 mA including pull-ups.\nU4 supplies 300 mA (TPS7A20 p.5). C10, C11 and C12\ntotal 20.1 µF nominal. Check 1–200 µF effective.\nMeasure TP8 during Wi-Fi bursts. See NOTES P7–P10.\nSwitched by the module (0.9 V is enough, p.7): plugging\nin stays gentle and a stuck sensor can be restarted.\nR20 keeps it off until the firmware runs.\nWhy 3.3 V and not 5 V: at 5 V the sensor would want\n3.25 V on SDA and SCL (0.65 × VDD, p.4)."
 		(exclude_from_sim no)
 		(at 187.96 31.75 0)
 		(effects

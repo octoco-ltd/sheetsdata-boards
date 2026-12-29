@@ -29,15 +29,15 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 | At night, dial off | **47** (at 5 V) |
 | Radio connected, 5 green lights | **about 85** (0.4 W, at 5 V) |
 | Radio sending without a break, sensor stopped | 284 |
-| Sensor at its peak (up to 0.4 s in every 5), radio listening | 326 |
-| Both at once: allowed for 0.5 ms in every 20, the rest comes from a reservoir on the board | 471 |
+| Sensor at its peak, radio listening | 326 |
+| Simultaneous demand before limiting, outside the sustained budget | 471 |
 | **What the board takes at most, set by hardware, whatever the firmware does** | **449** |
 | What a USB 2.0 port gives | 500 |
 
 **What follows from this**
 1. A current limiter right behind the plug (351 to 449 mA). Even with broken firmware the port keeps 10 % in hand.
 2. The radio gets a switching regulator. With a plain one, radio and sensor alone would need 587 mA.
-3. A 330 µF reservoir carries short radio messages while the sensor is at its peak, not a web page: the sensor may draw its 205 mA for 0.4 s. No cheap part changes that (`calc/power.py` tries four), so **the firmware stops the sensor before it serves a page, loads an update or sets up Wi-Fi.** If it ever fails to, a board with the worst parts restarts cleanly; the port sees nothing.
+3. **Stop measurements before Wi-Fi setup, joining or serving readings.** Simultaneous demand exceeds the minimum U8 limit by 120 mA. C42 helps during bursts, but the 4.5 V port test still takes U3 below its specified input range. See P15 and the [simulation traces](../../loop-log/CO2-LIGHT-LOOP.md#4-simulation).
 4. The lights share 50 mA on average. For a moment they draw 180 mA, because each switches fully on and off a thousand times a second; 100 µF beside them covers that: 4.25 V at worst, about 3.7 V while radio and sensor are both busy; they need 3.5 V. All 21 in red give about 0.6 candela, by estimate 300 cd/m² behind white plastic, like a computer screen.
 5. Firmware switches 802.11b off and limits the transmit power to 15 dBm, for Bluetooth too. The datasheet gives no current for the older modes at that power: **measure this on the first board.**
 
@@ -55,18 +55,18 @@ Each rule has its source and the number we use. Page numbers are those of the ma
 | P4 | Inductor must saturate above the highest current limit | LMR54410 p.21; limit 1.9 A p.6; inductor 1.95 A p.12 (SD) | margin only 3 %, but our real peak is 0.44 A |
 | P5 | Switch node short; feedback resistors at the FB pin, away from switch node and inductor; ground plane below | LMR54410 p.25–26 (SD) | switch node under 5 mm long, R7 and R8 within 3 mm of pin 3, 7 mm from the switch node |
 | P6 | Module: 22 µF and 100 nF at pin 3 | ESP32-C6-MINI-1 p.40 (SD) | C16, C17 on the top side straight above pin 3, two vias each, within 3 mm |
-| P7 | The sensor's supply must not move more than 30 mV because of other loads; own LDO recommended | SCD4x v1.7 p.4, p.5 (out) | U4 (TPS7A2033) feeds the sensor and its two pull-ups, nothing else. It passes 0.002 to 0.003 % at 1 kHz (95 dB at 20 mA, 92 dB at 300 mA) and at most 0.1 % at 100 kHz (60 dB at 300 mA), typical figures with 1 V of headroom (p.7): a 0.5 V dip on 5V becomes 0.5 mV or less. The step response has no published figure for our case: measure at TP8. |
-| P8 | Sensor peak 205 mA must be available | SCD4x v1.7 p.4 (SD) | 300 mA LDO, limit 360 mA at least; needs 0.145 V at 300 mA (TPS7A20 p.6–7, SD), so it holds 3.3 V down to 3.45 V on 5V. |
+| P7 | Supply ripple from other loads ≤30 mV peak to peak | SCD4x v1.7 pp.4–5 (SD) | U4 feeds U2 and the I²C pull-ups. Typical rejection at a single frequency (TPS7A20 p.7) cannot bound the response to a radio burst. Measure at TP8. |
+| P8 | Supply 205 mA peak at 3.3 V plus the pull-ups | SCD4x v1.7 p.4 and TPS7A20 pp.5–7 (SD) | Two 5.1 kΩ pull-ups add about 1.3 mA with both lines low. Budget 207 mA against U4's 300 mA. DBV dropout is specified at 95% of nominal output, so use ≥3.6 V input for the ±1.5% tolerance specification. |
 | P9 | VDD and VDDH joined close to the sensor | SCD4x v1.7 p.5 (SD) | on the island, within 5 mm |
-| P10 | The LDO must be made for ceramic capacitors | TPS7A20 p.5: 1 to 200 µF, up to 100 mΩ; p.27: ceramic recommended (SD) | C10, C12 (10 µF each), C11. No bypass capacitor needed (p.23). The SPX3819 of stage 1 names only aluminium and tantalum (its p.7). |
+| P10 | Output capacitor range and type | TPS7A20 pp.5, 27 and LP5907 p.6 (SD) | C10 + C11 + C12 total 20.1 µF nominal on 3V3_S. U4 accepts ceramics, 1–200 µF. Omitting C12 still leaves 10.1 µF nominal against the LP5907 maximum of 10 µF. Re-select C10 and check effective capacitance and ESR before a substitution. |
 | P11 | Little current before the computer has accepted the device; at most 10 µF at the plug, otherwise limit the inrush | TPS2553 p.23–24, on the USB rules (SD); USB 2.0 §7.2.4.1 | 4.6 µF before U8. Rail, reservoir (150 Ω) and U3 start together: **120 to 155 mA for about 1 ms**, 21 to 59 µC above 100 mA; USB's yardstick is 50 µC. The version before drew 116. Lights, sensor and radio stay off. |
-| P12 | Plugging in rings: a 1 to 2 µH cable into bare ceramic capacitors reaches 8.4 to 9.0 V | own, `calc/power.py` | F1 (0.09 Ω or more) and the damper 1 Ω + 4.4 µF: 5.7 to 6.2 V; 6.5 V with a cable of 0.05 Ω. U8 may see 7 V (TPS2553 p.5). |
+| P12 | Keep plug-in overshoot below U8’s 7 V absolute maximum | TPS2553 p.5, Murata GRM188R61E225KA12D p.2 (SD) | Fit R1 and both C5 and C6. With a 5.5 V step, 2 µH, 0.05 Ω cable and 0.09 Ω fuse, the fixed 3.1 µF estimate gives 6.52 V. Using the typical bias curve gives about 6.60 V with both fitted and 7.87 V with one missing. Inspect before power and check TP9. |
 | P13 | The port must never see more than it gives, whatever the firmware does | own; TPS2553 p.21 Table 9-2 (SD) | U8 with 66.5 kΩ: 351 / 397 / 449 mA, 10 % below 500 mA |
-| P14 | What lasts must stay below the lowest limit of U8 | `calc/power.py` | 326 mA at most, port at 4.5 V, fuse at its worst: as long as the firmware stops the sensor before it sends for longer than 0.5 ms |
-| P15 | Radio and sensor may overlap for a moment only | SCD4x v1.7 p.4, footnote 11: 205 mA is a *sustained* current, by its average up to 0.44 s in 5 s; `calc/power.py`; U3 is specified from 4.0 V and switches off at 3.65 V at the latest (LMR54410 p.4, p.5, SD) | C42 through D22: 0.5 ms of sending every 20 ms, 3.74 V at worst. Longer: the radio restarts cleanly (U9), the port sees nothing. |
+| P14 | Sustained load below U8's minimum limit | `calc/power.py` | 326 mA at a 4.5 V port with the radio listening and sensor at peak. Stop measuring before sustained transmissions. |
+| P15 | Keep U3 input at or above 4.0 V | LMR54410 pp.4–5 and SCD4x v1.7 p.4 (SD) | Stress case with C42 and D22, 0.5 ms TX every 20 ms. TP10 reaches 3.74 V at a 4.5 V port and 4.04 V at 4.75 V. The first is outside specification even above the shutdown threshold. The 0.44 s window comes from 5 s × (18 mA / 205 mA), an estimate based on the average, not a measured pulse length. |
 | P19 | R19 must survive C42 failing as a short | Yageo RC1206 | 0.20 W, 1206 takes 0.25 W. |
 | P16 | A fault between plug and limiter must not draw 3 A | own | F1: holds 0.75 A, opens at 1.5 A, 16 V, 0.29 Ω at most (1206L p.1, out). |
-| P17 | R1 must survive every plug-in | Vishay 20043 p.5: about 200 W for 10 µs (out) | 12 W, 43 µJ (`calc/power.py`). |
+| P17 | R1 must survive every plug-in | Vishay 20043 p.5, about 200 W for 10 µs (out) | About 12 W peak and 55 µJ with the typical bias curve in P12. The fixed-capacitance model gives up to 43 µJ. |
 | P18 | Clean restart after a dip or a quick unplugging | Espressif schematic checklist (out) | U9 at 2.89 to 2.97 V, 140 ms (APX803S p.3, SD). Not the 3.08 V version: our supply may be 3.24 V and dips 46 mV when the radio starts. |
 
 P12 assumes capacitors keep 70 % of their value at 5 V. **Check with an oscilloscope on the first board.**
@@ -133,7 +133,7 @@ At 12 Mbit/s (ESP32-C6-MINI-1 p.20) a pair of 48 mm would also work at another i
 | S3 | Only what must cross the bridge | own | four tracks: ground and supply 0.5 mm, SDA and SCL 0.2 mm. No planes. Drop 2 mV at 205 mA |
 | S4 | Large opening close by, little trapped air, sealed from the inside of the case | same, p.2 | opening 9.5 mm, 1.2 mm in front of the sensor; printed collar 0.5 mm round its cap |
 | S9 | No foam, glue or strongly smelling plastic near the sensor; fit it after everything else has cured | Handling Instructions SCD4x v2.0, p.3–5 (out) | PLA or PETG only, printed parts aired for some days, no glue in the case. |
-| S5 | No draught, no direct sun, no vibration from the board | same, p.3–4 | faces the desk, 3 mm feet. The bridge is not soft: a press on the lid reaches the sensor, so the firmware drops the reading during a press. |
+| S5 | No draught, no direct sun, no vibration from the board | same, p.3–4 | faces the desk. Fit ≥3.4 mm feet in the 0.4 mm recesses for ≥3 mm clearance. The bridge is not soft: a press on the lid reaches the sensor, so the firmware drops the reading during a press. |
 | S6 | Pull-ups to the sensor's supply, 10 kΩ as an example | SCD4x v1.7 p.5 (SD) | 5.1 kΩ: at 30 pF 0.13 µs rise time, 0.3 µs allowed at 400 kHz |
 | S7 | "Do not connect" pads go to pads that lead nowhere | SCD4x v1.7 p.5 (out) | 14 pads |
 | S8 | 0.6 mm round area at the relief hole free of solder and flux | SCD4x v1.7 p.24 (out) | rule area in our footprint; pads 1.5 × 0.8 mm from figure 4. KiCad's are 1.9 mm long and reach into it. |
@@ -204,7 +204,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 | Review | Checked | What it added |
 |---|---|---|
 | Net list | all 207 pins, all 58 resistors and capacitors | a fuse behind the plug, a reset chip that holds the module until its supply is steady, a regulator for the sensor that is made for ceramic capacitors, 100 µF beside the lights, the button on an ordinary pin so that a jammed lid can't stop the light |
-| Schematic | all 214 pins, the limits of every new part | the sensor may draw 205 mA for 0.4 s at a time, so the firmware pauses it before it serves a web page; a test pad for the reservoir |
+| Schematic | all 214 pins, the limits of every new part | the peak can outlast the reservoir, so the firmware pauses it before it serves a web page; a test pad for the reservoir |
 | Placement | 33 distances, a trial routing of the whole board | every test pad beside the tracks it measures, wide ground contact under the regulator, ground along the antenna's edge, a table of how the factory's library turns each part |
 | Routing and files | 368 of 368 pins, and the copper joined again from the Gerber files alone: no break, no short | the angles of the underside in the placement file count as seen from below, the way two established KiCad exporters write them for JLCPCB, and the white marks on the board have the last word; all four tabs of the frame are cut, not snapped |
 
@@ -226,7 +226,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 - *After three starts within a minute* (a weak port, a hub without supply): radio off, dial on, one light blinks. No endless restarting.
 - Radio, sensor and lights stay off until USB frames have been seen for a second, or two seconds have passed without any (a charger). The module can't tell whether the computer has accepted it.
 - 802.11b is switched off before Wi-Fi starts; transmit power 15 dBm at most, set after the start (the limit is lost otherwise). Bluetooth has the same limit, or stays off: at 19 dBm it draws 309 mA (module p.27).
-- **Sensor and radio.** Before serving a page, loading an update or setting up Wi-Fi: stop measuring (`stop_periodic_measurement`, 0.5 s), start again afterwards. While measuring: at most 0.5 ms of sending, 20 ms apart. Own messages go out right after a reading has arrived. To be tested on the first board with an oscilloscope on TP10.
+- **Sensor and radio.** Wait at least 500 ms after the stop command finishes on I²C (SCD4x v1.7 pp.8, 10) before allowing application traffic. Resume after about one idle second. Background Wi-Fi traffic can still overlap a measurement. Capture TP10 and TP8 in that state.
 - Lights: 50 mA on average, idle current included, by adding up the values before sending them. The alarm line (LIMIT_N) is ignored for 20 ms after switching them on; after that it means dimming and a note in the log. It doesn't say which of the two limiters it was.
 - The computer was there and then went quiet: lights, sensor and radio off, light sleep.
 - A reading taken while the button is pressed is thrown away. A button held longer than 10 s shows as one blinking light.
@@ -240,7 +240,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 
 ## To measure on the first board
 
-1. That 5 V doesn't dip or overshoot when plugged in, when the radio sends and when the lights pulse, and whether the lights pulse in step (oscilloscope on TP7, TP9, TP10).
+1. Inspect R1, C5 and C6 before applying power. Scope plug-in at TP9 (U8 input, 7 V absolute maximum). Then capture TP7, TP10 and TP13 with the LEDs pulsing and Wi-Fi connected during measurement. Check for TP10 excursions below 4.0 V, even without a reset. Inspect the 0.10 mm via annuli under U1 with the fabricator and include CC1 and CC2 in connector ESD testing. The two CC pins have pull-downs but no dedicated clamps.
 2. The radio's real current at reduced power.
 3. Radio range: the antenna sits at the front corner of a tongue, not at the corner of a large board, and close to the case wall. Compare signal strength with Espressif's own board at the same spot.
 4. That the sensor reacts within a minute in its case (Sensirion's own test: breathe on it) and reads no more than 0.5 °C too warm after the offset is set.

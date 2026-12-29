@@ -1,16 +1,17 @@
-Build of 26 December 2026, ESP-IDF v5.5.7, riscv32-esp-elf-gcc 14.4.0 (esp-14.4.0_20261030), target esp32c6.
-No errors, no warnings; our own files with -Wall -Wextra -Werror. The files were not run on a board.
+Build of 29 December 2026, ESP-IDF v5.5.7, riscv32-esp-elf-gcc 14.4.0 (esp-14.4.0_20261030), target esp32c6.
+ESP-IDF build passed. CMake 4.5 emitted an author warning about CMP0225 for the bootloader.
+Application files compiled with -Wall -Wextra -Werror. No board was attached.
 
-air-dial.bin       877296 bytes, 58 % of its partition free
+air-dial.bin       877328 bytes, 58 % of its partition free
 bootloader.bin     22016 bytes
 
-SHA-256 (repeatable build: the same source and tools give the same files)
-34c8d6256514548d14b14f5dd80a651ea98ec5193173a2e6f9a25caaaed032b7  air-dial.bin
-c58e91d4138d267a709064ecd7ae10ecfa1b56ea7161622ef68530f565c52cf6  bootloader/bootloader.bin
+SHA-256
+eee8a0b56f259a3557e2f5049497d9391c2744b0ee559dd8810f6a2bb6546d85  air-dial.bin
+095fcd370d518f602abe246e126768d468d8a2711bef54e9c543849f4c492bcf  bootloader/bootloader.bin
 5e71c3c890e04714daa03b21a0d23953a2dadf9fdf15eec02b886f7b6e9f8c81  partition_table/partition-table.bin
 
 Memory, bytes
-  Flash Code     746620
+  Flash Code     746652
   DIRAM          151230  of 452112
   LP SRAM           124  of 16384
 
@@ -28,7 +29,7 @@ Largest libraries, bytes
 
 Our own files, bytes
   radio.c                      2999
-  main.c                       2825
+  main.c                       2857
   logic.c                      1412
   scd41.c                      1026
   setup.html.S                  816

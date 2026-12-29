@@ -13,6 +13,10 @@ Not printed yet. Checked as solids against the board, and sliced without support
 
 **You also need:** four screws M2 x 10 with a cheese head (ISO 14580, or ISO 7045 if the head is 4.4 mm or less), four rubber feet, 10 mm across and 3.4 mm high or more.
 
+The foot pockets are 0.4 mm deep. Check that the feet leave at least 3 mm between the base and the desk under load. Keep the vents under the sensor clear.
+
+Open [assembly.scad](assembly.scad) beside the four STL files in OpenSCAD. Set `separation` to 16 for an exploded view or 0 to check the assembled stack. The colours distinguish parts. The feet are references. The PCB and screws are omitted. This view leaves the print files unchanged.
+
 **Putting it together**
 1. Let the printed parts air for some days. No glue anywhere inside.
 2. Light ring into the body from below, lid into the body from above until its three noses click.
