@@ -6,6 +6,8 @@ for a purpose. We are not liable for any damage that comes from using it.
 The 3D models of the sensor, the radio module and the lights were drawn for this board
 and are covered by that too.
 
+The SheetsData logo footprint is ours, from our brand files.
+
 The other symbols, footprints and 3D models are from the KiCad libraries, by their authors,
 some of them changed: CC BY-SA 4.0 with KiCad's exception for designs.
 https://www.kicad.org/libraries/license/

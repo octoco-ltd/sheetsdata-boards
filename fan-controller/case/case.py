@@ -18,7 +18,7 @@ screwdriver.
 In the closed case keep the 5 V output to 1 A at up to 40 degrees around it. The full
 2 A needs the open board or forced air.
 """
-import cadquery as cq
+import cadquery as cq, os
 BX,BY,BT=76.0,56.0,1.6           # board
 GAP,WALL=0.8,2.2                 # around the board; walls
 FLOOR,STAND=2.4,6.0              # floor; room for trimmed leads
@@ -39,6 +39,15 @@ def slots(x0,n,p,w,y0,y1,z0,z1):
     for i in range(n):
         q=box(x0+i*p,x0+i*p+w,y0,y1,z0,z1).edges('|Z').fillet(w/2-0.01); s=q if s is None else s.union(q)
     return s
+
+def mark(x,y,z,up=0,below=False,d=0.4):
+    """The SheetsData mark, 10 mm, pressed d deep into a face at height z, in the part's own
+    colour: the stroke sinks and its S stays. Turned by up degrees; mirrored where it is read
+    from below. Its outline is the brand's sheetsdata-mark-mono.dxf, copied beside this file."""
+    f=cq.importers.importDXF(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sheetsdata-mark-mono.dxf')).faces().val()
+    if below: f=f.mirror('YZ')
+    s=cq.Solid.extrudeLinear(f,cq.Vector(0,0,d+0.01)).rotate(cq.Vector(),cq.Vector(0,0,1),up)
+    return cq.Workplane(obj=s.translate(cq.Vector(x,y,z-0.01 if below else z-d)))
 
 # ── base ─────────────────────────────────────────────
 base=rbox(X0,X1,Y0,Y1,0,SPLIT,R).faces('<Z').edges().chamfer(0.8)
@@ -118,13 +127,14 @@ for i in range(4): lid=lid.cut(box(14.5+i*4.4,16.5+i*4.4,Y1-WALL-1,Y1+1,ZT+2,ZT+
 L,M,B='left','center','bold'
 T=[('24 V IN',-0.1,41.5,2.6,LOW,M),('+',9.3,44,3.6,LOW,M),('–',9.3,39,3.6,LOW,M),('FAN',-0.1,19.5,2.6,LOW,M),('+',9.3,22,3.6,LOW,M),('–',9.3,17,3.6,LOW,M),
    ('FAN ON',5.0,7.0,2.4,LOW,M),('+',75.6,40,3.6,LOW,M),('–',75.6,45,3.6,LOW,M),('5 V',70.4,53.0,2.8,LOW,M),('OUT',75.0,53.0,2.8,LOW,M),
-   ('FAN CONTROLLER',16.0,28.0,3.9,HIGH,M),('POWER',59.6,47.0,2.6,HIGH,M),('SET °C',TX,5.0,2.8,HIGH,L),('SheetsData',61.5,13.0,3.4,HIGH,M),('SENSOR',74.0,10.0,2.6,HIGH,M)]
+   ('FAN CONTROLLER',16.0,28.0,3.9,HIGH,M),('POWER',59.6,47.0,2.6,HIGH,M),('SET °C',TX,5.0,2.8,HIGH,L),('SENSOR',74.0,10.0,2.6,HIGH,M)]
 words=None
 for s,x,y,h,z,al in T:
     w=WP('XY',origin=(x,y,z+ROOF-0.6)).text(s,h*1.38,0.6,combine=False,kind=B,halign=al,valign=M).rotate((x,y,0),(x,y,1),90)
     for q in w.solids().vals(): words=cq.Workplane(obj=q) if words is None else words.add(cq.Workplane(obj=q))
 labels=cq.Workplane(obj=cq.Compound.makeCompound(words.solids().vals()))
 lid=lid.cut(labels)
+lid=lid.cut(mark(61.6,13.2,HIGH+ROOF,up=90))   # the maker's mark, read like the words
 
 # ── clip for a 35 mm rail; the rail runs along y ─────
 P=5.0; XR0=XC-17.5; XR1=XC+17.5   # rail's edges; flange 1.0 thick touches z = -P

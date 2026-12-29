@@ -5,7 +5,7 @@ A design example, not printed yet. AI can make mistakes: use it at your own risk
 
 PRINT (the files in print/ lie the way they are printed), PETG, 0.2 mm layers, no supports
   plate.stl    print this one first and try your soil probe in it
-  back.stl
+  back.stl     the SheetsData mark is pressed into the middle of its outside
   front.stl
   leaf.stl     together with the front, in green; or leave it out and fill the leaf with paint
   window.stl   clear plastic: the light sensor's window and the light guide

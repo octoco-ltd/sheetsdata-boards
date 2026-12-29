@@ -10,7 +10,7 @@ Print in PETG, 0.2 mm layers. The STL files lie as they are printed:
   leaf     with the front, in green; or leave it out and fill the leaf with paint
   window   clear plastic, two pieces: the light sensor's window and the light guide
 """
-import cadquery as cq, math
+import cadquery as cq, math, os
 WP=cq.Workplane
 BX,BY,BT=39.0,55.0,1.6
 X0,X1,Y0,Y1=-3.5,69.5,-3.5,66.0          # outside: 73 x 69.5
@@ -31,6 +31,14 @@ def rbox(x0,x1,y0,y1,z0,z1,r): return box(x0,x1,y0,y1,z0,z1).edges('|Z').fillet(
 def cyl(x,y,d,z0,z1): return WP('XY',origin=(x,y,z0)).circle(d/2).extrude(z1-z0)
 def ring(o,i,z0,z1): return rbox(X0+o,X1-o,Y0+o,Y1-o,z0,z1,R-o).cut(rbox(X0+i,X1-i,Y0+i,Y1-i,z0-1,z1+1,R-i))
 INSIDE=rbox(IX0,IX1,IY0,IY1,ZB,ZF,R-W)
+def mark(x,y,z,up=0,below=False,d=0.4):
+    """The SheetsData mark, 10 mm, pressed d deep into a face at height z, in the part's own
+    colour: the stroke sinks and its S stays. Turned by up degrees; mirrored where it is read
+    from below. Its outline is the brand's sheetsdata-mark-mono.dxf, copied beside this file."""
+    f=cq.importers.importDXF(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sheetsdata-mark-mono.dxf')).faces().val()
+    if below: f=f.mirror('YZ')
+    s=cq.Solid.extrudeLinear(f,cq.Vector(0,0,d+0.01)).rotate(cq.Vector(),cq.Vector(0,0,1),up)
+    return cq.Workplane(obj=s.translate(cq.Vector(x,y,z-0.01 if below else z-d)))
 
 # ── back ─────────────────────────────────────────────
 back=rbox(X0,X1,Y0,Y1,ZB,SPLIT,R).faces('<Z').edges().fillet(1.6)
@@ -69,6 +77,8 @@ back=back.cut(box(-0.35,BX+0.35,-0.35,BY+0.35,-1.95,SPLIT+1))             # room
 for q in DRAIN: back=back.cut(q)
 HOOK=(26.0,36.0)                         # the front's hook, at the lower edge, above the board
 back=back.union(box(HOOK[0]-1.0,HOOK[1]+1.0,Y0+0.5,IY0,-1.0,SPLIT)).cut(box(HOOK[0]-0.3,HOOK[1]+0.3,Y0+0.9,IY0+0.5,-0.9,0.75))
+
+back=back.cut(mark((X0+X1)/2,(Y0+Y1)/2,ZB,below=True))           # the maker's mark, in the middle of the back
 
 # ── plate ────────────────────────────────────────────
 plate=rbox(IX0+0.25,IX1-0.25,IY0+0.25,38.4,ZP0,ZP1,1.0).intersect(rbox(IX0+0.25,IX1-0.25,IY0+0.25,IY1-0.25,ZP0,ZP1,R-W-0.25))

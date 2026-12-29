@@ -4,7 +4,7 @@ View the component side with the terminals along the bottom. Coordinates are mil
 
 ## Order details
 
-Use [JLC04161H-7628 option 2](https://jlcpcb.com/impedance), 1.6 mm FR4, ENIG, black mask and white legend. Supply the nine X2 layers, job file and both Excellon files. The four USB shell slots are plated. Ask for **routed assembly rails** with clearance around the USB shell and the side button. Keep tabs away from the antenna corners. The three board fiducials are at (18,65), (116,42.5) and (10.5,32).
+Use [JLC04161H-7628 option 2](https://jlcpcb.com/impedance), 1.6 mm FR4, ENIG, black mask and white legend. Supply the ten X2 layers, job file and both Excellon files. The back legend is the SheetsData logo alone. The four USB shell slots are plated. Ask for **routed assembly rails** with clearance around the USB shell and the side button. Keep tabs away from the antenna corners. The three board fiducials are at (18,65), (116,42.5) and (10.5,32).
 
 |Layer|Copper|Purpose|Dielectric below|
 |---|---:|---|---:|

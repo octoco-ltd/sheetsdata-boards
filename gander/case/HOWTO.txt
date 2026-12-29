@@ -6,7 +6,7 @@ A design example, not printed yet. AI can make mistakes: use it at your own risk
 
 PRINT (the files in print/ lie the way they are printed), PETG, 0.2 mm layers, no supports
 No filament with metal or carbon: the antennas are inside.
-  base.stl     with a brim
+  base.stl     with a brim; the SheetsData mark is pressed into the middle of its back
   cover.stl    with a brim, on its face
   band.stl     together with the cover, in black
   marks.stl    together with the cover, in white

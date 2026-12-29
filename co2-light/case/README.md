@@ -1,10 +1,10 @@
 # The case: four printed parts and four screws
 
-Not printed yet. Checked as solids against the board, and sliced without supports by PrusaSlicer 2.9.8 without a warning: 31 g, about two hours.
+Not printed yet. Checked as solids against the board, and sliced without supports by PrusaSlicer 2.9.8 without a warning: 31 g, about two hours. That was before the SheetsData mark was pressed into the base: PrusaSlicer 2.7.2 slices the base alone without a warning, but on the whole plate it notes long bridges, over the mark's recess.
 
 | File | Part | Colour | Lies as it prints |
 |---|---|---|---|
-| `base.stl` | floor with the sensor's collar and the posts | white, or any opaque colour | floor down |
+| `base.stl` | floor with the sensor's collar and the posts; the SheetsData mark is pressed into its underside | white, or any opaque colour | floor down |
 | `body.stl` | wall and light chamber | **white**: its inside throws the light upwards, the board is black | top down |
 | `light-ring.stl` | the part that glows, 1.0 mm thin | **white or natural** | top down |
 | `lid.stl` | the button | as the body | top down |
