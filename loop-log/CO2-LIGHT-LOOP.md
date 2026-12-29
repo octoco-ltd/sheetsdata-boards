@@ -63,7 +63,7 @@ kicad-cli pcb drc --refill-zones --exit-code-violations -o final-frame.rpt air-d
 | [Board DRC](../co2-light/hardware/reports/drc-board.rpt) | 0 | 0 | 8, H1–H4 only |
 | [Frame DRC](../co2-light/hardware/reports/drc-frame.rpt) | 0 | 0 | 8, H1–H4 only |
 
-**Change** · Retained the dispatch branch's KiCad repair from `a9fb9a9`. J1's locating holes sit 0.194 mm from its own ground pads. The [0.19 mm rule](../co2-light/hardware/air-dial.kicad_dru) applies only within J1. Each mounting hole and its own footprint lie inside that post's keepout. Both projects exclude those pairs individually. The keepouts remain. Repeating DRC with `--severity-all` listed exactly those eight per project. Board-to-schematic parity had zero issues. Updated the power and sensor sheet annotations to reflect the simulation results and limits below. No copper moved.
+**Change** · Retained the KiCad repair from `a9fb9a9`. J1's locating holes sit 0.194 mm from its own ground pads. The [0.19 mm rule](../co2-light/hardware/air-dial.kicad_dru) applies only within J1. Each mounting hole and its own footprint lie inside that post's keepout. Both projects exclude those pairs individually. The keepouts remain. Repeating DRC with `--severity-all` listed exactly those eight per project. Board-to-schematic parity had zero issues. Updated the power and sensor sheet annotations to reflect the simulation results and limits below. No copper moved.
 
 [![Power sheet with the plug-in damper, input switch, reservoir and buck converter](img/power.png)](img/power.png)
 
@@ -172,7 +172,7 @@ The radio draws 251 mA at 3.3 V for 0.5 ms every 20 ms in this model. We held th
 
 ## 5. Enclosure
 
-**Tool** · [OpenSCAD MCP](https://github.com/RobertCoop/openscad-mcp/tree/bde0b238c29c45408fef6f54aae7a1a14d5b64ee) with OpenSCAD 2021.01. The `feat/hardware-agent-skills` branch of `octoco-ltd/hardware-agent-skills` contained only `README.md` at `062e2c3`. The casing, enclosure and industrial design skills were unavailable.
+**Tool** · [OpenSCAD MCP](https://github.com/RobertCoop/openscad-mcp/tree/bde0b238c29c45408fef6f54aae7a1a14d5b64ee) with OpenSCAD 2021.01. Our agent skills for casing, enclosure and industrial design were unavailable.
 
 **Prompt** · Paths are relative to the [case folder](../co2-light/case/). The first four rays start under the feet. The last two start under the flat base and the central vent.
 
