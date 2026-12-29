@@ -90,7 +90,8 @@ air_action_t air_step(air_t *a, bool sensor_on, bool radio_wants, bool new_readi
         }
         break;
     case AIR_STOPPING:
-        if (passed(now, a->since) >= SENSOR_STOP_MS) { a->state = AIR_QUIET; a->since = a->wanted = now; }
+        // ms() rounds down. Wait past the boundary to allow a full 500 ms.
+        if (passed(now, a->since) > SENSOR_STOP_MS) { a->state = AIR_QUIET; a->since = a->wanted = now; }
         break;
     case AIR_QUIET:
         if (!radio_wants && passed(now, a->wanted) >= RADIO_LINGER_MS) {

@@ -153,11 +153,20 @@ void app_main(void) {
         }
 
         // sensor or radio, never both at their peak
+        // Close the gate before sampling radio_users. A new caller must either
+        // be counted here or wait until the sensor is safe to interrupt.
+        may_send = false;
         switch (air_step(&air, sensor_on, radio_users > 0, fresh, now)) {
         case AIR_START_SENSOR: scd41_start(); measuring = true; health.last_good = now; break;
         case AIR_STOP_SENSOR:
             measuring = false;
-            if (scd41_stop() != ESP_OK) { scd41_off(); sensor_on = false; sensor_retry = now + 1000; }   // it didn't hear us: take its supply away
+            if (scd41_stop() == ESP_OK) {
+                // Start the quiet interval after the I2C transfer. The loop
+                // timestamp predates both the sensor read and the stop command.
+                air.since = ms();
+            } else {
+                scd41_off(); sensor_on = false; sensor_retry = ms() + 1000;
+            }
             break;
         default: break;
         }

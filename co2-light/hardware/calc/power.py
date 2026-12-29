@@ -17,8 +17,8 @@ IN_LIMIT = (351.2, 396.7, 448.7)                    # mA, U8, TPS2553 with 66.5 
 RON = 0.135                                         # ohm, TPS2553 p.6, hot
 RFUSE = (0.09, 0.29)                                # ohm, 1206L075/16 p.1, new .. an hour after soldering at most
 ETA = 0.88                                          # LMR54410 Fig. 6-2 p.8: 90-92 % at 8 V in; not shown for 5 V, so rounded down
-PORT, UVLO = 500, 3.65                              # USB 2.0 port; U3 switches off here at the latest, it is specified from 4.0 V, LMR54410 p.4, p.5
-SENSOR_LASTS = 5*18/205                             # s: longest the peak can last in every 5 s if it comes in one piece, from the 18 mA average. "Sustained current", SCD4x v1.7 p.4, footnote 11
+PORT, BUCK_MIN = 500, 4.0                              # USB 2.0 port (mA) and minimum recommended U3 input (V), LMR54410 p.4
+SENSOR_LASTS = 5*18/205                             # Stress window (s) from the maximum average and peak, SCD4x v1.7 p.4
 C5V = 17.8e-6                                       # 5 V rail: 22+2.2+0.1+1+0.1 uF nominal, 70 % left at 5 V (assumed)
 CRES, CLED = 264e-6, 80e-6+8e-6                     # C42 and C44 with -20 %; C14, C15 and the ring with half their value left (assumed)
 
@@ -48,7 +48,7 @@ if __name__ == "__main__":
     print(f"{'state that may last (fuse at its worst, 0.29 ohm)':58s} {'4.75 V':>7s} {'4.50 V':>7s}")
     for name, r, s in (("sending without a break at 15 dBm, sensor resting", RADIO, SENSOR_AVG), ("sending without a break at 19 dBm (not allowed)", RADIO_FULL, SENSOR_AVG), ("sensor at its peak, radio listening", RX, SENSOR_PK)):
         t = [buck(r, rail(v)) + s + LED_BUDGET for v in (4.75, 4.5)]; print(f"{name:58s} {t[0]:7.0f} {t[1]:7.0f}")
-    for name, r in (("both peaks at once: short, carried by the reservoir", RADIO),):
+    for name, r in (("both peaks at once: demand before limiting", RADIO),):
         t = [buck(r, rail(v)) + SENSOR_PK + LED_BUDGET for v in (4.75, 4.5)]; print(f"{name:58s} {t[0]:7.0f} {t[1]:7.0f}")
 
     print("\n-- Average at 5 V --")
@@ -63,15 +63,18 @@ if __name__ == "__main__":
     print("the lights need 3.5 V (p.6); U5 gives 110 mA at least. Port at 4.5 V, radio listening, sensor resting, everything else at its worst")
     print(f"with radio and sensor both busy the lights follow the 5 V rail down: {simulate(4.5, RADIO, .5e-3)[1]:.2f} V in a message of 0.5 ms, port at 4.5 V")
 
-    print("\n-- Radio sending while the sensor is at its peak: lowest 5 V rail; U3 switches off at 3.65 V at the latest --")
+    print("\n-- Radio sending while the sensor is at its peak: lowest 5 V rail, U3 specified from 4.0 V --")
     for v in (4.75, 4.5):
         for dbm, r in (("15 dBm", RADIO), ("19 dBm", RADIO_FULL)):
             print(f"port {v:.2f} V, {dbm}: " + ", ".join(f"{f:.1f} ms {'%.2f V' % x if (x := simulate(v, r, f*1e-3)[0]) else 'drops out'}" for f in (0.3, 0.5, 0.8, 1.0)))
     print(f"without reservoir, port 4.75 V, 15 dBm: " + ", ".join(f"{f:.1f} ms {'%.2f V' % x if (x := simulate(4.75, RADIO, f*1e-3, cres=0)[0]) else 'drops out'}" for f in (0.1, 0.3, 0.5)))
     print("our own messages (600 bytes) last 0.8 ms at 6 Mbit/s, 0.1 ms at 54 (without the preamble)")
 
-    print(f"\n-- And if it isn't one short message? The sensor's peak can last {SENSOR_LASTS:.2f} s --")
-    lo = simulate(4.5, RADIO, .5e-3, every=20e-3, T=.44)[0]; print(f"0.5 ms every 20 ms for 0.44 s, port 4.5 V: {lo:.2f} V, holds. This is the firmware's limit while the sensor measures")
+    print(f"\n-- And if it isn't one short message? Stress window from the average current: {SENSOR_LASTS:.2f} s --")
+    for port in (4.5, 4.75):
+        lo = simulate(port, RADIO, .5e-3, every=20e-3, T=.44)[0]
+        status = "BELOW" if lo < BUCK_MIN else "at or above"
+        print(f"0.5 ms every 20 ms for 0.44 s, port {port:.2f} V: {lo:.2f} V, {status} U3 minimum {BUCK_MIN:.1f} V")
     need = buck(RADIO, rail(4.5))+SENSOR_PK+LED_BUDGET; miss = need-IN_LIMIT[0]
     print(f"sending without a break needs {need:.0f} mA, {miss:.0f} mA more than U8 is sure to give. What hardware could do about it:")
     for nm, A, w in (("U8 set as high as USB allows, TPS2553 p.17", lambda R: (25230/R**1.016, 22980/R**.94), ""), ("a limiter sold as precise, TPS25200 p.16", lambda R: (97399/R**1.015-30, 96754/R**.985+30), "; its fixed error of 30 mA counts double down here")):
@@ -118,5 +121,5 @@ if __name__ == "__main__":
         return pk, pr, e
     for L, R in ((1e-6, .15), (2e-6, .15), (2e-6, .05)):
         a = plug(L, 7e-6, 0, 1, R)[0]; b = plug(L, 0.2e-6, 3.1e-6, 1.0, R)[0]; c = plug(L, 0.2e-6, 3.1e-6, 1.0, R+RFUSE[0])
-        print(f"cable {L*1e6:.0f} uH {R:.2f} ohm: plain 10 uF ceramic {a:.1f} V; R1 with C5, C6 {b:.1f} V; with the fuse too {c[0]:.1f} V (U8 may see 7 V, p.5); R1 takes {c[1]:.0f} W, {c[2]*1e6:.0f} uJ")
+        print(f"cable {L*1e6:.0f} uH {R:.2f} ohm: plain 10 uF ceramic {a:.1f} V; R1 with C5, C6 {b:.1f} V; with the fuse too {c[0]:.1f} V (U8 absolute maximum 7 V, p.5); R1 takes {c[1]:.0f} W, {c[2]*1e6:.0f} uJ")
     print("R1 CRCW0805-HP: about 200 W for 10 us (Vishay 20043 p.5)")

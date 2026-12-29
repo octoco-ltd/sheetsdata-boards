@@ -22,7 +22,7 @@ With Wi-Fi there is a page with the values, and `/values` as JSON for a home sys
 
 ## Rules it keeps, and why
 
-- **Never sensor and radio at their peak together.** Before it joins a network, answers or opens its own, it stops the measurement, waits half a second, and starts it again a second after the last answer. Between two answers there is always a new reading. If the sensor doesn't take the stop, its supply goes off. What the program can't stop: the radio's own short messages that keep the connection alive.
+- **Pause measurements for Wi-Fi.** Before joining a network, serving a reading or opening the setup network, the firmware allows at least 500 ms after the stop command finishes on I²C (SCD4x v1.7, pp. 8, 10). If the command fails, it switches off the sensor supply. After about a second without a request it resumes measurements. The radio can still send background packets. Check TP10 for dips below 4.0 V during these bursts ([power tests](../../loop-log/CO2-LIGHT-LOOP.md#4-simulation)).
 - 802.11b is off, 15 dBm at most, set in two places. No Bluetooth.
 - The lights: 50 mA on average, worked out before every message; 16 mA in the evening. If a current limiter reports, they go darker for ten minutes.
 - The first instruction after a reset takes IO6 and IO7 off their pull-ups, because the sensor has no supply yet.
@@ -31,7 +31,7 @@ With Wi-Fi there is a page with the values, and `/values` as JSON for a home sys
 
 ## Tested, and not
 
-`test/run.sh` needs only a C compiler. It checks the rules one by one, then runs the whole of `main.c` against a made-up port, lid, sensor and radio: a computer, a charger, a sleeping computer, a jammed lid, a dead sensor, a limiter, and a page asked for all the time for two hours.
+`test/run.sh` needs only a C compiler. It checks the rules one by one, then runs the whole of `main.c` against a made-up port, lid, sensor and radio: a computer, a charger, a sleeping computer, a jammed lid, a dead sensor, a limiter, and a page asked for all the time for two hours. The simulated stop takes 13 ms so a timer started before the I²C transfer will fail the test. A separate check exercises the 500 ms boundary across clock wrap.
 
 Not tested: anything that needs the chip. That includes the pins and timings of the drivers, everything in `radio.c`, sleep and its current, and the way into the loader. Try these first on a board, with an oscilloscope on TP10 while it answers.
 

@@ -5749,7 +5749,7 @@
 			)
 		)
 	)
-	(text "R2 = 66.5 kΩ: limit 351 / 397 / 449 mA (TPS2553 p.21). A USB 2.0 port gives 500 mA:\n10 % margin whatever the firmware does. What may last needs 326 mA at most.\nF1, R1, C5, C6 calm the plug-in ringing: 6.2 V instead of 9.0 V (2 µH cable);\nU8 may see 7 V (p.5). Before U8 there are 4.6 µF, 10 allowed (p.24).\nR1 takes 12 W for some µs at every plug-in, it may take 200 W (Vishay 20043 p.5).\nStart-up: 120 to 155 mA for 1 ms, U8 rises in 1.1 ms (p.6).\nLIMIT_N: open drain, pull-up R11 on sheet 3."
+	(text "R2 = 66.5 kΩ: limit 351 / 397 / 449 mA (TPS2553 p.21). A USB 2.0 port gives 500 mA:\n10 % margin whatever the firmware does. What may last needs 326 mA at most.\nInspect R1 and BOTH C5, C6. Plug-in model at TP9 (2 µH, 0.05 Ω cable):\n6.60 V fitted, 7.87 V if one is missing. U8 absolute max 7 V (p.5). See NOTES P12.\nR1 takes 12 W for some µs at every plug-in, it may take 200 W (Vishay 20043 p.5).\nStart-up: 120 to 155 mA for 1 ms, U8 rises in 1.1 ms (p.6).\nLIMIT_N: open drain, pull-up R11 on sheet 3."
 		(exclude_from_sim no)
 		(at 142.24 77.47 0)
 		(effects
@@ -6637,7 +6637,7 @@
 			)
 		)
 	)
-	(text "C42 helps out through D22 for a moment when radio and sensor peak together: 471 mA wanted,\n351 mA let through. Enough for 0.5 ms of sending every 20 ms, port at 4.5 V. NOT enough for a\nweb page: the sensor may draw its 205 mA for 0.4 s (SCD4x v1.7 p.4, footnote 11). The firmware\ntherefore stops the sensor before a page, an update or Wi-Fi setup (calc/power.py, NOTES.md).\nR19 refills it slowly; 1206, because it would burn 0.2 W if C42 ever failed as a short.\nD22: 0.30 V at 0.1 A (MBR0520L p.2). C42: 6.3 V up to 85 °C (TPE p.4). TP13: within 0.1 V of 5V."
+	(text "C42 feeds 5V through D22 during bursts. Combined demand 471 mA, U8 minimum 351 mA.\nWith a 4.5 V port and TX for 0.5 ms every 20 ms, TP10 can dip to 3.74 V in simulation.\nBelow 4.0 V, U3 is outside its operating range (LMR54410 p.4). See NOTES P15.\nStop the sensor and wait 500 ms before application traffic (SCD4x v1.7 pp.8, 10).\nR19 refills it slowly; 1206, because it would burn 0.2 W if C42 ever failed as a short.\nD22: 0.30 V at 0.1 A (MBR0520L p.2). C42: 6.3 V up to 85 °C (TPE p.4). TP13: within 0.1 V of 5V."
 		(exclude_from_sim no)
 		(at 256.54 76.2 0)
 		(effects
@@ -8401,7 +8401,7 @@
 		)
 		(uuid "be1b7220-3f5a-5f96-b53d-deba10254b4f")
 	)
-	(text "Both, for 0.5 ms at most"
+	(text "Both peaks (stress case)"
 		(exclude_from_sim no)
 		(at 256.54 146.558 0)
 		(effects

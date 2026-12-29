@@ -8,7 +8,7 @@ state that may last (fuse at its worst, 0.29 ohm)           4.75 V  4.50 V
 sending without a break at 15 dBm, sensor resting              273     284
 sending without a break at 19 dBm (not allowed)                326     340
 sensor at its peak, radio listening                            322     326
-both peaks at once: short, carried by the reservoir            460     471
+both peaks at once: demand before limiting                     460     471
 
 -- Average at 5 V --
 night, dial off                                 47 mA   235 mW
@@ -23,7 +23,7 @@ always listening, light budget used up         131 mA   654 mW
 the lights need 3.5 V (p.6); U5 gives 110 mA at least. Port at 4.5 V, radio listening, sensor resting, everything else at its worst
 with radio and sensor both busy the lights follow the 5 V rail down: 3.80 V in a message of 0.5 ms, port at 4.5 V
 
--- Radio sending while the sensor is at its peak: lowest 5 V rail; U3 switches off at 3.65 V at the latest --
+-- Radio sending while the sensor is at its peak: lowest 5 V rail, U3 specified from 4.0 V --
 port 4.75 V, 15 dBm: 0.3 ms 4.17 V, 0.5 ms 4.09 V, 0.8 ms 3.91 V, 1.0 ms 3.76 V
 port 4.75 V, 19 dBm: 0.3 ms 4.08 V, 0.5 ms 3.93 V, 0.8 ms 3.64 V, 1.0 ms 3.38 V
 port 4.50 V, 15 dBm: 0.3 ms 3.90 V, 0.5 ms 3.79 V, 0.8 ms 3.57 V, 1.0 ms 3.39 V
@@ -31,8 +31,9 @@ port 4.50 V, 19 dBm: 0.3 ms 3.79 V, 0.5 ms 3.62 V, 0.8 ms 3.26 V, 1.0 ms 2.85 V
 without reservoir, port 4.75 V, 15 dBm: 0.1 ms 4.27 V, 0.3 ms 4.00 V, 0.5 ms 3.80 V
 our own messages (600 bytes) last 0.8 ms at 6 Mbit/s, 0.1 ms at 54 (without the preamble)
 
--- And if it isn't one short message? The sensor's peak can last 0.44 s --
-0.5 ms every 20 ms for 0.44 s, port 4.5 V: 3.74 V, holds. This is the firmware's limit while the sensor measures
+-- And if it isn't one short message? Stress window from the average current: 0.44 s --
+0.5 ms every 20 ms for 0.44 s, port 4.50 V: 3.74 V, BELOW U3 minimum 4.0 V
+0.5 ms every 20 ms for 0.44 s, port 4.75 V: 4.04 V, at or above U3 minimum 4.0 V
 sending without a break needs 471 mA, 120 mA more than U8 is sure to give. What hardware could do about it:
   U8 set as high as USB allows, TPS2553 p.17: 59 k, 500 mA at most, sure to give 395 mA, still 77 short
   a limiter sold as precise, TPS25200 p.16: 226 k, 500 mA at most, sure to give 364 mA, still 107 short; its fixed error of 30 mA counts double down here
@@ -63,7 +64,7 @@ red, all 21: 38% brightness, 0.59 cd, about 309 cd/m2 behind white plastic that 
 green, 6: 100% brightness, 1.08 cd, about 1969 cd/m2 behind white plastic that passes 40 %
 
 -- Plugging in: 5.5 V stepped onto a cable --
-cable 1 uH 0.15 ohm: plain 10 uF ceramic 8.4 V; R1 with C5, C6 6.0 V; with the fuse too 5.7 V (U8 may see 7 V, p.5); R1 takes 12 W, 39 uJ
-cable 2 uH 0.15 ohm: plain 10 uF ceramic 9.0 V; R1 with C5, C6 6.5 V; with the fuse too 6.2 V (U8 may see 7 V, p.5); R1 takes 9 W, 39 uJ
-cable 2 uH 0.05 ohm: plain 10 uF ceramic 10.2 V; R1 with C5, C6 6.8 V; with the fuse too 6.5 V (U8 may see 7 V, p.5); R1 takes 10 W, 43 uJ
+cable 1 uH 0.15 ohm: plain 10 uF ceramic 8.4 V; R1 with C5, C6 6.0 V; with the fuse too 5.7 V (U8 absolute maximum 7 V, p.5); R1 takes 12 W, 39 uJ
+cable 2 uH 0.15 ohm: plain 10 uF ceramic 9.0 V; R1 with C5, C6 6.5 V; with the fuse too 6.2 V (U8 absolute maximum 7 V, p.5); R1 takes 9 W, 39 uJ
+cable 2 uH 0.05 ohm: plain 10 uF ceramic 10.2 V; R1 with C5, C6 6.8 V; with the fuse too 6.5 V (U8 absolute maximum 7 V, p.5); R1 takes 10 W, 43 uJ
 R1 CRCW0805-HP: about 200 W for 10 us (Vishay 20043 p.5)
