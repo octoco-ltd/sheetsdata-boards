@@ -75,26 +75,26 @@ D5 with R7 gives approximately (5 − 2.8)/1k = 2.2 mA. D6 with R8 gives (23.1 �
 
 ## Evidence and library checks
 
-Pages refer to the stated edition or the SheetsData document keyed by the BOM's LCSC number. Distributor inventory and order-code listings are unpaginated. Pad dimensions are measured from the project library in mm. Stock symbols were checked by pin number against the corresponding device. Diode band or LED K is pad 1. All resistors, ceramic capacitors, L1, F1 and the bidirectional TVS are interchangeable end for end.
+Pages refer to the stated edition, or else to the maker's document for the part, as read with SheetsData. Pad dimensions are measured from the project library in mm. Stock symbols were checked by pin number against the corresponding device. Diode band or LED K is pad 1. All resistors, ceramic capacitors, L1, F1 and the bidirectional TVS are interchangeable end for end.
 
 |Part and document|Data used and comparison|
 |---|---|
 |U1 [TI LM2576/LM2576HV SNVS107G](https://www.ti.com/lit/ds/symlink/lm2576.pdf) pp3–7|p3 HVS 1 VIN, 2 switching OUT, 3 GND including tab, 4 feedback, 5 active-low enable. Verified against local HVS-5 derived from the HVS-12 base of KiCad's fixed family. p4 HV absolute 63 V, output −1 V steady, operating junction −40 to 125 °C, absolute 150 °C. KTT/KC simulated θJA 42.6/32.4 °C/W, note 3. p5 HV 5 V, 8–60 V in at 0.5–3 A. The printed HV limits are transposed, so 4.75–5.275 V is a screening span. p6 oscillator 52 kHz typical, 42–63 kHz over temperature. p7 1.4 V typical, 2 V maximum saturation at 3 A, 3.5–7.5 A limit, IQ ≤10 mA.|
 |U1 same PDF pp10, 15–16, 19–21, 26, 31, 44|p10 Fig 6-17 copper thermal points above. p15 ≥100 µF and Eq 2. p16 ESR below 30 mΩ risks instability, ripple ≥1.5 × ΔI. pp19–20 fixed circuit 1000 µF and catch diode ≥1.2 × load. p21 Fig 8-5. p26 short low impedance grounds. p31 HVSX-5.0/NOPB KTT. p44 KTT0005B 1.7 pitch, 1.07 × 2.16 lead lands, 10.8 tab width. KiCad TO-263-5_TabPin3 has 1.1 × 4.6 extended leads at 1.7, 9.4 × 10.8 ground land, four paste windows. Check paste volume and tab voiding on assembly.|
-|F1 [Littelfuse 452/454, 26 June 2024](https://datasheet.ersaelectronics.com/static/datasheets/littelfuse/littelfuse-045202-5mrl.pdf) pp1,2,4|p1 200% opens in 1–60 s. p2 004 is 4 A, 125 V, 50 A interrupt at 125 V AC/DC, 18.6 mΩ cold, 34.40 A²s nominal. p4 452 package and pad drawing, 1.96 × 3.15 lands with 2.95 gap. Exactly the KiCad NANO2-451_453 geometry. Device Fuse symbol.|
-|D1–3 MDD (Microdiode Electronics) SR520 THRU SR5200, Rev 2024A1 p1, SR5100 column, C36491|100 V recurrent, 5 A average with 9.5 mm leads, 20% capacitive reduction, 150 A single 8.3 ms half sine surge, VF ≤0.85 V at 5 A and 25 °C, typical θJA 25 °C/W on PCB with 9.5 mm leads (note 2). DO-201AD body 7.20–9.50 long, Ø5.0–5.6, leads Ø1.2–1.3 and ≥25.4 long each. D_Schottky 1 K, 2 A. DO-201AD Ø1.6 holes, 3.2 pads. D1 horizontal 15.24 pitch. D2/D3 5.08 upright with anode bent down.|
+|F1 Littelfuse 452/454, 26 June 2024 pp1,2,4|p1 200% opens in 1–60 s. p2 004 is 4 A, 125 V, 50 A interrupt at 125 V AC/DC, 18.6 mΩ cold, 34.40 A²s nominal. p4 452 package and pad drawing, 1.96 × 3.15 lands with 2.95 gap. Exactly the KiCad NANO2-451_453 geometry. Device Fuse symbol.|
+|D1–3 MDD (Microdiode Electronics) SR520 THRU SR5200, Rev 2024A1 p1, SR5100 column|100 V recurrent, 5 A average with 9.5 mm leads, 20% capacitive reduction, 150 A single 8.3 ms half sine surge, VF ≤0.85 V at 5 A and 25 °C, typical θJA 25 °C/W on PCB with 9.5 mm leads (note 2). DO-201AD body 7.20–9.50 long, Ø5.0–5.6, leads Ø1.2–1.3 and ≥25.4 long each. D_Schottky 1 K, 2 A. DO-201AD Ø1.6 holes, 3.2 pads. D1 horizontal 15.24 pitch. D2/D3 5.08 upright with anode bent down.|
 |D4 [ST SMCJ30CA-TR DS1284 rev 11](https://www.st.com/resource/en/datasheet/smcj30ca.pdf) pp1,3,6–7,10|p1 1500 W. p3 30 V working, 33.3 V minimum breakdown, 48.4 V at 32 A with 0.361 Ω long pulse and 64.3 V at 156 A with 176 mΩ short pulse. pp6–7 SMC 7.75–8.15 overall, recommended 1.54 × 3.14 pads with 5.11 gap. D_SMC uses 3.3 × 2.5 at 6.8 pitch with extra toe and heel length but narrower width. Inspect fillets. D_TVS has two equivalent pins. p10 FBR marking.|
-|L1 SXN SMMS1770 C2976973 pp1,3|p3 101M 100 µH ±20% at 100 kHz, DCR 110/118 mΩ typical/max, 12 A typical saturation, 5.3 A typical temperature-rise current. p1 17.5 ±0.5 × 17.15 ±0.30 × 7 max, land drawing 19.5 outer, 12.5 inner and 12.4 wide. L_SXN_SMMS1770 uses 4 × 14 at ±7.75, matching outer span with additional copper. Device L.|
-|C1–3 Panasonic FR C407952 and C128518 pp1,5, [J101 model](https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/EEUFR1J101) and [V102 model](https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/EEUFR1V102)|p1 ±20%, correction factors 0.95 and 0.98 at 10 kHz. p5 100 µF 63 V, 761 mA, 63 mΩ, Ø10 × 12.5 and 1000 µF 35 V, 2600 mA, 18 mΩ, Ø12.5 × 20. Ripple 100 kHz at 105 °C, impedance 100 kHz at 20 °C. Ø0.6 leads, pitch 5. Radial footprints Ø10/12.5, 5 pitch, holes 1/1.2. C_Polarized 1 positive, 2 negative. C3 negative is ESR.|
-|D5 [NationStar NCD0805G1 drawing](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/nationstar/NCD0805G1.pdf) printed p1 and C84260 electrical table p1. D6 NCD0805R1 C84256 pp2–3|Green mark at K pin 1, body 2 × 1.2, recommended gap 0.90 and outer 2.50. Green 20 mA max, 2.5/2.8/3.6 V at 5 mA. Red p2 2 × 1.25, 1 K. p3 25 mA max, 1.6/2.0/2.6 V at 20 mA. Both reverse 5 V. LED_0805 lands 0.975 × 1.4 on 1.875 pitch, gap 0.90. LED symbol 2 A.|
+|L1 SXN SMMS1770 pp1,3|p3 101M 100 µH ±20% at 100 kHz, DCR 110/118 mΩ typical/max, 12 A typical saturation, 5.3 A typical temperature-rise current. p1 17.5 ±0.5 × 17.15 ±0.30 × 7 max, land drawing 19.5 outer, 12.5 inner and 12.4 wide. L_SXN_SMMS1770 uses 4 × 14 at ±7.75, matching outer span with additional copper. Device L.|
+|C1–3 Panasonic FR series pp1,5, [J101 model](https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/EEUFR1J101) and [V102 model](https://industrial.panasonic.com/ww/products/pt/aluminum-cap-lead/models/EEUFR1V102)|p1 ±20%, correction factors 0.95 and 0.98 at 10 kHz. p5 100 µF 63 V, 761 mA, 63 mΩ, Ø10 × 12.5 and 1000 µF 35 V, 2600 mA, 18 mΩ, Ø12.5 × 20. Ripple 100 kHz at 105 °C, impedance 100 kHz at 20 °C. Ø0.6 leads, pitch 5. Radial footprints Ø10/12.5, 5 pitch, holes 1/1.2. C_Polarized 1 positive, 2 negative. C3 negative is ESR.|
+|D5 NationStar NCD0805G1 drawing printed p1 and electrical table p1. D6 NationStar NCD0805R1 pp2–3|Green mark at K pin 1, body 2 × 1.2, recommended gap 0.90 and outer 2.50. Green 20 mA max, 2.5/2.8/3.6 V at 5 mA. Red p2 2 × 1.25, 1 K. p3 25 mA max, 1.6/2.0/2.6 V at 20 mA. Both reverse 5 V. LED_0805 lands 0.975 × 1.4 on 1.875 pitch, gap 0.90. LED symbol 2 A.|
 |R9 [Yageo RL1206FR-070R047L](https://yageogroup.com/component-documentation/download/specsheet/RL1206FR-070R047L) p1|47 mΩ ±1%, ±1200 ppm/°C, 0.25 W at 70 °C, 0.1 V continuous at rated power. 3.1 × 1.6 body. Device R with 1.125 × 1.75 pads at 2.925.|
-|J1–3 [Kefa KF301-5.0 drawing](https://www.estartrade-ic.com/wp-content/uploads/2023/08/KF301-5.0-2P-datasheet.pdf) p1|2 poles at 5 pitch, 7.7 depth, 10 high, Ø1 pins, Ø1.20 +0.10/−0.00 holes. UL 16 A and 300 V. Conn_01x02 numbering assigned here. MX126 proxy has 5 pitch, 7.8 depth and 2.8 pads. 1.30 drills give (2.80 − 1.30)/2 = 0.75 nominal ring. Mouths face outward.|
-|C4–6 Samsung CL21B104KCFNNNE, SheetsData C28233 p62 row 163|CL21B104KCFNNN# 100 nF ±10%, X7R, 100 V, 1.35 maximum thickness. C28233 listing specifies 0805. Nonpolar C symbol and two 1.00 × 1.45 pads at 1.90 pitch.|
+|J1–3 Kefa KF301-5.0 drawing p1|2 poles at 5 pitch, 7.7 depth, 10 high, Ø1 pins, Ø1.20 +0.10/−0.00 holes. UL 16 A and 300 V. Conn_01x02 numbering assigned here. MX126 proxy has 5 pitch, 7.8 depth and 2.8 pads. 1.30 drills give (2.80 − 1.30)/2 = 0.75 nominal ring. Mouths face outward.|
+|C4–6 Samsung CL21B104KCFNNNE|The selected part is 100 nF ±10%, X7R, 100 V, 1.35 mm maximum thickness. CL21 is the 0805 size (Samsung MLCC catalogue, November 2015, p4). Nonpolar C symbol and two 1.00 × 1.45 pads at 1.90 pitch.|
 |Q1 [Infineon IRLZ44NPbF](https://www.infineon.com/assets/row/public/documents/24/49/infineon-irlz44n-datasheet-en.pdf) pp 1, 2, 8|p1 55 V, gate ±16 V, front G D S and drain tab. p2 maximum 35 mΩ at 4 V gate, 21 A and 25 °C, total charge 48 nC at datasheet test point. p8 TO-220AB 2.54 pitch. Q_NMOS_GDS 1 G, 2 D, 3 S. TO-220-3_Vertical holes enlarged to 1.2, pads 1.905 × 2.|
-|U2 Microchip MCP6561T-E/OT, SheetsData C117501 pp 1, 3, 15, 18 and [OT drawing p27](https://atta.szlcsc.com/upload/public/pdf/source/20171228/C153284_15144475883461215034.pdf#page=27)|p1 rail-to-rail input, push-pull. p3 1.8–5.5 V, IQ 130 µA max at 25 °C, ±10 mV offset and 1–5 mV hysteresis at VCM = VSS, high ≥VDD−0.7, low ≤0.6 at specified 3/8 mA loads for 1.8/5.5 V. p15 standard MCP6561 column 1 OUT, 2 VSS, 3 +, 4 −, 5 VDD, exactly Comparator MCP6561-OT. Avoid R and U pin variants. p18 10–100 nF within 2 mm, C5 adjacent. OT SOT-23-5 0.95 pitch matches pads 1.325 × 0.60 at 0.95 on the three-pin side.|
-|RT1 Murata NCP18XH103F03RB, SheetsData C13564 p2|10 kΩ ±1% at 25 °C, B25/50 3380 K ±1%, B25/80 reference 3428 K. 5 V max, 0.1 mA operating at 25 °C, typical dissipation 1 mW/°C. 1.6 × 0.8 nonpolar Thermistor_NTC on R_0603 with 0.80 × 0.95 pads at 1.65 pitch.|
-|RV1 [Bourns 3296W-1-103LF](https://www.bourns.com/docs/Product-Datasheets/3296.pdf) pp 1–2|p1 ±10%, 0.5 W at 70 °C, 2 wiper between 1 and 3. p2 W inline 2.54 pitch, approximately 0.51 leads. 103 = 10 kΩ per C34846 listing. R_Potentiometer pin 2 wiper matches 3296W_Vertical with pads 1, 2, 3 at x = 0, −2.54, −5.08, Ø0.8 drills.|
-|R1–8 UNI-ROYAL 0805W8F series, SheetsData C17414 p4 and BOM listing IDs|p4 2.00 × 1.25 nominal, 1/8 W at 70 °C for standard series. F parts 1% per listings. Four-digit codes use first three digits × 10^last in ohms. 5602 = 56k, 1003 = 100k, 4701 = 4.7k, 2204 = 2.2M, 1001 = 1k, 1002 = 10k. R symbol, two interchangeable pads 1.025 × 1.4 at 1.825.|
+|U2 [Microchip MCP6561T-E/OT, DS20002139E](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP6561-1R-1U-2-4-1.8V-Low-Power-Push-Pull-Output-Comparator-DS20002139E.pdf) pp 1, 3, 15, 19, 31|p1 rail-to-rail input, push-pull. p3 1.8–5.5 V, IQ 130 µA max at 25 °C, ±10 mV offset and 1–5 mV hysteresis at VCM = VSS, high ≥VDD−0.7, low ≤0.6 at specified 3/8 mA loads for 1.8/5.5 V. p15 standard MCP6561 column 1 OUT, 2 VSS, 3 +, 4 −, 5 VDD, exactly Comparator MCP6561-OT. Avoid R and U pin variants. p19 10–100 nF within 2 mm, C5 adjacent. p31 OT SOT-23-5 0.95 pitch matches pads 1.325 × 0.60 at 0.95 on the three-pin side.|
+|RT1 Murata NCP18XH103F03RB p2|10 kΩ ±1% at 25 °C, B25/50 3380 K ±1%, B25/80 reference 3428 K. 5 V max, 0.1 mA operating at 25 °C, typical dissipation 1 mW/°C. 1.6 × 0.8 nonpolar Thermistor_NTC on R_0603 with 0.80 × 0.95 pads at 1.65 pitch.|
+|RV1 [Bourns 3296W-1-103LF](https://www.bourns.com/docs/Product-Datasheets/3296.pdf) pp 1–2|p1 ±10%, 0.5 W at 70 °C, 2 wiper between 1 and 3. p2 W inline 2.54 pitch, approximately 0.51 leads. 103 = 10 kΩ. R_Potentiometer pin 2 wiper matches 3296W_Vertical with pads 1, 2, 3 at x = 0, −2.54, −5.08, Ø0.8 drills.|
+|R1–8 UNI-ROYAL 0805W8F series pp2,4|p4 2.00 × 1.25 nominal, 1/8 W at 70 °C for standard series. p2 F is ±1%. Four-digit codes use first three digits × 10^last in ohms. 5602 = 56k, 1003 = 100k, 4701 = 4.7k, 2204 = 2.2M, 1001 = 1k, 1002 = 10k. R symbol, two interchangeable pads 1.025 × 1.4 at 1.825.|
 
 ## Fabrication and assembly
 
@@ -119,34 +119,9 @@ CPL.csv includes all 31 devices on Top in millimeters, X right, Y up, negative Y
 
 Local symbols, footprints and STEP files derive from the [KiCad 10 libraries](https://www.kicad.org/libraries/license/) by KiCad library contributors, CC BY-SA 4.0 with the KiCad exception. Changes include the HVS value alias, Q1 drills, silk widths and project-relative models. The terminal and fuse STEP files are simplified dimensional proxies drawn for this project. The terminal shell covers the physical envelope. Screw heads and wire openings are illustrative. Other generic models also omit tolerances.
 
-### Procurement snapshot
+### Lifecycle
 
-SheetsData check_bom on BOM.csv, 26 December 2026. Most counts are from LCSC. The snapshot does not establish JLCPCB assembly availability. No inventory reserved. RT1 is flagged NRND. Retained it for the characterized curve and available inventory. Requalify any replacement against the same B interval, tolerance and dissipation.
-
-|Order code|LCSC|Stock (units, mostly LCSC) · 26 December 2026|
-|---|---|---:|
-|KF301-5.0-2P|C474881|76610|
-|0452004.MRL|C99551|9155|
-|SR5100|C36491|21375|
-|SMCJ30CA-TR|C133648|1799|
-|LM2576HVSX-5.0/NOPB|C41906|708|
-|SMMS1770-101M|C2976973|1496|
-|EEUFR1J101|C407952|505|
-|EEUFR1V102|C128518|893|
-|RL1206FR-070R047L|C728500|3700|
-|IRLZ44NPBF|C38774|3560|
-|MCP6561T-E/OT|C117501|5596|
-|3296W-1-103LF|C34846|24954|
-|NCP18XH103F03RB|C13564|598030|
-|CL21B104KCFNNNE|C28233|685670|
-|NCD0805G1|C84260|331890|
-|NCD0805R1|C84256|2657150|
-|0805W8F5602T5E|C17756|149700|
-|0805W8F1003T5E|C149504|1458600|
-|0805W8F4701T5E|C17673|1132500|
-|0805W8F2204T5E|C26113|20500|
-|0805W8F1001T5E|C17513|25117600|
-|0805W8F1002T5E|C17414|23737700|
+SheetsData's BOM check flags RT1 as NRND (not recommended for new designs) as of 26 December 2026. Retained it for the characterized curve and available inventory. Requalify any replacement against the same B interval, tolerance and dissipation. JLCPCB assembly availability was not checked, and no parts are reserved.
 
 ## Case
 

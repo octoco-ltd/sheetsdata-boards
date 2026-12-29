@@ -15,8 +15,8 @@ recesses is pushed through by the screw.
 On the rail (35 mm, 1 mm thick): the sensor's end down, so it meets the cool air
 first, and 10 mm free on both long sides. The latch at that end releases with a
 screwdriver.
-In the closed case keep the 5 V output to 1 A at up to 40 degrees around it: calculated,
-not measured. The full 2 A needs the open board or forced air.
+In the closed case keep the 5 V output to 1 A at up to 40 degrees around it. The full
+2 A needs the open board or forced air.
 """
 import cadquery as cq
 BX,BY,BT=76.0,56.0,1.6           # board

@@ -1,11 +1,27 @@
+# KiCad
 *.kicad_prl
 fp-info-cache
 *-backups/
 _autosave-*
+\#auto_saved_files\#
 ~*.lck
+
+# ESP-IDF
 build/
 sdkconfig
 sdkconfig.old
-__pycache__/
-.DS_Store
+managed_components/
+
+# Fern's rule checks and board pictures are kept in hardware/build/
 !fern/hardware/build/
+
+# Python
+__pycache__/
+.venv/
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
