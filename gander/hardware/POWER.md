@@ -26,7 +26,7 @@ Start at 0.35 A. Keep charging, transmitters and new field loads off during the 
 |4.4 V, 0.35 A, 85%|1.31 W|5.02 W watch|
 |4.4 V, 1.45 A, 85%|5.42 W|5.02 W watch|
 |14.25 V, 0.35 Ω cable, 1.45 A, 92%|18.33 W|18.90 W alarm|
-|11.4 V adapter, 1.60 A, 0.28 Ω to IN, 92%|16.12 W|18.90 W alarm|
+|11.4 V adapter, 1.60 A, 0.31 Ω to IN, 92%|16.05 W|18.90 W alarm|
 
 The battery supplies a deficit. Only surplus power is available for charging.
 
@@ -37,11 +37,11 @@ Use a finished protected 2S pack with independent cell and short-circuit protect
 |Setting|Value|
 |---|---|
 |Charge voltage|8.30 V|
-|Current|Up to 0.60 A from surplus, 0.12 A for an untested or nearly empty pack|
+|Current|Up to 0.60 A from surplus. 0.12 A for an untested or nearly empty pack, and from a USB charger that gives only 9 V, or 5 V at 3 A|
 |Temperature|About 10–42 °C at the bead. The chip's own limits lie outside of that|
-|Stops|On an alarm, droop or temperature trouble, after 12 h, and when the firmware stops|
+|Stops|On an alarm, droop or temperature trouble, after 12 h (24 h at 0.12 A), and when the firmware stops|
 
-CE is high until the firmware pulls it low. Before that, and when it has gone, nothing charges. Should the firmware fail with the charger on, the charger's own watchdog stops it. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
+CE is high until the firmware pulls it low. Before that, and when it has gone, nothing charges, as long as the 3.3 V is there. Without it, for some milliseconds at every start or if U3 fails, the charger follows its own settings: 8.4 V, and at most 0.48 A from the supply. Should the firmware fail with the charger on, the charger's own watchdog stops it. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
 
 Tape the insulated Vishay NTCLE100E3103JB0 bead to the rounded side of a cell. It measures 10 kΩ at 25 °C with 5% tolerance and B25/85 of 3977 K (pp2, 4). In kΩ, P is the parallel combination of the bead and 36.5. TS/REGN equals P/(6.34 + P).
 
@@ -56,13 +56,13 @@ An open sensor gives 85.2% and a short gives zero. Both suspend charging. Keep T
 
 ## Every state of the pack
 
-Each of these ran in the emulator with the firmware of this folder (`test/qemu.py battery`), except for the reversed pack, which is worked out on paper. What happens without a pack also ran on a model of the supplies (`test/supplies.py`).
+Each of these ran in the emulator with the firmware of this package (`test/qemu.py battery`), except for the reversed pack, which is worked out on paper. What happens without a pack also ran on a model of the supplies (`test/supplies.py`).
 
 |The pack|What happens with a supply|What happens without one|
 |---|---|---|
-|Good, tested|Charges with 0.6 A. Arming works.|The panel, the siren and the detectors run on it.|
-|Missing, or its plug out|The panel works, also in an alarm: then the siren sounds and the detectors pause, because one supply cannot carry both. It reports trouble and low battery and refuses new arming (reason 3).|Everything stops. The armed state is kept in flash and comes back with the supply.|
-|Protection tripped|As missing. The charger wakes it with a small current. It then counts as flat and untested.|Everything stops.|
+|Good, tested|Charges with 0.6 A. When it is full it rests until it is down at 8.1 V. Arming works.|The panel, the siren and the detectors run on it.|
+|Missing, or its plug out|Gander notices it within seconds, or within a quarter of an hour if the charger holds the line up without a word. The panel works, also in an alarm: then the siren sounds and the detectors pause, because one supply cannot carry both. It reports trouble and low battery and refuses new arming (reason 3).|Everything stops. The armed state is kept in flash and comes back with the supply.|
+|Protection tripped|As missing at first. After half a minute the charger offers it 0.12 A for five seconds, and again every quarter of an hour. When the pack takes it, the charge goes on. It then counts as flat and untested.|Everything stops.|
 |Flat, 6.1 V|Charges with 0.12 A. Arming is refused.|The detectors are switched off below 6.6 V. Zones with contacts go on. The siren stops when SYS falls below 5.8 V.|
 |Cold, 1 °C at the bead|Does not charge. Arming works.|Runs.|
 |Below 0 or above 49 °C|Does not charge, reports trouble, refuses new arming (reason 8).|Runs.|

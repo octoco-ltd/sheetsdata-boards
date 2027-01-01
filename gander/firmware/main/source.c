@@ -74,8 +74,9 @@ uint8_t switches(const Adapter *a, Feed feed, uint64_t now)
 // Revision B also sees the voltage at the siren. With the siren off the two
 // resistors there hold the line near 2 V. A cut lets it rise, a short pulls it down.
 // A siren that draws a little at 2 V pulls it down too: 400 mV allows for 420 ohm.
-bool siren_wire(const Sample *s, bool on, bool fault)
+// Once reported, the line has to come back a little further, or a fault on the limit chatters.
+bool siren_wire(const Sample *s, bool on, bool fault, bool cut)
 {
     if (!s->valid || !s->rev_b) return fault;
-    return fault || (on ? s->bell < 8000 : s->bell > 6000 || s->bell < 400);
+    return fault || (on ? s->bell < 8000 : s->bell > (cut ? 5500 : 6000) || s->bell < (cut ? 500 : 400));
 }

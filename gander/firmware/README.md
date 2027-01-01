@@ -9,9 +9,11 @@ Gander watches eight normally closed circuits, the lid and both field outputs. I
 * **Gander picks its supply.** It measures the 12 V terminals and the USB socket, runs from the adapter when that is good and from USB otherwise. There is nothing to choose in setup.
 * **The wrong supply does no harm and gets named.** The transformer of an old panel gives alternating current. Gander keeps its input shut and says why. It also says so for 9 V or 15 V adapters.
 * **A weak adapter or a loose wire gets three tries.** Then USB takes over for an hour, if it is there, and Gander reports it.
-* **Gander notices when the box leaves the wall.** It looks for a magnet on the wall behind it. It starts to watch once it has seen the magnet.
+* **Gander notices when the box leaves the wall.** It looks for a magnet on the wall behind it. It starts to watch once it has seen the magnet, and the page says so: **Watches the wall**.
 * **The siren's wire is watched in both directions**: a cut, a short, and a siren that gets no voltage while it should sound.
-* **Nothing charges the battery before the firmware runs**, or after it has stopped. A charger that does not start is reported.
+* **The battery waits for the firmware.** It isn't charged before the firmware runs, or after it has stopped. A charger that does not start is reported.
+* **A missing battery is noticed while the charger runs**, and one whose protection has tripped is woken.
+* **A 9 V USB charger fills the battery too**, slowly. One that can't is named.
 * **Without a battery Gander keeps going**, also when one supply replaces the other. In an alarm it then switches the detectors off, so that the siren has enough.
 
 This needs board revision B. On revision A the same file works as version 1.1 did.
@@ -20,34 +22,55 @@ An update from 1.0 or 1.1 keeps your settings and the event log. Test the batter
 
 ## Load the firmware
 
-Use an ESP32-S3-PICO-1 with 8 MiB flash and ESP-IDF 5.5.7. Verify both files.
+Do this with the bare board on the table, before it goes into the case and before it has a battery. You need a computer with a USB-A socket, a USB-A to USB-C cable that also carries data, and [Python](https://www.python.org/downloads/) 3.10 or later. Open a terminal in this folder, the one with `provision.py` in it.
 
-```sh
-(cd release && shasum -a 256 -c SHA256SUMS)
-```
+1. Install the two tools. esptool 5.7.0 and esp-idf-nvs-partition-gen 0.4.0 are known to fit.
 
-Stop on any mismatch. This first step needs a USB cable and a computer. Disconnect field loads. Use a non-PD USB host and a suitable supply. Hold BOOT, briefly bridge TP8 RUN to TP7 GND, remove the bridge and release BOOT. Replace PORT with the serial device name.
+   ```sh
+   python -m pip install esptool esp-idf-nvs-partition-gen
+   ```
 
-On a new board, run both commands. Keep the 16-character setup password printed by the first. It writes only a blank identity area.
+2. Check that the files arrived whole. Compare the two long numbers with `release/SHA256SUMS`. Stop if one differs.
 
-```sh
-python provision.py PORT
-python -m esptool --chip esp32s3 --port PORT write_flash 0 release/gander-esp32s3.bin
-```
+   ```sh
+   cd release
+   shasum -a 256 -c SHA256SUMS                         # Mac and Linux
+   certutil -hashfile gander-esp32s3.bin SHA256        # Windows, one file at a time
+   cd ..
+   ```
 
-To update a disarmed panel with this partition layout, flash only the application.
+3. Connect nothing else to the board. Hold the small button **BOOT** on the board, plug in the USB cable, and let go of the button after a second. All three lights stay dark: the chip is waiting for its program.
+
+4. Find the name of the new port. On a Mac it looks like `/dev/cu.usbmodem101`, on Linux like `/dev/ttyACM0`, and on Windows like `COM5`, in the Device Manager under Ports. Put it in place of PORT below.
+
+5. Give the board its password and its program. The first command prints a **setup password** of 16 characters once. Write it down and keep it: you need it on your phone, and it can't be read back. It writes only into an empty place.
+
+   ```sh
+   python provision.py PORT
+   python -m esptool --chip esp32s3 --port PORT write_flash 0 release/gander-esp32s3.bin
+   ```
+
+6. Unplug the cable and plug it in again, without BOOT. Now PWR flashes three times every two seconds, and a short chirp comes every ten. That is right: Gander runs, and it misses its battery. Nothing on the computer shows any more, because Gander keeps its USB data switched off. Unplug it and go on with the case.
+
+If it doesn't go as planned:
+
+* **No port appears.** Try another cable. Many only charge. Then repeat step 3.
+* **"This Gander already has a setup password."** Somebody has done step 5 before. If you know the password, leave the first command out. If it is lost, and only then, erase it with `python -m esptool --chip esp32s3 --port PORT erase_region 0x310000 0x4000` and run both commands again.
+* **PAIR does nothing later.** The password is missing. Do steps 3 to 6 again.
+
+**To update a Gander** that is in use, disarm it and load the application only. Settings, event log and password stay. With a battery connected, step 3 is different: plug in the cable, hold BOOT, touch the pads RUN and GND beside it with tweezers for a moment, and let go of BOOT. Unplug the cable before you switch the computer off. Never load a test build or an old copy of the memory onto a working panel.
 
 ```sh
 python -m esptool --chip esp32s3 --port PORT write_flash 0x10000 release/gander-esp32s3-app.bin
 ```
 
-Reset with BOOT released. Disconnect the cable before switching off the host. Never load a test build or restore an old journal onto a working panel.
+To build the files yourself, see [BENCH.md](BENCH.md).
 
 ## Wire the board with power off
 
 Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its own return. At the detector put 2.20 kΩ in series and 6.80 kΩ across the normally closed contact. Use 1% resistors and up to 50 m each way with at most 30 Ω total wire and contact resistance. A short or cut indicates tamper. A bridge across the contact can look closed.
 
-* J6 drives a 12 V electronic siren up to 1 A. Fit two 1 kΩ resistors in series across it at the siren.
+* J6 drives a 12 V electronic siren that draws 0.15 to 1 A. With a smaller one the battery test can't tell whether the battery is good, and Gander doesn't arm. Fit two 1 kΩ resistors in series across it at the siren.
 * J7 supplies detectors through separate pairs, up to 300 mA total. J8 pulses the gate and J9 switches a light for up to an hour. These normally open dry contacts take resistive loads up to 0.4 A at 12 V DC, each behind a fuse that resets itself.
 * Use an isolated, regulated 12.0–13.8 V DC adapter rated for at least 2 A on J5, or a USB-C charger that offers 15 V at 1.5 A or more on J10. Both together are fine too. The transformer of your old panel usually gives 16 V AC. Gander does not run from it. On a revision A board it destroys the input: never connect it there.
 * Connect a finished, independently protected 2S pack rated for at least 3 Ah and 4 A continuous to J13. Check polarity with a meter. Fix the insulated 10 kΩ NTCLE100E3103JB0 bead to the cells and connect it to J14. The pack must accept 8.30 V and 0.6 A. On a revision A board the charger can start before the firmware runs, and the pack must then accept 8.40 V nominal, up to 8.455 V with tolerance, and 1 A. Read the board power notes and [bench checks](BENCH.md) first.
@@ -55,9 +78,12 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 ## Set up and check the pack
 
 1. While disarmed, release PAIR and hold it for five seconds. Join **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). The first setup stays open until you save. After that, setup closes after ten minutes. Arming closes it too.
-2. Enter your 2.4 GHz WPA2 network, MQTT host and port, country and a six to eight digit panel code. Choose eight unpredictable digits. The optional MQTT login lets Gander use its own broker account. Without a broker, enter the address of your router. The page shows what is stored. Leave a password or key empty to keep it. If you change the network, the broker or the radio identity, enter its secret again. Saving restarts Gander. Only on a revision A board: under Supply choose **USB only**, or **12 V adapter, with or without USB** when an adapter is wired to J5.
-3. For the first test on a charged pack, keep the suggested **500 mV** maximum sag and **100 mV** maximum remaining drop. This allows a brief dip but requires most of it to recover. Verify both limits with your pack supplier before relying on them. Name and select each loop type. Tick Home for night protection. Set entry, exit and detector warm-up times. Always-on contacts ignore Home and entry delay. Unused zones get no supervision.
-4. With the settings saved, warn everyone and protect hearing. On a charged pack alone, reopen setup and choose **Check pack with siren**. It sounds for one second. Gander needs at least 500 mA discharge and checks recovery two seconds later. Confirm the page says **Pack checked** and reconnect external power. Repeat after complete power loss and every 30 days. Gander sends a reminder seven days before the test is due and again on the day. If you miss it, it shows trouble and goes on working. Until a test has passed, Gander runs from the supply, reports trouble and refuses to arm. Test reserve life separately.
+2. Enter your 2.4 GHz WPA2 network, MQTT host and port, country and a six to eight digit panel code. Choose eight unpredictable digits. The optional MQTT login lets Gander use its own broker account. Without a broker, enter the address of your router. The page shows what is stored. Leave a password or key empty to keep it. If you change the network, the broker or the radio identity, enter its secret again. Saving restarts Gander. Only on a revision A board: under **Power supply** choose **USB only**, or **12 V adapter, with or without USB** when an adapter is wired to J5.
+
+   Gander takes plain English letters, digits and signs only. Letters with accents don't work, also not in the name of the Wi-Fi. Enter the MQTT host without `mqtt://`. At least one zone needs a type and a name.
+3. For the first battery test keep the suggested limits: **largest dip** 500 mV and **largest drop left after 2 s** 100 mV. This allows a brief dip but requires most of it to recover. Verify both limits with your pack supplier before relying on them. Name and select each loop type. Tick Home for night protection. Set entry, exit and detector warm-up times. Always-on contacts ignore Home and entry delay. Unused zones get no supervision.
+4. Let the battery charge first. The page shows its voltage: go on from about 7600 mV. A new battery charges slowly until it has passed its test, at 120 mA, so that can take a day.
+5. With the settings saved, warn everyone and protect hearing. Unplug the power, so that Gander runs from its battery. Hold PAIR for five seconds again, open the page and press **Test the battery with the siren**. It sounds for one second, and two seconds later the page says **Battery test passed**. Plug the power in again. If the page says that the siren drew too little, it draws less than 0.15 A: take another one. Repeat after complete power loss and every 30 days. Gander sends a reminder seven days before the test is due and again on the day. If you miss it, it shows trouble and goes on working. Until a test has passed, Gander runs from the supply, reports trouble and refuses to arm. Test reserve life separately.
 
 ## Arm and disarm
 
@@ -98,8 +124,12 @@ Gander tries radio when MQTT disconnects or a message goes five seconds without 
 
 * Check wiring, lid, supply and pack before clearing faults. Repaired faults clear after ten healthy minutes. **Clear faults** keeps the event log. Triggers 1–8 are loops, 9 is the lid or the wall, 10 is detector power and 11 is the siren.
 * To take the box off the wall yourself, disarm, take it down and use **Clear faults**. Gander then waits until it sees the magnet again.
+* If the battery is pulled out or its protection has tripped, Gander notices within a minute or so, at the latest after a quarter of an hour, and reports trouble. It gives a pack whose protection has tripped a small current for a few seconds, and again every quarter of an hour. That brings most of them back.
+* With a wrong supply at 12 V IN and neither USB nor a battery, the board gets no power at all. It stays dark and can't say why.
+* If Gander can't read its own memory when it starts, it sounds the alarm, because it can't know whether it was armed. Hold PAIR for five seconds to silence it. It needs repair.
+* **Show details** ends with the recent events. After *refused* it says why arming was refused.
 * Detector power retries after 30 seconds. On reserve it turns off about 15 minutes after the outage began or below 6.6 V, also when the readings stop. An automatic restart keeps that timer running. After complete power loss during a recorded outage, detector power stays off until the supply recovers. Relays drop on supply failure.
-* A suitable supply allows slow recovery at 120 mA from 5.8 V to below 7.2 V without a pack check. After a check Gander can request up to 600 mA at 8.30 V. An untested pack above that charges at 120 mA until it is full or passes the check. Charging runs between about 10 and 42 °C at the bead. Above about 37 °C the charger lowers voltage and current by itself. **Show details** says when the pack is too cold, too hot or its bead is missing. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
+* A suitable supply allows slow recovery at 120 mA from 5.8 V to below 7.2 V without a pack check. After a check Gander can request up to 600 mA at 8.30 V. An untested pack above that charges at 120 mA, for 24 hours at a time, until it is full or passes the check. So does any pack on a USB charger that offers only 9 V, or 5 V at 3 A. A charger with less than that runs Gander but never fills the battery. The page says so, and it becomes trouble once the battery is no longer full. Charging runs between about 10 and 42 °C at the bead. Above about 37 °C the charger lowers voltage and current by itself. **Show details** says when the pack is too cold, too hot or its bead is missing. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
 * Once configured, Gander restarts if neither route confirms an alarm or tamper within one minute. It can restart again after another 5, 15 and 60 minutes. The siren timer keeps running. Automatic restarts wait until setup and USB data are off and any exit or entry delay has ended. Without a broker or gateway these restarts are normal.
 * A wrong code delays that address or MQTT topic for 2 to 32 seconds. After repeated failures all unknown addresses share one attempt a minute. Someone who keeps guessing can hold you up for hours. Then use Home Assistant or a phone that got in during the last 30 days, and take the guest off your network.
 * If you forget the code while disarmed, replace the settings in setup. While armed, PAIR cannot help. Arrange alternate protection and have the installer isolate the loads and recommission with fresh radio credentials. A lost setup password also requires installer recovery.

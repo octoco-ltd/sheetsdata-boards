@@ -9,7 +9,7 @@
 
 static _Atomic(TaskHandle_t) stopped;
 static uint64_t stall_start;
-static atomic_bool opened, entry, motion, lid, cut, aux, bus, flash, cold, outage, sag, floor_mv, flat, wall, ac, dc, deaf, nopack, ice, hot, nobead, old, key;
+static atomic_bool opened, entry, motion, lid, cut, aux, bus, flash, cold, outage, sag, floor_mv, flat, wall, ac, dc, deaf, nopack, ice, hot, nobead, old, key, tripped;
 static uint8_t ext_reg[32];
 bool sim_flash_error(void) { return flash; }
 void usb_data(bool enabled) { printf("USB %d\n",enabled); }
@@ -79,7 +79,7 @@ void sim_input(const char *s)
     if (!strcmp(s, "!deaf")) deaf = true;
     if (!strcmp(s, "!nodeaf")) deaf = false;
     static const struct { const char *name; atomic_bool *value; } battery[] = {
-        {"nopack", &nopack}, {"ice", &ice}, {"hot", &hot}, {"nobead", &nobead}, {"old", &old}, {"key", &key}};
+        {"nopack", &nopack}, {"ice", &ice}, {"hot", &hot}, {"nobead", &nobead}, {"old", &old}, {"key", &key}, {"tripped", &tripped}};
     for (size_t i = 0; i < sizeof battery / sizeof *battery; ++i) {
         if (!strcmp(s+1, battery[i].name)) *battery[i].value = true;
         if (!strncmp(s, "!no", 3) && !strcmp(s+3, battery[i].name)) *battery[i].value = false;
@@ -130,13 +130,23 @@ bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
     int ts = cold ? 736 : ice ? 760 : hot ? 340 : nobead ? 872 : 560;
     registers[0x3f] = ts>>8;
     registers[0x40] = ts;
-    registers[0x1d] = nopack ? 0 : 1;
+    // BAT without a pack: the charger holds it up while it charges, and it falls to 2.5 V after.
+    // A pack whose protection has tripped looks the same until it has been fed for three seconds.
+    static uint64_t from;
+    bool feeds = (registers[0x0f] & 32) && ext_reg[7] & 16 && !(ext_reg[0x0b] & 16) && !outage;
+    if (!feeds) from = 0;
+    else if (!from) from = time_ms();
+    uint64_t fed = from ? time_ms() - from : 0;
+    if (tripped && fed > 3000) tripped = false;
+    bool up = nopack && fed > 200;
+    if (up && reg != 0x26) registers[0x26] |= 32;
+    registers[0x1d] = up || !(nopack || tripped) ? 1 : 0;
     registers[0x1c] = (registers[0x0f] & 32) && !(ext_reg[0x0b] & 16) ? 3 << 5 : 0;
     // An old pack gives way under the siren.
     bool load = outage && !dc && snapshot().bell;
-    int bat = nopack ? 0 : flat ? 6100 : sag ? 6550 : old && load ? 7200 : load ? 7900 : 8000;
-    int sys = floor_mv ? 5700 : nopack ? 6600 : bat;
-    int ibat = load ? -900 : 0;
+    int bat = nopack ? up ? 8700 : 2500 : tripped ? feeds ? 5500 : 2500 : flat ? 6100 : sag ? 6550 : old && load ? 7200 : load ? 7900 : 8000;
+    int sys = floor_mv ? 5700 : nopack || tripped ? 7000 : bat;
+    int ibat = load ? -900 : feeds && !nopack ? 120 : 0;
     registers[0x33] = ibat>>8;
     registers[0x34] = ibat;
     registers[0x3b] = bat>>8;
@@ -150,6 +160,7 @@ bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
     }
     if (time_ms() >= done) registers[0x2e] &= ~128;
     memcpy(data, registers+reg, len);
+    if (reg == 0x26) registers[0x26] = registers[0x27] = 0;
     return true;
 }
 

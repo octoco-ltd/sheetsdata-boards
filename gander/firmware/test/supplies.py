@@ -29,6 +29,16 @@ CASES = {
     # without a pack nothing may dip: start, arming, siren, and either supply coming or going
     'deadloop': whole, 'nopack': whole, 'nopackcold': whole, 'nopackarmed': whole, 'nopackswap': whole,
     'nopackalarm': lambda o: whole(o) and 'bell=1' in o,
+    'sirenout': lambda o: whole(o) and o.count('bell 1') == 2, 'sirenin': lambda o: whole(o) and o.count('bell 1') == 2,
+    # BAT that the charger holds up is no pack
+    'pulled': lambda o: 'tested 0 ready 0' in o and number(o, 'battery') < 5800,
+    'pulledmute': lambda o: 'tested 0 ready 0' in o and number(o, 'battery') < 5800,
+    'bare': lambda o: 'pack 0 service 0 faults 0 events 0 brownouts 0' in o and number(o, 'top') < 5800,
+    # a pack whose protection has tripped comes back
+    'tripped': lambda o: 'before 2500' in o and 'charge 1 tripped 0' in o and 'end 6509 mA 120 charge 1' in o,
+    'trippedlow': lambda o: 'before 2500' in o and 'charge 1 tripped 0' in o.split('later')[1] and 'end 6509 mA 120 charge 1' in o,
+    'nine': lambda o: 'charge 1 mA 120 weak 1 trouble 0' in o, 'five': lambda o: 'charge 0 mA 0 weak 2 trouble 1' in o,
+    'ninebare': lambda o: whole(o) and re.search(r'bell 0 pending [1-9][\s\S]*bell 1 pending 0', o),
     'restart': lambda o: 'bell=1' in o, 'coldaway': lambda o: 'mode=triggered' in o,
 }
 

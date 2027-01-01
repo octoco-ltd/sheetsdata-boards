@@ -10,7 +10,7 @@ static jmp_buf end;
 static unsigned now, done, kicks, reset_count, service;
 static uint8_t reg[0x50];
 static Power report;
-static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED, SILENT, EXPANDER } scenario;
+static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED, GONE, SILENT, EXPANDER } scenario;
 static uint8_t ext[32];
 static unsigned learned, ext_lost, dc_mv, usb_mv;
 static bool was_known;
@@ -23,7 +23,7 @@ void service_error(void) { assert(scenario == UNGUARDED || scenario >= SILENT); 
 void post_power(Power p) { report = p; }
 View snapshot(void)
 {
-    return (View){.tested = scenario==FLAT ? UNTESTED : PASSED, .mode = now == 11000 ? ALARM : OFF};
+    return (View){.rail = (now >= 1020 && now < 1100) || (now >= 6500 && now < 6920) ? 3450 : 0, .tested = scenario==FLAT ? UNTESTED : PASSED, .mode = now == 11000 && scenario != GONE ? ALARM : OFF};
 }
 
 void bus_init(void)
@@ -36,6 +36,7 @@ void bus_init(void)
     reg[9] = 5;
     reg[0x17] = 0x7a;
     reg[10] = scenario == WRONG_CELLS ? 0x80 : 0x40;
+    reg[14] = 0x3d;
     reg[15] = 0x20;
     reg[17] = 0x40;
     reg[0x18] = 1;
@@ -86,7 +87,7 @@ bool bus_read(int addr, uint8_t r, uint8_t *dst, size_t n)
     if (addr == 8) {
         assert(n == 1 && r < 2);
         *dst = r ? 0x48 : 0x44;
-        return now != 11400;
+        return now != 11400 || scenario == GONE;
     }
     assert(addr == 0x6b && r+n <= sizeof reg);
     if (scenario == LOST_BUS && now >= 1000) return false;
@@ -123,6 +124,7 @@ bool bq_write(uint8_t *buf, size_t len)
 void pause_ms(unsigned ms)
 {
     if (scenario == EXPANDER) { assert(ms == 100 && now < 30000); now += 100; return; }
+    if (scenario == WRONG_CELLS) assert(!now);
     assert(ms == 100 && report.failed && report.budget.floor && reset_count == 1);
     assert(scenario != NORMAL);
     if (scenario != LOST_BUS) assert(!(reg[15]&32) && reg[7] <= 35);
@@ -139,6 +141,22 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
         now += ticks;
         return;
     }
+    if (scenario == GONE) {
+        // The pack is pulled out, and the charger holds BAT up as if it were there.
+        bool charging = reg[15] & 32, sink = reg[15] & 64;
+        assert(!(charging && sink) && !report.failed && (!now || reg[7] == (now < 520 ? 35 : 145) || now < 700));
+        if (now == 1000) assert(charging && (reg[14]&6) == 4 && report.budget.pack);
+        if (now == 60000) assert(charging);
+        if (now == 61000) { assert(sink && !charging); reg[0x3b] = 9; reg[0x3c] = 0xc4; }   // 2.5 V
+        if (now == 63000) { assert(!sink && !charging && report.sample.bat == 2500 && !report.budget.pack); }
+        if (now == 91000) assert(!charging);
+        if (now == 94000) { assert(charging && (reg[14]&6) == 6 && reg[4] == 12 && reg[8] == 3); reg[0x3b] = 0x21; reg[0x3c] = 0xfc; reg[0x26] = 32; }  // 8.7 V
+        if (now == 94100) { assert(sink && !charging && report.sample.bat == 2500 && !report.sample.fault[0]); reg[0x3b] = 9; reg[0x3c] = 0xc4; }
+        if (now == 96000) { assert(!sink && !charging && report.sample.bat == 2500); longjmp(end, 1); }
+        *wake += ticks;
+        now += ticks;
+        return;
+    }
     if (scenario == EXPANDER) {
         static unsigned step;
         assert(ticks == 20);
@@ -146,10 +164,15 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
         bool charging = reg[15] & 32;
         assert(charging == !(ext[11] & 16) || ext_lost);          // CE follows EN_CHG
         if (now == 1000) { assert(step++ == 0 && learned == 1 && charging && reg[7] == 145 && (ext[11]&12) == 4 && report.sample.feed == USB && report.sample.wall && report.sample.bell/100 == 19); dc_mv = 11300; }
+        if (now == 1060) assert(report.sample.bell/10 == 208);    // against the rail as it is
         if (now == 1400) assert((ext[11]&12) == 4);               // not trusted yet
         if (now == 1560) assert(!(ext[11]&12));                   // both on while it takes over
         if (now == 1700) { assert((ext[11]&12) == 8 && report.sample.feed == ADAPTER && reg[7] == 35); reg[0x35] = 0x2f; reg[0x36] = 0xa8; }
         if (now == 2400) assert(reg[7] == 160 && reg[5] == 106);
+        if (now == 6500) dc_mv = 10000;                          // 10.4 V against a rail of 3.45 V
+        if (now == 6900) { assert(report.sample.feed == ADAPTER); dc_mv = 11300; }
+        if (now == 7000) { assert(charging); reg[0x1f] = 1; }    // too hot, says the charger
+        if (now == 7100) { assert(!charging); reg[0x1f] = 0; }
         if (now == 8000) { assert(charging); dc_mv = 0; }
         if (now == 8020) { assert((ext[11]&12) == 4 && reg[7] == 35 && !charging); reg[0x35] = 0x3a; reg[0x36] = 0x98; }
         if (now == 9000) { assert(reg[7] == 145); ext[5] = 0; }   // U13 had a brown-out
@@ -176,7 +199,7 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
         return;
     }
     if(scenario==FLAT && now>=660) {
-        assert(reg[4]==12 && reg[8]==3 && (reg[15]&32));
+        assert(reg[4]==12 && reg[8]==3 && (reg[15]&32) && (reg[14]&6)==6);
         if(now==10020) longjmp(end,1);
         *wake += ticks;
         now += ticks;

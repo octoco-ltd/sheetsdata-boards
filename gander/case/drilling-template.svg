@@ -857,10 +857,10 @@
 <text x="93.00" y="97.20" font-size="3.2" text-anchor="start">Magnet, 10 x 3 mm</text>
 <text x="109.00" y="179.50" font-size="3.2" text-anchor="middle">Cables come out of the wall here</text>
 <text x="105.00" y="71.00" font-size="6.0" text-anchor="middle">Gander</text>
-<text x="105.00" y="81.00" font-size="3.4" text-anchor="middle">Drilling template, rev B. Print at 100 %, not &quot;fit to page&quot;.</text>
-<text x="105.00" y="88.00" font-size="3.4" text-anchor="middle">Hold it level, mark the four screws and the cables, then take it off and drill.</text>
-<text x="105.00" y="111.00" font-size="3.4" text-anchor="middle">Screws: up to 4 mm thread, flat head of 7 to 8 mm.</text>
-<text x="105.00" y="102.00" font-size="3.4" text-anchor="middle">Look for cables and pipes in the wall first.</text>
+<text x="105.00" y="79.00" font-size="3.4" text-anchor="middle">Drilling template, rev B. Print at 100 %, not &quot;fit to page&quot;.</text>
+<text x="105.00" y="85.00" font-size="3.4" text-anchor="middle">Hold it level, mark screws, magnet and cables, take it off and drill.</text>
+<text x="105.00" y="112.80" font-size="3.4" text-anchor="middle">Screws: up to 4 mm thread, flat head of 7 to 8 mm.</text>
+<text x="105.00" y="108.00" font-size="3.4" text-anchor="middle">Look for cables and pipes in the wall first.</text>
 <text x="105.00" y="125.50" font-size="3.4" text-anchor="middle">This line must be exactly 100 mm long.</text>
 <text x="105.00" y="45.00" font-size="3.0" text-anchor="middle">top</text>
 </g></svg>

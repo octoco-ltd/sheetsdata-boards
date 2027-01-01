@@ -9,6 +9,9 @@ ground copper. A slow current spreads over the whole board, because that way has
 under the wire, because that way makes the smallest loop. The change begins at a few kilohertz, much earlier than many
 people expect.
 
+The pictures and numbers are those of revision A. On revision B the wire takes the same way, and the share that comes
+back within 2 mm of it at 4 MHz is the same to a tenth of a point.
+
 The board is a design example and hasn't been built yet. AI can make mistakes: use these results at your own risk
 ([LICENSE.txt](../../LICENSE.txt)).
 

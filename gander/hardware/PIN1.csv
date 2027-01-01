@@ -41,6 +41,9 @@ J13,B2PS-VH(LF)(SN),pin 1,54.00,65.00,right
 J14,S2B-PH-K-S(LF)(SN),pin 1,70.50,63.00,left
 K1,G6K-2F-Y-TR DC12,pin 1,2.10,21.95,upper left
 K2,G6K-2F-Y-TR DC12,pin 1,12.20,21.95,upper left
+LED1,LTST-C191KGKT,cathode,70.30,52.71,lower
+LED2,LTST-C191KGKT,cathode,75.40,52.71,lower
+LED3,LTST-C191KGKT,cathode,80.50,52.71,lower
 Q1,AO3400A,pin 1,7.56,28.95,upper left
 Q2,AO3400A,pin 1,17.66,28.95,upper left
 Q3,AO3400A,pin 1,25.51,33.65,upper left

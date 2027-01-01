@@ -23,5 +23,17 @@ static void scenario(const char *n){
     if(!strcmp(n,"deaflong")){ usb_on(); known_=true; boot(); run(12); deaf=true; note("U13 silent"); run(1900); sum("half an hour"); }
     if(!strcmp(n,"restart")){ kind=GOOD; usb_on(); journal=(Journal){.format=2,.panel.mode=ALARM,.clock=800000,.rtc=1000,.until=1500000,.walled=true}; record(&journal,TRIGGER,1,&view); reset_reason=2; input.mv[0]=1800; boot(); run(12); }
     if(!strcmp(n,"coldaway")){ kind=GOOD; journal=(Journal){.format=2,.panel.mode=AWAY,.clock=800000,.rtc=1000,.walled=true,.pack_test=PASSED}; away=true; boot(); run(4); }
+    // the pack is pulled while the charger runs: BAT jumps, or it stays up without a word
+    if(!strcmp(n,"pulled")||!strcmp(n,"pulledmute")){ kind=GOOD; bat=8.28; mute=n[6]; boot(); quiet_log=1; run(200); sum("full pack"); note("pack pulled"); pack=false; node=8.28; run(mute?1000:3); sum("pulled"); printf("battery %d tested %d ready %d\n",view.bat,view.tested,view.ready); }
+    // nothing there, for two hours
+    if(!strcmp(n,"bare")){ kind=GOOD; pack=false; boot(); journal.pack_test=UNTESTED; quiet_log=1; run(60); zero(); uint32_t was=journal.sequence; int top=0; for(int i=0;i<720;i++){run(10);if(view.bat>top)top=view.bat;} printf("bare top %d pack %d service %d faults %d events %u brownouts %u\n",top,view.pack,journal.service,journal.faults[0]|journal.faults[1],(unsigned)(journal.sequence-was),brownouts); }
+    // the protection has tripped. It lets go once current flows
+    if(!strcmp(n,"tripped")||!strcmp(n,"trippedlow")){ kind=GOOD; tripped=true; bat=n[7]?4.9:6.1; boot(); journal.pack_test=UNTESTED; quiet_log=1; run(25); printf("before %d\n",view.bat); run(20); printf("after %d mA %d charge %d tripped %d\n",view.bat,power.sample.ibat,power.budget.charge,tripped); bat+=0; run(60); printf("later %d mA %d charge %d tripped %d\n",view.bat,power.sample.ibat,power.budget.charge,tripped); bat=6.5; run(5); printf("end %d mA %d charge %d\n",view.bat,power.sample.ibat,power.budget.charge); }
+    // the supply changes while the siren sounds and there is no pack
+    if(!strcmp(n,"sirenout")||!strcmp(n,"sirenin")){ bool out=n[5]=='o'; kind=out?GOOD:NONE; usb_on(); pack=false; boot(); journal.pack_test=UNTESTED; run(12); machine.panel.mode=ALARM; journal.until=0; run(5); printf("bell %d\n",view.bell); note(out?"adapter pulled":"adapter plugged in"); kind=out?NONE:GOOD; run(5); printf("bell %d\n",view.bell); }
+    // a 9 V charger: slow charge, and it is said
+    if(!strcmp(n,"nine")||!strcmp(n,"five")){ usb_v=*n=='n'?9:5; pd1_=0x48; pd0_=*n=='n'?0x24:0x14; bat=7.2; boot(); quiet_log=1; run(70); printf("charge %d mA %d weak %d trouble %d\n",power.budget.charge,power.sample.ibat,view.weak,view.trouble); }
+    // ... and no pack: first the message, then the siren
+    if(!strcmp(n,"ninebare")){ usb_v=9; pd1_=0x48; pd0_=0x24; pack=false; journal=(Journal){.format=2,.panel.mode=ALARM,.clock=800000,.rtc=1000,.until=1500000}; record(&journal,TRIGGER,1,&view); input.mv[0]=1800; bell_w=3; boot(); run(20); printf("bell %d pending %d\n",view.bell,view.pending); while(journal.count){ uint32_t id=priority(&journal)->seq; delivery(id); run(0.1); } run(1); printf("bell %d pending %d\n",view.bell,view.pending); }
     if(!strcmp(n,"brownout")){ kind=GOOD; usb_on(); boot(); run(12); arm_(); note("U13 loses its settings"); memset(ereg,0,sizeof ereg); run(12); }
 }

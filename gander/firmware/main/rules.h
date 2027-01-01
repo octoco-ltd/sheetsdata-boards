@@ -91,8 +91,20 @@ typedef struct {
     bool valid, usb, dc_only, guarded; // guarded: charging ends with the charger's watchdog
     uint8_t pd0, pd1, status, phase, ts_status, fault[2];
     int bus, bat, sys, ts, ibus, ibat;
+    int raw; // BAT as measured. bat is what it means: see find_pack()
+    uint8_t look;
+    bool expired; // the charger's own safety timer has ended the charge
     uint64_t at;
 } Sample;
+// Is there a pack? SINK empties the line for a second, WAKE offers it a small current.
+// HOLD: the pack has had enough.
+typedef enum { REST, SINK, WAKE, HOLD } Look;
+typedef struct {
+    uint8_t look;
+    bool masked, over, woke, full;
+    int before;
+    uint64_t since, began, flow, low, probe, wake, hold;
+} Pack;
 typedef struct {
     uint64_t since, good_since, dip_since;
     uint32_t source;
@@ -105,6 +117,7 @@ typedef struct {
     bool slow, pack, mains, charge, qualified, deficit, low, floor;
     uint8_t warmth;
     bool outside; // too warm or too cold to charge
+    uint8_t weak; // this supply charges slowly (1) or not at all (2)
 } Budget;
 typedef struct {
     Mode mode;
@@ -118,7 +131,9 @@ typedef struct {
     uint8_t refusal;
     bool rescue;
     bool usb, chirp, power_led, arm_led, limited, cut, testing, pack, floor;
-    bool wall, wrong_supply, rev_b;
+    bool wall, magnet, wrong_supply, rev_b;
+    bool small; // the siren drew too little for the battery test
+    uint8_t weak;
     uint8_t feed;
     uint8_t warmth, days, tested; // days until the next battery test
 } View;
@@ -133,7 +148,8 @@ bool bell_allowed(const Machine *m, uint64_t now);
 void indications(View *v, uint64_t now, bool confirm);
 Feed choose(Adapter *a, const int v[3], int usb, bool fed, uint64_t now);
 uint8_t switches(const Adapter *a, Feed feed, uint64_t now);
-bool siren_wire(const Sample *s, bool on, bool fault);
+bool siren_wire(const Sample *s, bool on, bool fault, bool cut);
+void find_pack(Pack *p, Sample *s, const Budget *was, bool alarm, uint64_t now);
 Limit contract(const Sample *s, bool held);
 Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t tested);
 void record(Journal *j, Reason why, unsigned zone, const View *v);

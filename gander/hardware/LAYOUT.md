@@ -4,7 +4,19 @@ View the component side with the terminals along the bottom. Coordinates are mil
 
 ## Order details
 
-Use [JLC04161H-7628 option 2](https://jlcpcb.com/impedance), 1.6 mm FR4, ENIG, black mask and white legend. Supply the ten X2 layers, job file and both Excellon files. The four USB shell slots are plated. Ask for **routed assembly rails** with clearance around the USB shell, the side button and J5, which stands 1.00 over the right edge. No V-cut on the left and right edge: copper and holes come closer than that allows. Keep tabs away from the antenna corners and J5. The three board fiducials are at (18,65), (116,42.5) and (10.5,32).
+|In the order form|Choose|
+|---|---|
+|Layers, size, thickness|4, 120 × 68 mm, 1.6 mm|
+|Material, colour, legend|FR4, black, white|
+|Surface|ENIG|
+|Copper|1 oz outside, 0.5 oz inside|
+|Impedance control|Yes, stack JLC04161H-7628|
+|Via covering|Tented|
+|Smallest hole and land|0.20 and 0.40 mm|
+|Assembly|Top side, with the rails described below|
+|How many|Board houses start at five bare boards and two assembled ones|
+
+This is the stack [JLC04161H-7628](https://jlcpcb.com/impedance). Gerbers, drills, CPL and PIN1 all count from the lower left corner of the board. Supply the ten X2 layers, job file and both Excellon files. The back legend is the SheetsData logo alone. The four USB shell slots are plated. Ask for **routed assembly rails** with clearance around the USB shell, the side button and J5, which stands 1.00 over the right edge. No V-cut on the left and right edge: copper and holes come closer than that allows. Keep tabs away from the antenna corners and J5. The three board fiducials are at (18,65), (116,42.5) and (10.5,32).
 
 |Layer|Copper|Purpose|Dielectric below|
 |---|---:|---|---:|
@@ -13,7 +25,7 @@ Use [JLC04161H-7628 option 2](https://jlcpcb.com/impedance), 1.6 mm FR4, ENIG, b
 |3 · In2.Cu|15.2 µm|Power distribution and signal escapes|210.4 µm|
 |4 · B.Cu|35 µm|Ground, input, pack and signals|—|
 
-Choose standard [tented vias](https://jlcpcb.com/help/article/pcb-via-covering). The back mask covers all 934 vias. Only U1 pad 57, U4 pad 11, U8 and U9 pad 9 and U13 pad 17 expose vias on top. They contain 25, 6, 6, 6 and 3 holes respectively. No other solder land has a hole in it. The stencil windows avoid the drills. Tenting can leave a small opening. Ink plugging requires clearance from mask openings. This design requires neither plugging nor copper caps.
+Choose standard [tented vias](https://jlcpcb.com/help/article/pcb-via-covering). The back mask covers all 934 vias. Only U1 pad 57, U4 pad 11, U8 and U9 pad 9 and U13 pad 17 expose vias on top. They contain 25, 6, 6, 6 and 3 holes respectively. No other solder land has a hole in it. The stencil windows avoid the drills, except for 0.02 mm at two holes of U13. Tenting can leave a small opening. Ink plugging requires clearance from mask openings. This design requires neither plugging nor copper caps.
 
 The [JLCPCB multilayer limits](https://jlcpcb.com/capabilities/pcb-capabilities) distinguish the via size charge from the covering option. Select the small-via option for the 0.20 drill and 0.40 land. This geometry carries a surcharge.
 
@@ -51,7 +63,7 @@ The impedance estimate uses a 5 µm mesh, 35 µm rectangular copper, 210 µm die
 
 BATP and TS run to the right of the charger at X 61.05 and 68. The four input vias beside C20 feed U5. Each charger switch node has four vias at U5 and six at L2. The buck uses three at each switch end. L1, C16 and C17 share a top pour and have three vias per output land. U11 spreads its heat through twelve vias into an island of copper on both outer layers. That island is RTN and may not touch GND anywhere.
 
-The boost feed is 1.00 mm wide before the package, and the switching copper stays on the top layer. The final connection to pin 4 narrows to 0.42 mm between neighbouring lands. TI specifies a 0.25 mm wide land for pin 9 and 0.40 mm for pin 4. A continuous 0.70 mm strip through the package would violate clearance. See [TPS61288 pp4, 21 and 28](https://www.ti.com/lit/ds/symlink/tps61288.pdf#page=28). Both SW pins connect on top. C67 spans the output and power ground. LR_IRQ clears L3, U7 and the output capacitors. The siren output has a wide track on top from U8 pin 7 to J6. No track runs within 3.5 mm of a mounting hole on the outer layers. No via lies in an antenna corner.
+The boost feed is 1.00 mm wide before the package, and the switching copper stays on the top layer. The final connection to pin 4 narrows to 0.42 mm between neighbouring lands. TI specifies a 0.25 mm wide land for pin 9 and 0.40 mm for pin 4. A continuous 0.70 mm strip through the package would violate clearance. See [TPS61288 pp4, 21 and 28](https://www.ti.com/lit/ds/symlink/tps61288.pdf#page=28). Both SW pins connect on top. C67 spans the output and power ground. LR_IRQ clears L3, U7 and the output capacitors. The siren output has a wide track on top from U8 pin 7 to J6. On the outer layers no track comes closer than 3.5 mm to the middle of a mounting hole. No via lies in an antenna corner.
 
 ## Copper and temperature
 
@@ -68,6 +80,6 @@ The boost feed is 1.00 mm wide before the package, and the switching copper stay
 |12 V IN to the charger|1.60 A|77 mW|59 A/mm² in a via at U5|
 |USB-C to the charger, 5 V|1.85 A|68 mW|68 A/mm² in a via at U5|
 
-With the pack at 6.2 V, the detectors get 12.47 V and the siren 12.19 V at the terminals. The charger sees 10.90 V when an adapter brings 11.4 V, and 4.57 V from a 5 V USB supply that brings 4.75 V.
+With the pack at 6.2 V, the detectors get 11.93 V and the siren 11.65 V at the terminals. With every tolerance against them it is 11.46 V and 11.18 V. The charger sees 10.90 V when an adapter brings 11.4 V, and 4.57 V from a 5 V USB supply that brings 4.75 V.
 
 A short neck beside a pad heats up by J²ρL²/(2κ) at its far end when only one end stays cool, with ρ = 2.1 × 10⁻⁵ Ω mm and κ = 0.38 W/(mm K). The narrowest, 0.5 mm of copper at U5 pin 25, gets at most 0.4 °C warmer than what surrounds it. A hole of 0.2 mm with 18 µm of copper in it gets about 11 °C warmer at 1.2 A by the [IPC-2221 relation](https://docs.kicad.org/master/en/pcb_calculator/pcb_calculator.pdf#page=7). Surrounding copper also heats up. Check the 15 °C rise target in the closed case. [POWER](POWER.md) gives the device and enclosure estimates.

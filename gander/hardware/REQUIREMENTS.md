@@ -17,7 +17,7 @@ The reserve target starts with a service-full pack at 10–35 °C. It includes 1
 
 ## Operation
 
-Detect closed, alarm, short and cut states held for 350 ms. Log line and lid tamper even while disarmed. Supervise the idle siren for a cut and a short, and the sounding one for its voltage. Report a box taken off the wall as tamper. The lights distinguish power, charge and armed state. The buzzer announces local events. A five-second press on PAIR while disarmed opens authenticated setup. The first setup stays open until settings are saved, later ones for ten minutes. FIRMWARE describes the Wi-Fi setup that version 1.1 uses. The button cannot disarm the panel. BOOT is inside the lid.
+Detect closed, alarm, short and cut states held for 350 ms. Log line and lid tamper even while disarmed. Supervise the idle siren for a cut and a short, and the sounding one for its voltage. Report a box taken off the wall as tamper. The lights distinguish power, charge and armed state. The buzzer announces local events. A five-second press on PAIR while disarmed opens authenticated setup. The first setup stays open until settings are saved, later ones for ten minutes. FIRMWARE describes the setup over Wi-Fi. The button cannot disarm the panel. BOOT is inside the lid.
 
 Keep the arm state, event sequence, zone map, pending alarms and network counters in durable storage. Preserve the outage timer through intermittent power. Drop both relays on a sustained deficit. Stop the siren within 15 minutes, and within 31 if the processor hangs. On reserve, shed the detectors then or at 6.6 V loaded battery voltage, whichever comes first. Continue contact supervision and mark affected detectors unavailable until powered and warmed up. Allow arming without them.
 

@@ -619,10 +619,14 @@ static void both_inputs(void)
     s.feed = USB; s.usb = true; s.pd1 = 0x48; s.pd0 = 0x44; s.bus = 15000; assert(contract(&s, false).ma == 1450);
     s.pd0 = 0x14; s.bus = 12000; assert(contract(&s, false).ma == 350);
     s = (Sample){.valid = true, .rev_b = true, .bell = 2000};
-    assert(!siren_wire(&s, false, false) && siren_wire(&s, true, false) && siren_wire(&s, false, true));
-    s.bell = 399; assert(siren_wire(&s, false, false)); s.bell = 400; assert(!siren_wire(&s, false, false));
-    s.bell = 6000; assert(!siren_wire(&s, false, false)); s.bell = 6001; assert(siren_wire(&s, false, false));
-    s.bell = 8000; assert(!siren_wire(&s, true, false)); s.rev_b = false; assert(!siren_wire(&s, false, false));
+    assert(!siren_wire(&s, false, false, false) && siren_wire(&s, true, false, false) && siren_wire(&s, false, true, false));
+    s.bell = 399; assert(siren_wire(&s, false, false, false)); s.bell = 400; assert(!siren_wire(&s, false, false, false));
+    s.bell = 6000; assert(!siren_wire(&s, false, false, false)); s.bell = 6001; assert(siren_wire(&s, false, false, false));
+    // Once reported it has to come back a little further.
+    s.bell = 499; assert(siren_wire(&s, false, false, true)); s.bell = 500; assert(!siren_wire(&s, false, false, true));
+    s.bell = 5500; assert(!siren_wire(&s, false, false, true)); s.bell = 5501; assert(siren_wire(&s, false, false, true));
+    s.bell = 7999; assert(siren_wire(&s, true, false, false));
+    s.bell = 8000; assert(!siren_wire(&s, true, false, false)); s.rev_b = false; assert(!siren_wire(&s, false, false, false));
     // Ripple of more than 0.6 V is no adapter, also with every reading inside the limits.
     Adapter r = {0}; int dip[] = {12000, 12601, 12000};
     for (unsigned t = 0; t < 600; t += 20) assert(choose(&r, dip, 15000, true, t) == USB);
@@ -657,15 +661,190 @@ static void both_inputs(void)
     assert(choose(&x, good, 15000, true, 600700) == USB);
     for (unsigned t = 600720; t < 605900; t += 20) choose(&x, off, 15000, true, t);
     assert(!x.falls && !x.rest);
-    char body[832]; View v = {.wall = true, .feed = ADAPTER};
-    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"feed\":2"));
+    // Two falls are forgiven after ten good minutes, not before.
+    Adapter g = {0};
+    for (unsigned t = 0; t < 2000; t += 20) choose(&g, t == 1000 ? off : good, 15000, true, t);
+    assert(g.ok && g.falls == 1 && g.fell == 1000);
+    choose(&g, good, 15000, true, 600980); assert(g.falls == 1);
+    choose(&g, good, 15000, true, 601000); assert(!g.falls);
+    char body[832]; View v = {.wall = true, .magnet = true, .feed = ADAPTER, .weak = 1, .small = true};
+    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"magnet\":1,\"feed\":2,\"weak\":1,\"small\":1,"));
     v.wall = false; v.wrong_supply = true;
-    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":0,\"feed\":3"));
+    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":0,\"magnet\":1,\"feed\":3"));
+}
+
+// What a supply can carry, and what the pack gets of it.
+static void charging(void)
+{
+    static const struct { uint8_t pd1, pd0; int bus; bool charge, slow; uint8_t weak; } run[] = {
+        {0x48, 0x44, 15000, true, false, 0}, {0x48, 0x34, 12000, true, false, 0}, {0x48, 0x34, 10800, true, false, 0},
+        {0x48, 0x24, 9000, true, true, 1}, {0x48, 0x24, 9900, true, true, 1}, {0x48, 0x16, 5000, true, true, 1},
+        {0x48, 0x16, 4400, true, true, 1}, {0x48, 0x14, 5000, false, true, 2}, {0x48, 0x14, 5500, false, true, 2}};
+    for (unsigned i = 0; i < sizeof run / sizeof *run; ++i) {
+        Supply p = {0}; Budget b = {0};
+        Sample s = {.valid = true, .guarded = true, .usb = true, .pd1 = run[i].pd1, .pd0 = run[i].pd0,
+                    .status = 9, .bus = run[i].bus, .bat = 7500, .sys = 7700, .ts = 560, .ibus = 300};
+        for (unsigned t = 20; t < 7000; t += 20) {
+            s.at = t; b = budget(&p, &s, t, false, PASSED);
+            assert(b.weak == (b.qualified ? run[i].weak : 0));
+        }
+        assert(b.charge == run[i].charge && b.slow == run[i].slow);
+        // The charger's own current sense: backwards or at the limit is no surplus.
+        s.ibus = -1; assert(!budget(&p, &s, 7000, false, PASSED).charge);
+        s.ibus = b.limit.ma; assert(!budget(&p, &s, 7020, false, PASSED).charge);
+    }
+    // A supply that gave way is trusted again after five quiet seconds.
+    Supply p = {0};
+    Sample s = {.valid = true, .guarded = true, .usb = true, .pd1 = 0x48, .pd0 = 0x44, .status = 9, .bus = 15000,
+                .bat = 7500, .sys = 7700, .ts = 560};
+    unsigned t = 20;
+    for (; t < 7000; t += 20) s.at = t, budget(&p, &s, t, false, PASSED);
+    s.status = 0; s.at = t; assert(budget(&p, &s, t, false, PASSED).deficit);
+    s.status = 9;
+    for (unsigned from = t; t < from + 5000; t += 20) { s.at = t; assert(budget(&p, &s, t, false, PASSED).deficit); }
+    s.at = t; assert(budget(&p, &s, t, false, PASSED).deficit == false);
+    // A pulled pack shows as overvoltage. That ends the charge and leaves the supply alone.
+    for (int k = 0; k < 2; ++k) {
+        t += 20; s.at = t; s.fault[k] = k ? 64 : 32;
+        Budget b = budget(&p, &s, t, false, PASSED); assert(!b.charge && b.qualified && b.limit.ma == 1450);
+        s.fault[k] = k ? 128 : 16; b = budget(&p, &s, t, false, PASSED); assert(!b.qualified && b.limit.ma == 350);
+        s.fault[k] = 0; for (unsigned end = t + 6000; t < end; t += 20) s.at = t, b = budget(&p, &s, t, false, PASSED);
+        assert(b.charge);
+    }
+    // A wake call charges what looks like no battery. While the question is open nothing else does.
+    for (int look = REST; look <= HOLD; ++look) for (int k = 0; k < 2; ++k) {
+        t += 20; s.at = t; s.look = look; s.bat = k ? 2500 : 7500; s.ts_status = k ? 32 : 0;
+        Budget b = budget(&p, &s, t, false, PASSED);
+        assert(b.charge == (look == WAKE || (look == REST && !k)) && (!k || b.slow));
+    }
+    s.look = REST; s.bat = 7500; s.ts_status = 0;
+    // Another offer starts half a second afresh, but not without a pack.
+    for (int k = 0; k < 2; ++k) {
+        s.bat = k ? 2500 : 7500; s.pd0 = 0x44; for (unsigned end = t + 6000; t < end; t += 20) s.at = t, budget(&p, &s, t, false, PASSED);
+        s.pd0 = 0x45; s.at = t; assert(budget(&p, &s, t, false, PASSED).limit.ma == (k ? 1450 : 350));
+    }
+}
+
+// The question whether there is a pack. Each run gives the line and the current as the charger sees them.
+static Sample at(unsigned t, int raw, int ibat)
+{
+    return (Sample){.valid = true, .at = t, .raw = raw, .ibat = ibat};
+}
+// As it is when the mains comes, at one second.
+static Pack afresh(void)
+{
+    Pack p = {0}; Sample s = at(1000, 0, 0);
+    find_pack(&p, &s, &(Budget){0}, false, 1000);
+    return p;
+}
+static void pack_there(void)
+{
+    Budget on = {.mains = true, .qualified = true, .charge = true}, off = {.mains = true, .qualified = true};
+    Sample s; unsigned t;
+    // Charging and nothing flows: after a minute one second of drain, then a quarter of an hour of peace.
+    Pack p = afresh();
+    unsigned sinks = 0, last = 0, first = 0;
+    for (t = 1000; t < 2000000; t += 20) {
+        s = at(t, 8000, 0); find_pack(&p, &s, &on, false, t);
+        assert(s.bat == 8000 && s.look != WAKE && s.look != HOLD);
+        if (s.look == SINK && last != SINK) { if (!sinks++) first = t; }
+        last = s.look;
+    }
+    assert(first >= 61000 && first < 61100 && sinks == 3);
+    // A full pack rests until it is down at 8.1 V, and is still asked. A pulled plug shows at once.
+    p = afresh(); sinks = last = 0; bool rests = false;
+    for (t = 1000; t < 2000000; t += 20) {
+        s = at(t, rests ? 8100 : 8150, 0); find_pack(&p, &s, rests ? &off : &on, false, t);
+        sinks += s.look == SINK && last != SINK; last = s.look;
+        if (sinks) assert(s.look == SINK || s.look == HOLD);
+        rests |= s.look == HOLD;
+    }
+    assert(sinks == 3 && rests);
+    Pack q = p; s = at(t, 8099, 0); find_pack(&q, &s, &off, false, t); assert(s.look == REST && s.bat == 8099);
+    s = at(t, 2500, 0); find_pack(&p, &s, &off, false, t); assert(s.look == REST && s.bat == 2500);
+    p = afresh(); for (t = 1000; p.look != SINK; t += 20) s = at(t, 8149, 0), find_pack(&p, &s, &on, false, t);
+    for (; p.look == SINK; t += 20) s = at(t, 8149, 0), find_pack(&p, &s, &off, false, t);
+    assert(s.look == REST);
+    // While current flows there is no need to ask, nor once the charger's timer has run out.
+    for (int k = 0; k < 2; ++k) {
+        p = afresh();
+        for (t = 1000; t < 2000000; t += 20) {
+            s = at(t, 8000, k ? 0 : 50); s.expired = k; find_pack(&p, &s, k ? &on : &on, false, t); assert(s.look == REST);
+        }
+    }
+    // Not in an alarm either.
+    p = afresh();
+    for (t = 1000; t < 200000; t += 20) { s = at(t, 8300, 0); find_pack(&p, &s, &on, true, t); assert(s.look == REST); }
+    // The drain lasts until a fresh reading: 0.7 s after it began.
+    p = afresh(); s = at(1000, 8300, 0); find_pack(&p, &s, &on, false, 1000);
+    s = at(1020, 8600, 0); s.fault[0] = 32; s.fault[1] = 64; find_pack(&p, &s, &on, false, 1020);
+    assert(s.look == SINK && !s.fault[0] && !s.fault[1]);
+    s = at(1719, 8300, 0); find_pack(&p, &s, &off, false, 2500); assert(s.look == SINK);
+    s = at(1720, 7900, 0); find_pack(&p, &s, &off, false, 2520);
+    // BAT jumped and there is a pack: its protection has had enough. Leave it alone for a while.
+    assert(s.look == HOLD && s.bat == 7900);
+    for (t = 2540; t < 902520; t += 20) { s = at(t, 7900, 0); find_pack(&p, &s, &off, false, t); assert(s.look == HOLD); }
+    s = at(t, 7900, 0); find_pack(&p, &s, &off, false, t); assert(s.look == REST);
+    // Nothing there: five seconds of charge each quarter of an hour, and BAT never counts.
+    for (int quiet = 0; quiet < 2; ++quiet) {
+        p = afresh(); unsigned wakes = 0; int raw = 2500; last = 0; first = 0;
+        for (t = 1000; t < 1900000; t += 20) {
+            s = at(t, raw, 30); if (raw > 8600) s.fault[0] = 32;
+            find_pack(&p, &s, &off, false, t);
+            assert(s.bat == 2500 && !s.fault[0]);
+            if (s.look == WAKE && last != WAKE) { if (!wakes++) first = t; }
+            last = s.look; raw = s.look == WAKE ? quiet ? 8300 : raw + 1000 > 8700 ? 8700 : raw + 1000 : s.look == SINK ? 2500 : raw;
+        }
+        assert(first >= 31000 && first < 31100 && wakes == 3);
+    }
+    // A tripped pack takes the current. Under 5.8 V the wake call goes on, above it the rules take over.
+    p = afresh();
+    for (t = 1000; t < 40000; t += 20) {
+        s = at(t, t < 31100 ? 2500 : 5500, t < 31100 ? 0 : 120); find_pack(&p, &s, &off, false, t);
+        assert(s.look == (t < 31000 ? REST : WAKE) && s.bat == (t < 33500 ? 2500 : 5500));
+    }
+    s = at(t, 5800, 120); find_pack(&p, &s, &on, false, t); assert(s.look == REST && s.bat == 5800);
+    // The current stops: three seconds of grace.
+    for (int k = 0; k < 2; ++k) {
+        p = (Pack){.look = WAKE, .since = 1000, .began = 1000, .flow = 60000};
+        for (t = 60020; t < 63000; t += 20) { s = at(t, 5500, 49); find_pack(&p, &s, &on, false, t); assert(s.look == WAKE); }
+        s = at(t, 5500, 0); find_pack(&p, &s, &on, false, t); assert(s.look == SINK);
+    }
+    // Either overvoltage alone starts the drain, and ends a wake call.
+    for (int k = 0; k < 2; ++k) for (int w = 0; w < 2; ++w) {
+        p = afresh(); if (w) p.look = WAKE, p.since = 1000, p.masked = k;
+        s = at(1500, 8700, 0); s.fault[k] = k ? 64 : 32; find_pack(&p, &s, &on, false, 1500); assert(s.look == SINK);
+    }
+    // An alarm ends it at once. So do two hours without 5.8 V, and then a day passes.
+    p = (Pack){.look = WAKE, .since = 1000, .began = 1000}; s = at(5000, 5500, 120); find_pack(&p, &s, &on, true, 5000); assert(s.look == SINK);
+    p = (Pack){.look = WAKE, .since = 1000, .began = 1000, .woke = true};
+    for (t = 4000; t < 7201000; t += 20) { s = at(t, 5500, 120); find_pack(&p, &s, &on, false, t); assert(s.look == WAKE); }
+    s = at(t, 5500, 120); find_pack(&p, &s, &on, false, t); assert(s.look == SINK);
+    for (t += 20; p.look == SINK; t += 20) s = at(t, 2500, 0), find_pack(&p, &s, &off, false, t);
+    for (unsigned end = t + 86300000; t < end; t += 1000) { s = at(t, 2500, 0); find_pack(&p, &s, &off, false, t); assert(s.look == REST); }
+    bool again = false;
+    for (unsigned end = t + 200000; t < end; t += 1000) { s = at(t, 2500, 0); find_pack(&p, &s, &off, false, t); again |= s.look == WAKE; }
+    assert(again);
+    // A pack that has just gone is called after half a minute, also when an older call had no answer.
+    p = afresh(); unsigned gone = 1500, called = 0;
+    for (t = gone; t < 1100000; t += 20) {
+        bool there = t >= 800000 && t < 810000;
+        s = at(t, there ? 7600 : 2500, there ? 60 : 0);
+        if (t == gone || t == 810000) s.raw = 8700, s.fault[0] = 32, gone = t;
+        last = p.look; find_pack(&p, &s, t == gone || there ? &on : &off, false, t);
+        if (p.look == WAKE && last != WAKE) ++called, assert(t > gone + 30000 && t < gone + (gone == 1500 ? 32000 : 130000));
+    }
+    assert(called == 2);
+    // No mains, no questions. A pack that is plugged in counts at once.
+    s = at(t, 2500, 0); find_pack(&p, &s, &(Budget){0}, false, t); assert(s.look == REST && s.bat == 2500);
+    s = at(t, 7600, 0); find_pack(&p, &s, &off, false, t+20); assert(s.look == REST && s.bat == 7600);
 }
 
 int main(void)
 {
     both_inputs();
+    charging();
+    pack_there();
     table();
     timeout();
     zones();

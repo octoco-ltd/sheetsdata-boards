@@ -53,7 +53,8 @@ enum {NONE,GOOD,HICCUP,RIPPLE,AC16,CC} kind; static double usb_v, usb_contract; 
 static double vin, vt, vu, bat=8.0, isrc, energy; static uint64_t hic_off, over, u11_on, u10_on; static double uvlo;
 static uint8_t breg[0x50], ereg[32]; static bool deaf; static int glitch; static uint64_t adc_done; static bool brown; static unsigned brownouts;
 static double aux_w=4.2, guard_off=0, ilim=1.2, rip=1.0; static bool u11_dead; static uint64_t dcdc_on; static int quiet_log;
-static bool bell_on,aux_on; static double tol=1.0, usb_ramp=75e3, cable=0.15, vdc=12.2;
+static bool tripped, mute; static double node=2.5; static uint64_t woke;
+static bool bell_on,aux_on; static double bell_w=13.9, tol=1.0, usb_ramp=75e3, cable=0.15, vdc=12.2;
 void drive(const View *v){bell_on=v->bell;aux_on=v->aux;}
 static unsigned r16(int r){return breg[r]<<8|breg[r+1];}
 static void plant(double dt){ // dt in us
@@ -66,9 +67,10 @@ static void plant(double dt){ // dt in us
     if(kind==RIPPLE)voc=vdc;
     if(kind==AC16){voc=16*1.4142*sin(6.283185*50.01*ms/1000);}
     bool from_dc=u11_on&&us>=u11_on, from_usb=u10_on&&us>=u10_on;
-    double want=0, sysP=0.8+(aux_on?aux_w:0)+(bell_on?13.9:0);
+    double want=0, sysP=0.8+(aux_on?aux_w:0)+(bell_on?bell_w:0);
     bool chg=(breg[0x0f]&32)&&(ereg[7]&16)&&!(ereg[0x0b]&16);
-    double pin=(sysP+(chg?5:0))/0.90;
+    double ask=(r16(3)&511)*0.01; bool takes=pack&&chg&&(tripped||bat<8.25);
+    double pin=(sysP+(takes?ask*8.4:0))/0.90;
     double lim=(r16(6)&511)*0.01; if(breg[0x14]&2) lim=fmin(lim,0.385);
     double dpm=breg[5]*0.1;
     // which one feeds IN: the higher
@@ -91,11 +93,16 @@ static void plant(double dt){ // dt in us
     double have=vin*i*0.90; static double sysv=8;
     static double deficit_us;
     if(!pack){ if(have<sysP*0.93) deficit_us+=dt; else deficit_us=0; if(deficit_us>1000)brown=true; }
-    bool pg=vin>4.0; double ichg=pack&&chg?fmin(0.6,fmax(0,(have-sysP)/bat)):0; double ib=pack&&have<sysP?-(sysP-have)/bat:ichg;
+    bool pg=vin>4.0; double ichg=takes?fmin(ask,fmax(0,(have-sysP)/bat)):0; double ib=pack&&!tripped&&have<sysP?-(sysP-have)/bat:ichg;
+    // BAT: a pack, or two capacitors that the charger holds up while charging is on (BQ25798 p33)
+    if(pack&&!tripped) node=bat+ib*0.08;
+    else if(chg&&pack) { node=bat+0.7; if(!woke)woke=us+2500000; if(us>=woke){tripped=false;woke=0;} }
+    else if(chg){ node+=ask*dt/20; ib=ichg=0.02; if(node>8.3&&mute)node=8.3; if(node>8.63){ breg[0x26]|=32; breg[0x27]|=64; node=8.46; } }
+    else { node=fmax(2.5,node-(breg[0x0f]&64||!mute?0.03:3e-6)*dt/20); woke=0; }
     (void)sysv;(void)want;
     breg[0x1b]=(pg?9:0)|(i>=lim-0.001&&i>0&&pin/fmax(e-.3,1)>lim?128:0)|(e-i*rr<dpm+.01&&e>4?64:0);
-    breg[0x1d]=pack; 
-    if(adc_done&&us>=adc_done){ adc_done=0; breg[0x2e]&=~128; int v[]={(int)(i*1000),(int)(ib*1000),(int)(vin*1000),0,0,(int)(pack?bat*1000+ib*80:0),(int)(pack?(pg?bat*1000+ib*80:bat*1000+ib*80):7200),560};
+    breg[0x1d]=node>3; breg[0x1c]=(!chg?0:takes?3:7)<<5;
+    if(adc_done&&us>=adc_done){ adc_done=0; breg[0x2e]&=~128; int v[]={(int)(i*1000),(int)(ib*1000),(int)(vin*1000),0,0,(int)(node*1000),(int)(fmax(node,pg?7.0:0)*1000),560};
         for(int k=0;k<8;k++){ if(k==3||k==4)continue; int reg=0x31+2*k; breg[reg]=v[k]>>8; breg[reg+1]=v[k]; } }
 }
 static void i2c(int bytes){nap(us+60+bytes*90);}
@@ -138,7 +145,7 @@ static void boot(void){
     settings.port=1883;settings.exit_s=1;settings.gate_ms=500;settings.sag_mv=500;settings.recovery_mv=100;
     for(int i=0;i<8;i++){settings.zones[i].kind=i==2?MOTION:CONTACT;settings.zones[i].home=i!=2;input.mv[i]=1200;}
     us=400000; booting=true; app_main(); booting=false; if(!journal.pack_test){journal.pack_test=PASSED;} journal.due=40*day;
-    { uint64_t keep=us; bool p=pack; pack=true; for(int k=0;k<5000;k++)plant(200); u11_on=u11_on?1:0; u10_on=u10_on?1:0; plant(200); pack=p; us=keep; }
+    { uint64_t keep=us; bool p=pack; pack=true; node=p&&!tripped?bat:2.5; for(int k=0;k<5000;k++)plant(200); u11_on=u11_on?1:0; u10_on=u10_on?1:0; plant(200); pack=p; node=pack&&!tripped?bat:2.5; us=keep; }
     us-=250000; for(int k=0;k<2;k++){ getcontext(&ctx[k]); ctx[k].uc_stack.ss_sp=st0[k]; ctx[k].uc_stack.ss_size=sizeof st0[k]; ctx[k].uc_link=NULL; makecontext(&ctx[k],k?grd:src,0); wakeup[k]=k?us+250000+(uint64_t)(guard_off*1000):us; }
 }
 static void usb_on(void){usb_v=15;pd1_=0x48;pd0_=0x44;} static void usb_out(void){usb_v=0;pd0_=pd1_=0;}

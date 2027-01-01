@@ -178,9 +178,29 @@ static void after_boot(int test){
     if(test==72){
         // Taken off the wall while the panel had no power.
         t=1000;supply.rev_b=supply.wall=true;supply.feed=USB;supply.bell=2000;
-        app_main();run_ms(200);assert(journal.walled&&view.wall&&(view.tamper&256));return;
+        app_main();run_ms(400);assert(journal.walled&&view.wall&&(view.tamper&256));return;
+    }
+    if(test==85){
+        // Still off the wall after a restart: the same tamper, not a new one.
+        t=1000;rtc_base=journal.rtc;reset_reason=2;supply.wall=true;supply.feed=USB;supply.bell=2000;supply.valid=supply.rev_b=false;
+        uint32_t seq=journal.sequence;app_main();
+        for(int i=0;i<100;i++){if(i==30)supply.valid=supply.rev_b=true;run_ms(20);assert(view.tamper&256);}
+        assert(view.wall);for(int i=0;i<16;i++)assert(journal.history[i].seq<=seq||journal.history[i].reason!=SABOTAGE);return;
     }
     t=1000;rtc_base=journal.rtc;
+    if(test>=81&&test<=84){
+        // The power comes back in an alarm and there is no pack, or nobody knows yet.
+        reset_reason=ESP_RST_POWERON;supply.bat=2500;input.mv[0]=1800;journal.outage=false;
+        if(test==81)supply.pd1=supply.pd0=0;
+        if(test==82||test==84)supply.pd0=0x24,supply.bus=9000;
+        if(test==83)supply.valid=false,supply.bat=8000;
+        app_main();run_ms(1000);assert(!view.bell&&view.mode==ALARM&&view.pending);
+        if(test==81||test==83){run_ms(700);assert(!view.bell);run_ms(400);assert(view.bell);return;}
+        // A 9 V charger may be too small for the siren: first the message, or half a minute.
+        if(test==84){run_ms(2000);assert(!view.bell);while(journal.count)delivery(priority(&journal)->seq),run_ms(20);run_ms(40);assert(view.bell);
+            input.mv[1]=1800;for(int i=0;i<50;i++){run_ms(20);assert(view.bell);}assert(view.pending);return;}
+        run_ms(28500);assert(!view.bell);run_ms(1000);assert(view.bell);run_ms(5000);assert(view.bell);return;
+    }
     reset_reason=test==47?ESP_RST_POWERON:2;
     if(test==51)input.lid=true;
     else supply.status=0;
@@ -191,7 +211,7 @@ static void after_boot(int test){
     if(test==51){
         assert(view.tamper==256&&priority(&journal));
         uint32_t seq=priority(&journal)->seq;
-        run_ms(100);
+        run_ms(600);
         assert(view.tamper==256&&priority(&journal)->seq==seq);
         input.lid=false;run_ms(60);assert(!view.tamper);
         input.lid=true;run_ms(60);assert(view.tamper==256&&priority(&journal)->seq>seq);
@@ -459,7 +479,7 @@ int main(int argc,char **argv){
         static const struct {int load,after,ibat,mains,result;} run[]={
             {7600,7950,-900,0,PASSED},{7600,7950,-900,9,PASSED},{7400,7950,-900,0,FAILED},
             {7600,7950,-900,9,FAILED},{7600,7950,-900,0,PASSED},{7600,7850,-900,0,FAILED},
-            {7600,7950,-100,0,FAILED},{5900,5900,-900,0,FAILED},{7600,7950,-900,0,PASSED}};
+            {5900,5900,-900,0,FAILED},{7600,7950,-900,0,PASSED}};
         input.key=true;run_ms(5100);input.key=false;journal.due=t+1000;
         for(unsigned i=0;i<sizeof run/sizeof *run;i++){
             supply.status=0;supply.bat=8000;supply.ibat=-60;run_ms(1000);
@@ -475,7 +495,18 @@ int main(int argc,char **argv){
             assert(power.budget.charge==(run[i].result==PASSED));
             request(DISARM);run_ms(100);input.key=true;run_ms(5100);input.key=false;run_ms(40);
         }
-        supply.bat=2500;run_ms(200);assert(journal.pack_test==UNTESTED);
+        // A small siren says nothing about the battery: what was known before counts again.
+        for(int k=0;k<3;k++){
+            journal.pack_test=k==1?UNTESTED:PASSED;supply.status=0;supply.ibat=-60;run_ms(1000);
+            assert(begin_test());run_ms(40);assert(saved.pack_test==FAILED);
+            supply.bat=7600;supply.ibat=k==2?-250:-249;run_ms(1000);supply.bat=7950;supply.ibat=-60;run_ms(2500);
+            assert(!view.testing&&view.small==(k<2)&&journal.pack_test==(k==1?UNTESTED:PASSED));
+            supply.status=9;supply.bat=8000;run_ms(7000);
+        }
+        // A siren that never sounded is no test passed.
+        supply.status=0;run_ms(1000);assert(begin_test());run_ms(20);supply.fault[0]=8;run_ms(3500);
+        assert(!view.testing&&!view.small&&journal.pack_test==FAILED);supply.fault[0]=0;
+        supply.status=9;supply.bat=2500;run_ms(200);assert(journal.pack_test==UNTESTED);
         supply.bat=8000;run_ms(6000);assert(power.budget.charge&&power.budget.slow&&!view.ready);break;}
     case 60:
         // Nothing saved yet. Setup stays open, also without a battery test or supply.
@@ -494,20 +525,22 @@ int main(int argc,char **argv){
         supply.status=9;supply.bat=2500;run_ms(1000);assert(view.tested==UNTESTED);break;
     case 64:
         // Off the wall is tamper like an open lid, also while disarmed, and sounds when armed.
-        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(!view.wall&&!view.cut&&view.ready);
-        supply.wall=true;run_ms(40);assert(!view.wall);run_ms(40);assert(view.wall&&(view.tamper&256)&&!view.ready);
+        // The sensor looks up to 13 times a second only, so one reading of it lasts for 75 ms.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(!view.wall&&!view.cut&&view.ready&&view.magnet);
+        supply.wall=true;run_ms(300);assert(!view.wall);supply.wall=false;run_ms(20);supply.wall=true;run_ms(300);assert(!view.wall);
+        run_ms(20);assert(view.wall&&(view.tamper&256)&&!view.ready);
         request(ARM_AWAY);run_ms(40);assert(view.mode==OFF&&view.refusal==4);
-        supply.wall=false;run_ms(100);assert(!view.wall&&!view.tamper);arm();
-        supply.wall=true;run_ms(220);assert(view.mode==ALARM&&view.bell&&view.trigger==9);break;
+        supply.wall=false;run_ms(300);assert(view.wall);run_ms(100);assert(!view.wall&&!view.tamper);arm();
+        supply.wall=true;run_ms(460);assert(view.mode==ALARM&&view.bell&&view.trigger==9);break;
     case 67:
         // No magnet yet, as on the bench: nothing to guard. From the first time it was
         // there its absence is tamper, also after a restart, until CLEAR with the code.
         supply.rev_b=true;supply.feed=USB;supply.bell=2000;supply.wall=true;run_ms(3000);
-        assert(!view.wall&&!view.tamper&&view.ready&&!journal.walled);
-        supply.wall=false;run_ms(200);assert(journal.walled);run_ms(31000);assert(saved.walled);
-        supply.wall=true;run_ms(200);assert(view.wall&&(view.tamper&256));
+        assert(!view.wall&&!view.tamper&&view.ready&&!journal.walled&&!view.magnet);
+        supply.wall=false;run_ms(300);assert(!journal.walled);run_ms(100);assert(journal.walled);run_ms(31000);assert(saved.walled);
+        supply.wall=true;run_ms(400);assert(view.wall&&(view.tamper&256));
         request(CLEAR);run_ms(200);assert(!view.wall&&!view.tamper&&!journal.walled);run_ms(3000);assert(view.ready);
-        supply.wall=false;run_ms(200);arm();supply.wall=true;run_ms(220);assert(view.mode==ALARM&&view.trigger==9);
+        supply.wall=false;run_ms(400);arm();supply.wall=true;run_ms(460);assert(view.mode==ALARM&&view.trigger==9);
         request(CLEAR);run_ms(200);assert(view.wall&&journal.walled);break;
     case 65:
         // The voltage at the siren: a cut, a short, and a siren that stays silent.
@@ -525,12 +558,12 @@ int main(int argc,char **argv){
     case 72:
         // One reading "off the wall" and then none at all is not three.
         supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(31000);assert(saved.walled);
-        supply.wall=true;run_ms(20);supply.valid=false;run_ms(200);assert(!view.wall&&!view.tamper);
+        supply.wall=true;run_ms(20);supply.valid=false;run_ms(400);assert(!view.wall&&!view.tamper);
         reboot(argv);break;
     case 70:
         // Repaired faults clear by themselves after ten minutes. The wall sensor obeys only the code.
         supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(journal.walled);
-        supply.wall=true;run_ms(200);assert(view.wall&&(view.tamper&256));delivery(priority(&journal)->seq);
+        supply.wall=true;run_ms(400);assert(view.wall&&(view.tamper&256));delivery(priority(&journal)->seq);
         healthy=t;journal.service=true;run_ms(601000);assert(!journal.service);
         assert(view.wall&&(view.tamper&256)&&journal.walled);break;
     case 71:{
@@ -561,6 +594,35 @@ int main(int argc,char **argv){
         run_ms(6000);supply.bat=7500;supply.phase=0;run_ms(59000);assert(!view.trouble&&power.budget.charge);
         run_ms(2000);assert(view.trouble);supply.phase=3;run_ms(100);assert(!view.trouble);
         supply.bat=7950;supply.phase=0;run_ms(120000);assert(!view.trouble);break;
+    case 76:
+        // The siren's wire is cut while it sounds: nothing tells, and what was known stays.
+        supply.rev_b=true;supply.feed=USB;supply.bell=10900;run_ms(3200);assert(view.cut);
+        journal.panel.mode=machine.panel.mode=ALARM;run_ms(500);assert(view.bell);
+        supply.bell=12000;run_ms(3000);assert(view.bell&&view.cut&&(view.tamper&1024));
+        // And no reading of the battery is not "no battery": the detectors stay on.
+        supply.valid=false;supply.bat=0;run_ms(1000);assert(view.bell&&view.aux);break;
+    case 77:{
+        // A siren near one ampere: the battery helps the supply out. That is no power cut.
+        arm();trip();run_ms(200);unsigned seen=journal.sequence;
+        supply.status=9|0x80;for(int i=0;i<800;i++){supply.bat=8000-i/4;run_ms(20);}
+        assert(power.budget.deficit&&view.mains&&!journal.outage&&journal.sequence==seen&&view.bell);
+        request(DISARM);run_ms(100);assert(journal.outage);break;}
+    case 78:
+        // The memory was unreadable: an alarm without a code to end it. PAIR for five seconds does.
+        settings=(Settings){0};journal.panel.mode=machine.panel.mode=ALARM;run_ms(1000);assert(view.bell&&view.mode==ALARM);
+        input.key=true;run_ms(4900);assert(view.bell);run_ms(300);assert(!view.bell&&view.mode==OFF&&!view.setup);
+        input.key=false;run_ms(100);input.key=true;run_ms(5100);assert(view.setup);break;
+    case 79:
+        // With a code in the memory PAIR ends nothing.
+        arm();trip();input.key=true;run_ms(20000);assert(view.bell&&view.mode==ALARM);break;
+    case 80:
+        // A USB charger that can't charge the battery is trouble once the battery needs it.
+        supply.pd1=0x48;supply.pd0=0x14;supply.bus=5000;run_ms(7000);
+        assert(view.weak==2&&!view.trouble&&!view.limited&&view.mains);
+        supply.bat=7899;run_ms(100);assert(view.trouble);supply.bat=7900;run_ms(100);assert(!view.trouble);
+        supply.bat=7500;supply.pd0=0x24;supply.bus=9000;run_ms(7000);assert(view.weak==1&&!view.trouble&&power.budget.charge);break;
+    case 85:supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);supply.wall=true;run_ms(31000);assert(saved.tamper==256&&saved.walled);reboot(argv);break;
+    case 81:case 82:case 83:case 84:arm();trip();run_ms(200);assert(saved.panel.mode==ALARM);reboot(argv);break;
     case 61:
         arm();trip();supply.status=0;supply.sys=5700;run_ms(40000);assert(!view.bell&&saved.floor);
         reboot(argv);break;

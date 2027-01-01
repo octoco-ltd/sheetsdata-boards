@@ -9,7 +9,7 @@ endobj
 <</Type/Page/Parent 2 0 R/MediaBox[0 0 595.276 841.890]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>
 endobj
 4 0 obj
-<</Length 40036>>stream
+<</Length 40026>>stream
 1 J
 1.134 w 147.402 269.291 m 447.874 269.291 l S
 1.134 w 147.402 737.008 m 447.874 737.008 l S
@@ -868,10 +868,10 @@ BT /F 9.071 Tf 377.126 371.339 Td (Lower screw) Tj ET
 BT /F 9.071 Tf 263.622 566.362 Td (Magnet, 10 x 3 mm) Tj ET
 BT /F 9.071 Tf 242.931 333.071 Td (Cables come out of the wall here) Tj ET
 BT /F 17.008 Tf 269.277 640.630 Td (Gander) Tj ET
-BT /F 9.638 Tf 179.580 612.283 Td (Drilling template, rev B. Print at 100 %, not "fit to page".) Tj ET
-BT /F 9.638 Tf 140.151 592.441 Td (Hold it level, mark the four screws and the cables, then take it off and drill.) Tj ET
-BT /F 9.638 Tf 189.429 527.244 Td (Screws: up to 4 mm thread, flat head of 7 to 8 mm.) Tj ET
-BT /F 9.638 Tf 209.519 552.756 Td (Look for cables and pipes in the wall first.) Tj ET
+BT /F 9.638 Tf 179.580 617.953 Td (Drilling template, rev B. Print at 100 %, not "fit to page".) Tj ET
+BT /F 9.638 Tf 157.837 600.945 Td (Hold it level, mark screws, magnet and cables, take it off and drill.) Tj ET
+BT /F 9.638 Tf 189.429 522.142 Td (Screws: up to 4 mm thread, flat head of 7 to 8 mm.) Tj ET
+BT /F 9.638 Tf 209.519 535.748 Td (Look for cables and pipes in the wall first.) Tj ET
 BT /F 9.638 Tf 214.348 486.142 Td (This line must be exactly 100 mm long.) Tj ET
 BT /F 8.504 Tf 291.728 714.331 Td (top) Tj ET
 endstream
@@ -886,8 +886,8 @@ xref
 0000000094 00000 n 
 0000000145 00000 n 
 0000000264 00000 n 
-0000040350 00000 n 
+0000040340 00000 n 
 trailer<</Size 6/Root 1 0 R>>
 startxref
-40438
+40428
 %%EOF

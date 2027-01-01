@@ -60,7 +60,7 @@ static bool charging(bool on)
 
 static bool inhibit(void)
 {
-    bool off = field(0x0f, 0x21, 0);
+    bool off = field(0x0f, 0x61, 0);
     off = charging(false) && off;
     bool low = field(0x06, 511, 35);
     return field(0x14, 0x26, 0x26) && off && low;
@@ -97,7 +97,8 @@ static bool apply(Budget b, Limit was)
     if (!field(5, 255, b.limit.dpm)) return false;
     if (b.limit.ma > 350 &&
         (!field(0x14, 0x26, 0x24) || !field(6, 511, b.limit.ma / 10))) return false;
-    return !b.charge || (field(8, 63, 3) && field(3, 511, b.slow ? 12 : 60) &&
+    // At 120 mA a pack needs more than the 12 hours that the charger allows (p69).
+    return !b.charge || (field(8, 63, 3) && field(3, 511, b.slow ? 12 : 60) && field(0x0e, 6, b.slow ? 6 : 4) &&
                          field(0x0f, 0x21, 0x20) && charging(true));
 }
 
@@ -112,7 +113,7 @@ static bool adc(Sample *s, uint64_t now)
     s->ibus = (int16_t)word(data);
     s->ibat = (int16_t)word(data+2);
     s->bus = word(data+4);
-    s->bat = word(data+10);
+    s->raw = word(data+10);
     s->sys = word(data+12);
     s->ts = word(data+14);
     s->at = now;
@@ -130,6 +131,8 @@ void power_task(void *arg)
     bool missing = false;
     known = board_known();
     Supply supply = {0};
+    Pack pack = {0};
+    bool sinks = false;
     uint64_t feed = 0;
     bool configured = false;
     bool had_source = false, first = true;
@@ -150,6 +153,7 @@ void power_task(void *arg)
         if (!bus_read(0x6b, 0x1b, st, sizeof st)) goto failed;
         s->status = st[0];
         s->phase = st[1] >> 5;
+        s->expired = st[3] & 14;
         // TS bits, then thermal regulation and no battery.
         s->ts_status = (st[4] & 15) | (st[2] & 4) << 2 | (st[2] & 1 ? 0 : 32);
         if (!bus_read(0x6b, 0x26, flags, 2)) goto failed;
@@ -200,10 +204,16 @@ void power_task(void *arg)
             if (rev_b) s->guarded = false;
             s->bell = v.bell ? 12000 : 2000;
         }
-        Budget b = budget(&supply, s, now, v.mode == ALARM || v.bell || v.floor, v.tested);
+        bool alarm = v.mode == ALARM || v.bell || v.floor;
+        find_pack(&pack, s, &power.budget, alarm, now);
+        Budget b = budget(&supply, s, now, alarm, v.tested);
         if (b.limit.ma != power.budget.limit.ma || b.limit.dpm != power.budget.limit.dpm ||
             b.slow != power.budget.slow || b.charge != power.budget.charge || b.mains != power.budget.mains) {
             if (!apply(b, power.budget.limit)) goto failed;
+        }
+        if (sinks != (s->look == SINK)) {
+            if (!field(0x0f, 0x40, sinks ? 0 : 0x40)) goto failed;
+            sinks = !sinks;
         }
         if (now - feed >= 10000) {
             uint8_t cells;
@@ -223,7 +233,7 @@ void power_task(void *arg)
         continue;
 failed:
         power.failed = true;
-        s->valid = configured = false;
+        s->valid = configured = sinks = false;
         power.budget = (Budget){.floor = true, .deficit = true};
         post_power(power);
         inhibit();

@@ -40,7 +40,7 @@ def check(case):
             provision.main()
         except SystemExit as exc:
             assert case != "ok" and not terminal.getvalue()
-            assert ("already in use" if case == "occupied" else "verification failed") in str(exc)
+            assert ("already has" if case == "occupied" else "did not arrive whole") in str(exc)
         else:
             assert case == "ok" and len(flash) == 16384, (case, len(flash), reads, writes)
             key = terminal.getvalue().strip().split()[-1]

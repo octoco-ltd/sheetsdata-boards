@@ -23,7 +23,7 @@ bool bq_write(uint8_t *buf, size_t len)
     return bq && i2c_master_transmit(bq, buf, len, 5) == ESP_OK;
 }
 
-// TLA2528 SBAS966 pp18–22: an opcode, the register, the value.
+// TLA2528 SBAS961 pp18–22: an opcode, the register, the value.
 bool ext_write(uint8_t reg, uint8_t value)
 {
     const uint8_t buf[] = {8, reg, value};

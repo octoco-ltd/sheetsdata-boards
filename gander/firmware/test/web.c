@@ -106,6 +106,7 @@ int main(void){
     state.mode=ALARM;call(2,"settings");assert(strstr(output,"Refused"));state.mode=OFF;
     address=host="10.0.0.2";call(2,"settings");assert(strstr(output,"Refused")); // never on the home network
     address=host="192.168.4.1";
+    call(2,"check");assert(strstr(output,"Not now.")&&strstr(output,"power unplugged"));
     state.setup=false;assert(call(2,"usb-on")==404&&requests==1);
     puts("HTTP session expiry, local setup, marker, stored settings and state access checked");
 }

@@ -209,14 +209,15 @@ async def run(work):
         await pack('good again', '!nonobead', 1, warmth=0, ready=1)
         await send('ARM_AWAY 041290')
         await state('armed_away')
-        await pack('pulled out while armed', '!nopack', 0, panel='armed_away', battery=0, mains=1, trouble=1)
+        await pack('pulled out while armed', '!nopack', 0, panel='armed_away', battery=2500, mains=1, trouble=1, tested=0)
         await pack('missing in an alarm', '!open', panel='triggered', siren=1, mains=1)
         await send('!close')
         await send('DISARM 041290')
         await state('disarmed')
         await pack('missing, arming refused', 'ARM_AWAY 041290', panel='disarmed', refusal=3, tested=0)
-        # A pack whose protection has tripped shows 0 V until the charger wakes it. Then it is flat.
-        await pack('woken, flat', '!flat,!nonopack', 1, low=1, ready=0, mains=1)
+        # A pack whose protection has tripped looks like none. The charger wakes it with 120 mA. Then it is flat.
+        await pack('tripped', '!flat,!tripped,!nonopack', battery=2500, low=1, ready=0, mains=1)
+        await pack('woken, flat', '!flat', battery=6100, low=1, ready=0, mains=1)
         await pack('flat, mains lost', '!outage,!nodc', low=1, mains=0, aux=0, ready=0)
         await pack('full again, not tested', '!noflat,!nooutage', low=0, mains=1, tested=0, ready=0)
         await send('!key')

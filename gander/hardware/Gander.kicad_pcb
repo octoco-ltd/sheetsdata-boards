@@ -65015,17 +65015,7 @@
 			)
 		)
 	)
-	(gr_text "NC"
-		(at 118.6 57.95 0)
-		(layer "F.SilkS")
-		(uuid "6c707968-1a24-5cc1-9764-92676cc00c4a")
-		(effects
-			(font
-				(size 1 1)
-				(thickness 0.15)
-			)
-		)
-	)
+
 	(gr_text "C"
 		(at 2.75 58.15 0)
 		(layer "F.SilkS")
