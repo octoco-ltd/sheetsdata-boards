@@ -1,17 +1,14 @@
-13 files, read with gerbonara 1.6.3
-ok   F.Cu       1955.7 mm2 in the Gerber,   1975.2 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   In1.Cu     2262.2 mm2 in the Gerber,   2267.3 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   In2.Cu     2171.3 mm2 in the Gerber,   2182.1 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   B.Cu       2057.7 mm2 in the Gerber,   2078.9 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok            and the underside is not mirrored: turned over it doesn't fit
-ok   F.Mask       90.4 mm2 in the Gerber,     94.1 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   B.Mask      248.8 mm2 in the Gerber,    258.7 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   F.Paste      67.6 mm2 in the Gerber,     70.8 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   B.Paste     168.1 mm2 in the Gerber,    177.4 in the KiCad file; differences wider than 0.05 mm: 0.000 mm2
-ok   outline: 16 pieces, every end meets exactly one other (closed)
-     x -31.05 to 31.03, y -25.22 to 31.05 mm, middle of a 0.1 mm line
-ok   holes: 292 in the drill files, 292 in the KiCad file; missing [], too many []
-     sizes: {('NPTH', 0.65): 2, ('NPTH', 2.2): 4, ('PTH', 0.3): 282, ('PTH', 0.6): 4}
-     F_Silkscreen: 469.3 mm2 of print, x -30.5 to 30.5 mm
-     B_Silkscreen: 47.7 mm2 of print, x -27.8 to 26.8 mm
+14 files, read with gerbonara 1.6.3
+ok   F_Cu       1914.0 mm2 in the Gerber,   1913.7 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   GND        2260.8 mm2 in the Gerber,   2260.7 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   Power      2167.3 mm2 in the Gerber,   2167.1 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   B_Cu       2059.7 mm2 in the Gerber,   2059.4 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok             and the underside is not mirrored: turned over it does not fit
+ok   F_Mask       90.3 mm2 in the Gerber,     90.2 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   B_Mask      233.9 mm2 in the Gerber,    233.7 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   F_Paste      67.5 mm2 in the Gerber,     67.5 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   B_Paste     155.1 mm2 in the Gerber,    154.9 in the KiCad file; differences wider than 0.03 mm: 0.000 mm2
+ok   holes: 301 in the drill files, 301 in the KiCad file; missing 0, not a pad or via: 0
+     sizes: {('NPTH', 0.65): 2, ('NPTH', 2.2): 4, ('PTH', 0.3): 291, ('PTH', 0.6): 4}
+ok   outline: 16 pieces, open ends: []; x -31.05 to 31.05, y -25.25 to 31.05 mm from the middle
 problems: 0
