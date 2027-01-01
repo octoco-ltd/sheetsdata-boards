@@ -6,8 +6,8 @@
 	(paper "A4")
 	(title_block
 		(title "CO2 sensor on its own supply")
-		(date "2026-12-26")
-		(rev "0.6")
+		(date "2027-01-01")
+		(rev "0.7")
 		(company "SheetsData  |  Air dial, a desk light that shows CO2")
 		(comment 1 "Every pin from its maker's datasheet: page in the field \"Pinout\". Sums: calc/power.py")
 		(comment 2 "NOTES.md has the reason behind every choice")

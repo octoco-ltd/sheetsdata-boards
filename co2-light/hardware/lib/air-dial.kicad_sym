@@ -2854,7 +2854,7 @@
 					)
 				)
 			)
-			(pin bidirectional line
+			(pin input line
 				(at 17.78 -33.02 180)
 				(length 2.54)
 				(name "IO23"
@@ -5123,7 +5123,7 @@
 			)
 		)
 	)
-	(symbol "USB4105-GF-A-060"
+	(symbol "USB4105-GF-A-120"
 		(pin_names
 			(offset 0.762)
 		)
@@ -5139,7 +5139,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "USB4105-GF-A-060"
+		(property "Value" "USB4105-GF-A-120"
 			(at 2 -26.8 0)
 			(effects
 				(font
@@ -5175,7 +5175,7 @@
 				)
 			)
 		)
-		(property "MPN" "USB4105-GF-A-060"
+		(property "MPN" "USB4105-GF-A-120"
 			(at 0 0 0)
 			(hide yes)
 			(effects
@@ -5193,7 +5193,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3025063"
+		(property "LCSC" "C5184243"
 			(at 0 0 0)
 			(hide yes)
 			(effects
@@ -5211,7 +5211,7 @@
 				)
 			)
 		)
-		(symbol "USB4105-GF-A-060_0_1"
+		(symbol "USB4105-GF-A-120_0_1"
 			(rectangle
 				(start -12.7 20.32)
 				(end 12.7 -25.4)
@@ -5224,7 +5224,7 @@
 				)
 			)
 		)
-		(symbol "USB4105-GF-A-060_1_1"
+		(symbol "USB4105-GF-A-120_1_1"
 			(pin passive line
 				(at 15.24 17.78 180)
 				(length 2.54)
@@ -5709,6 +5709,126 @@
 					(effects
 						(font
 							(size 1 1)
+						)
+					)
+				)
+			)
+		)
+	)
+	(symbol "PESD5V0S2BT"
+		(pin_names
+			(offset 0.762)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "D"
+			(at -7.62 6.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "PESD5V0S2BT"
+			(at 0 -6.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "air-dial:SOT-23_Diodes"
+			(at 0 0 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S2BT.pdf"
+			(at 0 0 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Two bidirectional ESD clamps, 5 V, SOT-23"
+			(at 0 0 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "PESD5V0S2BT_0_1"
+			(rectangle
+				(start -7.62 5.08)
+				(end 7.62 -5.08)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "PESD5V0S2BT_1_1"
+			(pin passive line
+				(at -10.16 2.54 0)
+				(length 2.54)
+				(name "K1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -10.16 -2.54 0)
+				(length 2.54)
+				(name "K2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -7.62 90)
+				(length 2.54)
+				(name "K"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
 						)
 					)
 				)
