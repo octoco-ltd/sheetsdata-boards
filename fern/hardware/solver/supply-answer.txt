@@ -1,0 +1,29 @@
+given copper 20 degrees, 0.018 mm of it in the holes, legs conduct 25.9% of what copper does, pads metal
+net   /RAW  state radio  heat 0.000208634  off by at most 0.25%
+pin   J2.1  net /RAW  state radio  amps 0.345  volts 0
+track 128.82 96.70  F.Cu  net /RAW  state radio  amps 0.345  off by at most 0.00089  A/mm2 19.7
+area  129.30 96.70  F.Cu  net /RAW  state radio  amps for each mm 0.6678  off by at most 0.041  A/mm2 19.1
+via   129.50 96.00  F.Cu to B.Cu  net /GND  state radio  amps 0.1027  off by at most 0.00093  A/mm2 5.71
+part  J2.1 to J2.2  state radio  amps -0.345  off by at most 5.1e-07  volts 3.6  off by at most 0  watts -1.242
+part  J2.1 to J2.2  state probe  amps -0.04  off by at most 5.1e-08  volts 3.54  off by at most 0  watts -0.1416
+limit  U1.1 to U1.19  state radio  volts 3.2619  off by at most 8.9e-05  allowed above 3  room 8.73%  kept
+limit  U1.1 to U1.19  state probe  volts 3.3357  off by at most 5.5e-05  allowed above 3  room 11.2%  kept
+limit  U1.1 to U1.19  state charge  volts 3.3077  off by at most 5.5e-05  allowed above 3  room 10.3%  kept
+limit  J3.2 to J3.1  state radio  volts 3.5678  off by at most 7e-05  allowed above 3.3  room 8.12%  kept
+limit  J3.2 to J3.1  state probe  volts 3.4457  off by at most 5.3e-05  allowed above 3.3  room 4.42%  kept
+limit  J3.2 to J3.1  state charge  volts 3.7076  off by at most 5.5e-05  allowed above 3.3  room 12.4%  kept
+limit  track F.Cu of /RAW  state radio  A/mm2 19.714  off by at most 0.049  at 128.82 96.70  allowed below 35  room 43.7%  kept
+limit  track F.Cu of /RAW  state probe  A/mm2 2.2857  off by at most 0.0057  at 128.82 96.70  allowed below 35  room 93.5%  kept
+limit  track F.Cu of /VBUS  state charge  A/mm2 8.2857  off by at most 0.031  at 108.20 78.80  allowed below 35  room 76.3%  kept
+share U1.19 of U1.19+U1.9  state radio  amps -0.301487  off by at most 0.00057  87.4%
+why   U1.1 against U1.19  state radio  volts 3.261942  off by at most 3.9e-05  the copper takes 0.00873345
+lost  55.4%  volts 0.004811  net /V33
+lost  28.4%  volts 0.002472  net /BAT
+lost  9.26%  volts 0.0008046  net /GND
+lost  6.94%  volts 0.0006036  net /RAW
+takes 14.9%  volts 0.001297  net /V33  track 116.95 73.1 to 118.25 61.07  F.Cu  0.6 wide  13.13 long  amps 0.241 to 0.2793
+takes 10.6%  volts 0.0009225  net /BAT  track 124.7 83.9 to 124.7 93.3  F.Cu  0.6 wide  9.4 long  amps 0.2127
+takes 9.69%  volts 0.0008425  net /V33  track 114.4 72.6 to 116.2 63.7  F.Cu  0.5 wide  10.14 long  amps 8.05e-06 to 0.248
+change leaves 0.0051266  off by at most 6.3e-05  41.3% less, volts 3.265548: twice the copper, F.Cu
+change leaves 0.0077166  off by at most 7.3e-05  11.6% less, volts 3.262958: net /V33  twice as wide, track 116.95 73.1 to 118.25 61.07  F.Cu  0.6 wide  13.13 long  amps 0.241 to 0.2793
+change leaves 0.0081095  off by at most 7.5e-05  7.14% less, volts 3.262566: net /BAT  twice as wide, track 124.7 83.9 to 124.7 93.3  F.Cu  0.6 wide  9.4 long  amps 0.2127
