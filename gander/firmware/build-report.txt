@@ -89,7 +89,7 @@ outbox. HTTP checks covered setup access, request markers, idle expiry
 and public state. The authentication model counted 61 checks in
 3,840 simulated seconds of rotating addresses.
 
-test/mutants.py put 361 faults into the C code, one at a time. An
+test/mutants.py put 369 faults into the C code, one at a time. An
 assertion of the tests caught every one.
 
 Radio and simulated day
