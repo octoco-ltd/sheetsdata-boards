@@ -12793,6 +12793,17 @@
 		(layer "Edge.Cuts")
 		(uuid "bf79c519-d29c-4c1c-8718-39d1bacfe791")
 	)
+	(gr_text "TEMP"
+		(at 136.02 89.3 90)
+		(layer "F.SilkS")
+		(uuid "1f3c5b69-daed-4353-9aad-34b2a9103c31")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
 	(gr_text "SOIL cable"
 		(at 113.2 99.4 0)
 		(layer "F.SilkS")
@@ -12974,7 +12985,7 @@
 		)
 	)
 	(gr_text "USB-C"
-		(at 109.45 82.9 90)
+		(at 109.38 82.9 90)
 		(layer "F.SilkS")
 		(uuid "f8837fb6-11b1-47a1-8d32-b96821fe8bef")
 		(effects
@@ -12988,17 +12999,6 @@
 		(at 131.35 79.9 90)
 		(layer "F.SilkS")
 		(uuid "4518851a-dbd0-48ce-a4c8-b6cf1d077aaa")
-		(effects
-			(font
-				(size 1 1)
-				(thickness 0.16)
-			)
-		)
-	)
-	(gr_text "TEMP"
-		(at 135.95 89.3 90)
-		(layer "F.SilkS")
-		(uuid "1f3c5b69-daed-4353-9aad-34b2a9103c31")
 		(effects
 			(font
 				(size 1 1)
@@ -15119,6 +15119,14 @@
 		(uuid "6674d979-7067-4955-b31f-15df59cb47fb")
 	)
 	(via
+		(at 128.699999 95.4)
+		(size 0.6)
+		(drill 0.3)
+		(layers "F.Cu" "B.Cu")
+		(net "/GND")
+		(uuid "69696521-7e4b-48ba-ad42-02ae7234ad3a")
+	)
+	(via
 		(at 135.4 98)
 		(size 0.6)
 		(drill 0.3)
@@ -15382,6 +15390,14 @@
 		(layers "F.Cu" "B.Cu")
 		(net "/GND")
 		(uuid "c3009f25-5d13-421b-b91f-fe9bc8834b9e")
+	)
+	(via
+		(at 128.699999 94.6)
+		(size 0.6)
+		(drill 0.3)
+		(layers "F.Cu" "B.Cu")
+		(net "/GND")
+		(uuid "c47eda03-2647-460b-b617-cdc71d0d877d")
 	)
 	(via
 		(at 113.6 80.1)

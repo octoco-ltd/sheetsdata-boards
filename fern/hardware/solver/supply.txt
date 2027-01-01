@@ -1,5 +1,5 @@
 # Fern revision C: the battery's current at its lowest voltage, and the charge current
-# build/dc ../Fern.kicad_pcb supply.txt
+# build/dc ../Fern.kicad_pcb supply.txt --why U1.1 --against U1.19
 pin      radio   probe   charge
 J2.1     J2.2    volts   3.60    3.54    3.70     # the pack under load, where the firmware still allows it
 Q1.3     Q1.2    ohms    0.085                    # AO3401A at -2.5 V, the most it has

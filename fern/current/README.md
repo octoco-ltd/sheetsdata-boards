@@ -42,7 +42,7 @@ was 20 mV. The parts on the way take more: Q1 29 mV and the regulator at least 1
 | RAW, from the battery's plug to Q1 | 0.6 mV |
 | BAT, from Q1 to the regulator | 3.2 mV |
 | 3.3 V, from the regulator to the module | 5.3 mV |
-| ground, from the module to the plug | 1.1 mV |
+| ground, from the module to the plug | 0.7 mV |
 
 ## What is simplified
 

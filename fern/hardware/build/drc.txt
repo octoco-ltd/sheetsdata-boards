@@ -1,6 +1,6 @@
 ** Drc report for Fern.kicad_pcb **
-** Created on 2027-01-01T12:59:30 **
-** Report includes: Errors, Warnings **
+** Created on 2027-01-01T13:25:46 **
+** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 0 DRC violations **
 
