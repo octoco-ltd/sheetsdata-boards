@@ -28719,7 +28719,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0402FR-0769K8L"
+		(property "MPN" "ERJ2RKF6982X"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
@@ -28731,7 +28731,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Yageo"
+		(property "Manufacturer" "Panasonic"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
@@ -28743,7 +28743,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C185402"
+		(property "LCSC" "C2077107"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)

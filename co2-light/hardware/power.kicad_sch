@@ -6839,7 +6839,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0402FR-0769K8L"
+		(property "MPN" "ERJ2RKF6982X"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(effects
@@ -6848,7 +6848,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Yageo"
+		(property "Manufacturer" "Panasonic"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(effects
@@ -6857,7 +6857,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C185402"
+		(property "LCSC" "C2077107"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(effects

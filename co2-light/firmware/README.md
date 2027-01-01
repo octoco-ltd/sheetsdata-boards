@@ -22,6 +22,8 @@ python3 -m esptool --chip esp32c6 -p PORT write_flash 0x0 release/co2-light-esp3
 
 4. Unplug it and plug it in where it will live: a phone charger with 5 V and at least 1 A, or a computer's USB-C port. A hub without its own supply is too weak.
 
+**If the light goes dark while the computer is on:** some computers, above all Linux laptops with a power-saving tool, put a quiet USB device to sleep, and the light takes that for the computer's own sleep. Use a charger, or a USB-C port with a USB-C cable: most newer ones offer 1.5 A, and there it stays on.
+
 If the light no longer listens to its lid, open the case and join the pads BOOT and GND on the underside of the board while you plug in the cable. It then waits for firmware too.
 
 Stop if a checksum doesn't agree. On Linux use `sha256sum -c`. The full image erases your Wi-Fi and height. To load a new version and keep them, write only the program: `write_flash 0x10000 release/co2-light-esp32c6-app.bin`.
@@ -37,7 +39,7 @@ Stop if a checksum doesn't agree. On Linux use `sha256sum -c`. The full image er
 
 The page shows what is stored, except the password. Leave the password empty to keep it. The network is open, so somebody nearby could read your Wi-Fi password while you send it.
 
-"Degrees the light warms its sensor" starts at 12, our calculated value (`calc/warmth.txt` in the hardware folder). Once the light has run for an hour, compare its page with a good thermometer beside it: if the page reads 2 degrees too warm, write 14. The light follows its own brightness and radio from there. It changes temperature and humidity, not the CO2.
+"Degrees the light warms its sensor" starts at 12, our calculated value (`calc/warmth.txt` in the hardware folder). Once the light has run for an hour, compare its page with a good thermometer beside it: if the page reads 2 degrees too warm, write 14. The light follows its own brightness and radio from there. Until you have compared it, the temperature may be wrong by up to 5 degrees, and after that by about 2: it's a hint and no thermometer. The setting changes temperature and humidity, not the CO2.
 
 Afterwards the light has a page in your network: **http://air-dial**, or the address that your router shows for "air-dial". The page asks for new values every half a minute. `/values` gives the same as JSON:
 
@@ -54,7 +56,7 @@ Afterwards the light has a page in your network: **http://air-dial**, or the add
 
 A CO2 sensor drifts, by a little every month. This one corrects itself: it takes the freshest air of a week for outdoor air. That works only if the room really is aired now and then.
 
-- **Open the window wide for a quarter of an hour, once a week at least.** The light notices it by itself.
+- **Once a week at least, open the window wide until only one or two lights are left on the dial.** That takes about a quarter of an hour, and it's the better the longer. The light notices it by itself.
 - **The first light turns blue** when it hasn't met fresh air for a week. It goes on measuring, but it has stopped correcting itself, so that it can't take stale air for fresh. Air the room, and the blue goes away.
 - **Blue and blinking, without an arc:** it reads less than outdoor air can have. Then calibrate it by hand.
 
