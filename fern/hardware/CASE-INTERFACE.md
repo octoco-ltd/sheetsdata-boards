@@ -1,6 +1,6 @@
 # Fern · Rev C · measures for a case
 
-For anybody who draws a case of their own. Ours is in [case/](../case): 75 × 75 × 26 mm, and [board.step](../case/board.step) is this board with its parts.
+For anybody who draws a case of their own. Ours is in [case/](../case): 77 × 76 × 26 mm with the gutter over the USB-C port (75 × 75 without it), and [board.step](../case/board.step) is this board with its parts.
 
 All dimensions in mm. Look at the front of the board, antenna up. The origin is the lower left corner of the board on its front surface. X goes right, Y up, Z toward you. The placement file and [PIN1.csv](PIN1.csv) use the same corner.
 
