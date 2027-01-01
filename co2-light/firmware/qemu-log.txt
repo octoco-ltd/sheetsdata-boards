@@ -1,0 +1,49 @@
+The program of the CO2 light, 0.3.0, in an emulator: Espressif's QEMU 9.2.2, ESP32-C3. ESP-IDF v5.5.7. Lines left out are marked [...].
+ADAPTED, because no free emulator that we tried runs the ESP32-C6: the same source built for the ESP32-C3; two other pin numbers; the
+register for "wait for new firmware"; inputs always read high (lid open, no limiter); the ADC isn't used (the board counts as
+revision 0.6); colours are printed, not sent to lights. Run 2 also has a hang built in after 30 seconds. Nothing answers as a sensor.
+THIS DOES NOT SHOW: the image for the ESP32-C6, its clocks, pins, USB, ADC or watchdog hardware, the lights, a sensor that answers,
+a sleeping computer, Wi-Fi, currents, or any time exactly. Those need the board.
+It shows: start, the stored counter of short starts, the path for a dead sensor, and that the watchdog ends a main loop that hangs.
+"lights:" gives each lit light with its number, 1 to 21, and its colour as red, green, blue. Reset reason 1 is power-on, 6 the watchdog.
+
+== Run 1: no sensor, no height stored, more than 90 seconds. Light 1 blinks, light 21 glows, nothing is green; no restart ==
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (219) app_init: App version:      0.3.0
+I (220) app_init: ESP-IDF:          v5.5.7
+I (261) port: board revision 0.6
+I (287) dial: start, reason 1
+E (2451) scd41: scd41_on(48): no answer
+E (2452) dial: no answer from the sensor
+lights: 21=0a0a0a at 2383 ms
+lights: 1=141414 21=0a0a0a at 3211 ms
+lights: 21=0a0a0a at 4725 ms
+lights: 1=141414 21=0a0a0a at 6255 ms
+lights: 21=0a0a0a at 7526 ms
+lights: 1=141414 21=0a0a0a at 9046 ms
+lights: 21=0a0a0a at 10562 ms
+lights: 1=141414 21=0a0a0a at 12069 ms
+E (12612) scd41: scd41_on(48): no answer
+[... the same: a new try about every ten seconds ...]
+lights: 21=0a0a0a at 97556 ms
+lights: 1=141414 21=0a0a0a at 99063 ms
+
+== Run 2: the main loop hangs on purpose after 30 seconds. The watchdog ends it ten seconds later ==
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+I (215) app_init: App version:      0.3.0
+[...]
+lights: 21=0a0a0a at 28700 ms
+W (30092) dial: hangs on purpose
+E (40091) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (40091) task_wdt:  - main (CPU 0)
+E (40091) task_wdt: Aborting.
+Rebooting...
+rst:0xc (RTC_SW_CPU_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)
+[... the clock that starts the hang runs on through a restart here, so every later start hangs at once; the watchdog
+ then needs 5 seconds, not 10: probably a peculiarity of the emulator ...]
+I (5323) port: board revision 0.6
+W (5336) dial: 3 short starts in a row: a weak port? The radio stays off
+I (5336) dial: start, reason 6
+W (5336) dial: hangs on purpose
+E (10335) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+E (10335) task_wdt:  - main (CPU 0)
