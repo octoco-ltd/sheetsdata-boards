@@ -21,7 +21,7 @@ The 3MF file has all four on one plate. For your CAD program there are two STEP 
 
 ## Print
 
-0.4 mm nozzle, 0.2 mm layers, 3 walls, 20 % filling, **no supports**. `print-settings.ini` has every value.
+0.4 mm nozzle, 0.2 mm layers, 3 walls, 20 % filling, **no supports**. `print-settings.ini` has every value, for PrusaSlicer and a printer with a bed of 256 mm. Keep your own printer's profile and take over the layers, walls, filling and "no supports".
 
 - **PETG** for the lid and the base, because both have springs. PLA is fine for the body and the ring; take your printer's own PLA profile for it, because the settings here are for PETG.
 - **No ABS, ASA or resin:** their vapours harm the sensor. **Nothing filled with carbon or metal:** it blocks the antenna.
@@ -40,6 +40,8 @@ Let the printed parts air for some days first. Use no glue anywhere inside: its 
 
 Cut the board out of its frame at all four tabs with side cutters, and file what is left of the tabs flat, away from the lights and the sensor. The board has 0.4 mm of room in the body. Load the firmware now, while you can still reach the button.
 
+Look whether the board lives before you close it: plug it in, free of its frame, on something that isn't metal. The first light glows pale, and the last one too as long as nobody has set the height. After some seconds the first light turns green, and more of them if the room needs air. Unplug it again.
+
 1. Lay the **body** on its face on a soft cloth.
 2. Drop the **lid** in, face down. It fits in one way only: the two notches in its rim go past the two posts in front.
 3. Push the **light ring** into its slot, legs up. Its thin ribs give way a little. Its curtain, the wide one, goes to the USB side. Press on the ring and not on its legs, which could break.
@@ -48,6 +50,8 @@ Cut the board out of its frame at all four tabs with side cutters, and file what
 6. Try the lid now: hold the light upright and press. It should click and come back by itself.
 7. Hold the **base** over it: the wide opening goes to the USB socket, the rib inside its wall to the gap opposite. Push down evenly until all four hooks have clicked.
 8. Stick the **feet** into the four circles.
+
+**Front and back:** the USB socket is at the back. In front the rim says "CO₂ ppm".
 
 **Open it again:** unplug the cable. Put a thin coin (less than 2 mm) into the slot in the seam, to the right of the USB socket when you look at the light from above with the socket at the back, and turn it. The base comes off on that side first; then pull it straight off. To go on, undo the four screws and lift out the board, then the light ring, then the lid. The four hooks are made for opening now and then, not for every day.
 

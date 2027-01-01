@@ -26,6 +26,26 @@ risk.
 
 It is not a safety device.
 
+## What you need
+
+| | |
+|---|---|
+| Boards, with all parts soldered on | 5 is the smallest order at JLCPCB. The parts are about 27 US dollars a board, 16 of them for the CO2 sensor; board, assembly and shipping come on top. **Get the sensor first:** it's often sold out there ([hardware/README.txt](hardware/README.txt)) |
+| Printed case | about 35 g of white PETG, two and a half hours on an ordinary printer |
+| Four screws M2 x 6 | cheese head or pan head, 4.4 mm wide at most, and the screwdriver for them |
+| Four rubber feet that stick | round, 10 mm across, 3 mm high |
+| A USB-C data cable | thin and soft, so that it doesn't pull at the light. Its plug may be 12.3 mm wide and 6.5 mm thick at most |
+| A charger with 5 V and at least 1 A, or a computer | and a computer once, to load the firmware |
+| Tools | side cutters and a small file for the board's frame, tweezers, a permanent marker for the scale |
+
+## In which order
+
+1. Get the sensors, then order the boards: [hardware/README.txt](hardware/README.txt).
+2. Print the case, try the lid, and let the parts air for some days: [case/README.md](case/README.md).
+3. Cut a board out of its frame and load the firmware: [firmware/README.md](firmware/README.md).
+4. Put it together: [case/README.md](case/README.md#put-it-together).
+5. Hold the lid for three seconds and enter your height above sea level: [firmware/README.md](firmware/README.md#set-it-up).
+
 ## New in 0.7
 
 - The supply carries the radio, the sensor and the lights at the same time. In 0.6 the firmware had to keep them apart.

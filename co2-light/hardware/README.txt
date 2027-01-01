@@ -16,6 +16,34 @@ To order it (JLCPCB, Standard PCBA, both sides)
   gerbers/frame/         order THIS one: the board in the frame that an assembler needs. Zip the folder's files
   BOM.csv                the parts
   CPL.csv                where they go and how they are turned
-  order/                 the note for the assembler, with its two pictures. Send all three along
+  order/                 the note for the assembler with its two pictures, and the short form for the remark
   parts-and-alternatives.csv   second choices, and what was in stock on 1 January 2027
   gerbers/board/         the bare board without a frame, for those who solder it themselves
+
+  1. FIRST THE CO2 SENSOR. U2 (SCD41-D-R2, C3659294) is often sold out at JLCPCB, and was on 1 January 2027.
+     Without it the light is no use. Get one for each board into your JLCPCB parts library first (their
+     global sourcing, or bought elsewhere and sent in), and order the boards only when it is there.
+
+  2. THE BOARD
+     Base material FR-4, 4 layers, 76.1 x 76.1 mm. Delivery format: Panel by Customer, 1 x 1
+     Thickness 1.6 mm. Colour black, silkscreen white. Surface finish ENIG
+     Outer copper 1 oz, inner copper 0.5 oz. Stack-up JLC04161H-7628. Via covering: tented
+     Mark on PCB: order number at a place of our choice (the board says JLCJLCJLCJLC there, on the frame)
+     Layers from top to bottom: F_Cu, GND, Power, B_Cu
+
+  3. THE ASSEMBLY
+     PCBA type Standard, both sides, as many as boards. Tooling holes: added by customer. The frame, its
+     holes and its marks are ours: nothing to add
+     Confirm parts placement: yes. Photo confirmation: yes, if the form offers it
+     Board cleaning: no. Cut out of the frame before delivery (depanel): no
+     All 31 lines of BOM.csv have to be confirmed, or that part stays off
+
+  4. THE NOTE
+     The form's remark takes about 500 characters. Paste order/remark.txt. Attach order/assembly-note.md and the
+     two pictures if the form lets you; if not, send them to JLCPCB's support with your order number right
+     after you have ordered, and ask for an answer before they solder.
+
+  5. IN THE PREVIEW compare pin 1 of U1 to U9 and the plus of C44 with order/underside-marks.png, and look
+     that the plug and the antenna point off the board.
+
+  The names of the fields are those we know; JLCPCB changes its form now and then.

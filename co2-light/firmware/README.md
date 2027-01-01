@@ -8,25 +8,56 @@ Small on purpose: the dial, the sensor, the lid, the night, and Wi-Fi that stays
 
 ## Load it
 
-You need a USB-C data cable, a computer and Python 3. The board shows up as a serial port by itself; there is no driver to install.
+You need a USB-C data cable (many charging cables have no data wires), a computer and Python 3. There is no driver to install. Do it before the board goes into its case, and cut it out of its frame first: the frame is in the way of the plug.
 
-1. Plug a new board into the computer. It has no firmware yet, so it can be loaded straight away, best before you put it in its case.
-2. If there is firmware on it already, hold the lid down (or the button on the board) while you plug in the cable, and let go after about three seconds. The light stays dark: it waits for firmware.
-3. In the folder of this file (replace PORT: `/dev/cu.usbmodem...` on a Mac, `/dev/ttyACM0` on Linux, `COM3` or similar on Windows):
+**1. Get the tool.** Open a terminal in the folder of this file.
+
+Mac and Linux:
 
 ```
-python3 -m pip install "esptool>=4.8,<5"
-(cd release && shasum -a 256 -c SHA256SUMS)
-python3 -m esptool --chip esp32c6 -p PORT write_flash 0x0 release/co2-light-esp32c6.bin
+python3 -m venv esp
+esp/bin/python -m pip install "esptool>=4.8,<5"
 ```
 
-4. Unplug it and plug it in where it will live: a phone charger with 5 V and at least 1 A, or a computer's USB-C port. A hub without its own supply is too weak.
+Windows:
 
-**If the light goes dark while the computer is on:** some computers, above all Linux laptops with a power-saving tool, put a quiet USB device to sleep, and the light takes that for the computer's own sleep. Use a charger, or a USB-C port with a USB-C cable: most newer ones offer 1.5 A, and there it stays on.
+```
+py -m venv esp
+esp\Scripts\python -m pip install "esptool>=4.8,<5"
+```
 
-If the light no longer listens to its lid, open the case and join the pads BOOT and GND on the underside of the board while you plug in the cable. It then waits for firmware too.
+**2. Check the files.** The numbers have to agree with those in `release/SHA256SUMS`. Stop if they don't.
 
-Stop if a checksum doesn't agree. On Linux use `sha256sum -c`. The full image erases your Wi-Fi and height. To load a new version and keep them, write only the program: `write_flash 0x10000 release/co2-light-esp32c6-app.bin`.
+```
+shasum -a 256 release/*.bin                                       (Mac)
+sha256sum release/*.bin                                           (Linux)
+certutil -hashfile release\co2-light-esp32c6.bin SHA256           (Windows)
+```
+
+**3. Plug the board in so that it waits for firmware.**
+
+- **A new board:** join the pads BOOT and GND on its underside with tweezers or a bit of wire while you plug in the cable, then let go. They are 2.5 mm apart, beside the radio module. An empty chip starts again and again otherwise, and its port comes and goes.
+- **A board with firmware:** hold the lid (or the button) while you plug in the cable, and let go after about three seconds. The light stays dark. BOOT and GND work here too, if the light no longer listens to its lid.
+
+**4. Find its port.** This lists them; the right one has `303A:1001` beside it. It's called `/dev/cu.usbmodem...` on a Mac, `/dev/ttyACM0` or similar on Linux, `COM3` or similar on Windows.
+
+```
+esp/bin/python -m serial.tools.list_ports -v                      (Mac, Linux)
+esp\Scripts\python -m serial.tools.list_ports -v                  (Windows)
+```
+
+**5. Load it,** with your port in the place of PORT:
+
+```
+esp/bin/python -m esptool --chip esp32c6 -p PORT write_flash 0x0 release/co2-light-esp32c6.bin                (Mac, Linux)
+esp\Scripts\python -m esptool --chip esp32c6 -p PORT write_flash 0x0 release\co2-light-esp32c6.bin           (Windows)
+```
+
+**6. Unplug it** and plug it in where it will live: a phone charger with 5 V and at least 1 A, or a computer's USB-C port. A hub without its own supply is too weak. The first light glows pale, and after some seconds the dial shows the first number.
+
+The full image erases your Wi-Fi and height. To load a new version and keep them, write only the program: `write_flash 0x10000 release/co2-light-esp32c6-app.bin`.
+
+**If no port appears:** try another cable, then step 3 again. On Linux, "permission denied" means that you aren't in the group of the serial ports: `sudo usermod -aG dialout $USER`, then log in again (the group is called `uucp` on Arch).
 
 ## Set it up
 
@@ -39,18 +70,20 @@ Stop if a checksum doesn't agree. On Linux use `sha256sum -c`. The full image er
 
 The page shows what is stored, except the password. Leave the password empty to keep it. The network is open, so somebody nearby could read your Wi-Fi password while you send it.
 
+**A wrong password shows nowhere:** the page http://air-dial just doesn't come. The light goes on without Wi-Fi and tries again more and more rarely. Unplug it and plug it in to make it try at once, or set it up again.
+
 "Degrees the light warms its sensor" starts at 12, our calculated value (`calc/warmth.txt` in the hardware folder). Once the light has run for an hour, compare its page with a good thermometer beside it: if the page reads 2 degrees too warm, write 14. The light follows its own brightness and radio from there. Until you have compared it, the temperature may be wrong by up to 5 degrees, and after that by about 2: it's a hint and no thermometer. The setting changes temperature and humidity, not the CO2.
 
 Afterwards the light has a page in your network: **http://air-dial**, or the address that your router shows for "air-dial". The page asks for new values every half a minute. `/values` gives the same as JSON:
 
 ```
 {"state":"ok","co2_ppm":812,"temperature_c":22.4,"humidity_percent":46,"age_s":3,"unaired_h":14}
-{"state":"no reading yet","co2_ppm":null,"unaired_h":14}
-{"state":"sensor fault","co2_ppm":null,"unaired_h":14}
-{"state":"reads too low","co2_ppm":null,"unaired_h":14}
+{"state":"no reading yet","co2_ppm":null}
+{"state":"sensor fault","co2_ppm":null}
+{"state":"reads too low","co2_ppm":null}
 ```
 
-`unaired_h` counts the hours of measuring since it last met fresh air. Ask as often as you like, but a new reading comes only every five seconds.
+`unaired_h` counts the hours of measuring since it last met fresh air; it comes only with "ok". Ask as often as you like, but a new reading comes only every five seconds.
 
 ## Give it fresh air once a week
 
@@ -64,9 +97,9 @@ A CO2 sensor drifts, by a little every month. This one corrects itself: it takes
 
 1. The sensor has to be at least five days old. Put the running light outdoors in the shade, or at a wide-open window, and wait ten minutes. Keep people's breath away from it.
 2. Hold the lid for three seconds, join **Air dial**, open http://192.168.4.1, tick "The light stands in fresh air now" and press Store.
-3. Leave it alone. A blue arc grows for five minutes. When it is full, the sensor has been told that this is outdoor air, 430 ppm.
+3. Leave it alone. A blue arc grows for five minutes. If the air kept still meanwhile, that was it; otherwise the light goes on waiting for three quiet minutes, up to a quarter of an hour in all. **It is done when the normal dial comes back:** now the sensor knows that this is outdoor air, 430 ppm.
 
-If the first light turns blue for a minute instead, the air didn't keep still or wasn't fresh, and nothing was changed. Try again.
+If the first light is blue for a minute then, the air didn't keep still or wasn't fresh, and nothing was changed. Try again.
 
 ## What you do, what it does
 
@@ -89,6 +122,16 @@ If the first light turns blue for a minute instead, the air didn't keep still or
 | the middle one blinks | three short starts in a row, so probably a weak supply: the radio stays off |
 | the last one, pale and steady | nobody has set the height above sea level yet. Higher up the number is too low, so the air looks better than it is |
 | the last one blinks | the lid is stuck; everything else goes on |
+
+**The middle light blinks:** the light has started three times in a row for less than a minute each. That happens with a weak supply, and also if you plug it in and out while you try things. The radio stays off then, and holding the lid doesn't open the set-up. Leave it on for a minute, unplug it and plug it in again.
+
+**It stays dark:**
+
+- Somebody switched it off: press the lid once.
+- The lid was held down while it was plugged in, so it waits for firmware: plug it in again without touching it.
+- The computer is asleep, and its port gives less than 1.5 A. It comes back with the computer.
+- The computer is awake and it's dark all the same: some computers, above all Linux laptops with a power-saving tool, put a quiet USB device to sleep, and the light takes that for the computer's own sleep. Use a charger, or a USB-C port with a USB-C cable: most newer ones offer 1.5 A, and there it stays on.
+- It has no firmware yet.
 
 ## Rules it keeps, and why
 
