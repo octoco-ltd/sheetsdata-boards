@@ -16,11 +16,11 @@ the hash of its ELF file, and the ELF files differ.
 Offset       Bytes    Contents
 0x000000    13,408    Bootloader
 0x008000     3,072    Partition table
-0x010000   892,784    Application
-0x000000   958,320    Merged image
+0x010000   892,912    Application
+0x000000   958,448    Merged image
 
-6e770410e9c009d7967e2114d95ca9c0bb170a76cbc211ee3333fab552c2447e  gander-esp32s3-app.bin
-a2808758f03b50cf7bbced331b759ca06334dc90d11af32c99b145da74c16b51  gander-esp32s3.bin
+01f3ed51440170f0736bd921ae37a20da3b898adeae34f4a4d63fb4944bb88ff  gander-esp32s3-app.bin
+42f199597cd1106414caf9fca1e803c1b6843acdeffd66412e4b521e7c951102  gander-esp32s3.bin
 
 test/installer.py used the NVS generator and an in-memory programmer.
 It verified a blank identity write and readback, refusal to overwrite
@@ -129,7 +129,7 @@ glitches, hourly supply interruptions and openings every 18 minutes.
 The broker model alternated 30 seconds absent and 30 seconds answering
 immediately. No join was accepted.
 
-4,320,000 guard ticks 131 events and 131 simulated broker receipts 2,553
+4,320,000 guard ticks 131 events and 131 simulated broker receipts 2,554
 state publications and 1,920 discovery and availability messages 261
 guard checkpoints and 481 radio persistence calls 160 join transmissions
 235,672 ms reserved airtime with a peak rolling sum of 11,936 ms
@@ -139,7 +139,7 @@ OpenETH scenarios
 
 test/qemu.py passed with a local MQTT broker, HTTP, a simulated board,
 preset settings and pack proof. Deliberate crashes in every state shared
-a temporary flash file. The broker saw 35 event publications. The public
+a temporary flash file. The broker saw 33 event publications. The public
 state exposed only the panel mode. Reconnection succeeded with eight idle
 web clients. Interrupted exit resumed armed and interrupted entry resumed
 in alarm. Retained and duplicate disarm commands left the alarm active.
@@ -148,7 +148,7 @@ The run went through a change of supply, 16 V AC at the 12 V terminals,
 the box leaving the wall, a measuring chip that falls silent, Home,
 motion bypass, bus loss, sag, AUX, lid, siren fault and clearing via /ha.
 With the network task suspended and the broker connected, the simulated
-radio reported fallback after 5,285 ms.
+radio reported fallback after 5,088 ms.
 
 A second run, test/qemu.py battery, went through every state of the
 battery: good, cold, frozen, hot, without its sensor, pulled out while
@@ -166,7 +166,7 @@ GDB supplied ADC completion and saturated readings.
 
 One boot reached the first drive at 1,778 guest ms. The debugger measured
 3,001 intervals in 60,026 guest ms, averaging 20.002 ms. The range was
-13 to 27 ms and 3 intervals fell outside 15 to 25 ms. The test allows 30.
+13 to 27 ms and 2 intervals fell outside 15 to 25 ms. The test allows 30.
 With other work on the computer there were up to 99 in 20 seconds, at
 other moments in each run: they come from the computer, not from the
 firmware. Drive 3,001 showed 54,018 conversions. Trouble stayed set,
