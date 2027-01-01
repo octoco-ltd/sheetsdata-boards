@@ -9,7 +9,8 @@
 
 static _Atomic(TaskHandle_t) stopped;
 static uint64_t stall_start;
-static atomic_bool opened, entry, motion, lid, cut, aux, bus, flash, cold, outage, sag, floor_mv, flat;
+static atomic_bool opened, entry, motion, lid, cut, aux, bus, flash, cold, outage, sag, floor_mv, flat, wall, ac, dc, deaf;
+static uint8_t ext_reg[32];
 bool sim_flash_error(void) { return flash; }
 void usb_data(bool enabled) { printf("USB %d\n",enabled); }
 void board_init(void) {}
@@ -66,6 +67,14 @@ void sim_input(const char *s)
     if (!strcmp(s, "!nofloor_mv")) floor_mv = false;
     if (!strcmp(s, "!flat")) flat = true;
     if (!strcmp(s, "!noflat")) flat = false;
+    if (!strcmp(s, "!wall")) wall = true;
+    if (!strcmp(s, "!nowall")) wall = false;
+    if (!strcmp(s, "!ac")) ac = true;
+    if (!strcmp(s, "!noac")) ac = false;
+    if (!strcmp(s, "!dc")) dc = true;
+    if (!strcmp(s, "!nodc")) dc = false;
+    if (!strcmp(s, "!deaf")) deaf = true;
+    if (!strcmp(s, "!nodeaf")) deaf = false;
     if (!strcmp(s, "!crash")) abort();
     if (!strcmp(s, "!open")) atomic_store(&opened, true);
     if (!strcmp(s, "!close")) atomic_store(&opened, false);
@@ -102,7 +111,11 @@ void bus_reset(void) {}
 bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
 {
     if (bus) return false;
-    registers[0x1b] = outage ? 0 : 9;
+    registers[0x1b] = outage && !(dc && !ac) ? 0 : 9;
+    // What reaches IN: the adapter once USB is off, else USB's 15 V.
+    int in = dc && (outage || ext_reg[0x0b] & 8) ? 12200 : 15000;
+    registers[0x35] = in>>8;
+    registers[0x36] = in;
     registers[0x3f] = 2;
     registers[0x40] = cold ? 224 : 48;
     int bat = flat ? 6100 : sag ? 6550 : 8000;
@@ -112,11 +125,37 @@ bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
     registers[0x3d] = sys>>8;
     registers[0x3e] = sys;
     if (addr == 8) {
+        if (outage) return false; // U4 lives on USB power
         data[0] = reg ? 0x48 : 0x44;
         return true;
     }
     if (time_ms() >= done) registers[0x2e] &= ~128;
     memcpy(data, registers+reg, len);
+    return true;
+}
+
+bool ext_write(uint8_t reg, uint8_t value)
+{
+    if (bus || deaf) return false;
+    configASSERT(reg < sizeof ext_reg);
+    ext_reg[reg] = value;
+    configASSERT((ext_reg[0x0b] & 12) != 12); // never both supplies off
+    return true;
+}
+bool ext_read(uint8_t reg, uint8_t *value)
+{
+    if (bus || deaf) return false;
+    *value = reg == 0 ? 0x81 : reg == 0x0d ? wall << 5 : ext_reg[reg];
+    return true;
+}
+bool ext_adc(int channel, int *code)
+{
+    if (!ext_write(0x11, channel)) return false;
+    static unsigned phase;
+    static const int wave[] = {16000, 23000, 9000, 0, 0, 0};
+    int mv = channel == 0 ? (ac ? wave[phase++ % 6] : dc ? 12300 : 0) : channel == 1 ? (outage ? 0 : 15000) :
+             snapshot().bell ? 11900 : cut ? 11000 : 2000;
+    *code = mv * 4096 / 11 / 3300;
     return true;
 }
 
@@ -127,7 +166,8 @@ bool bq_write(uint8_t *buf, size_t len)
     if (buf[0] == 0x10) registers[0x10] &= ~8;
     if (registers[0x0f] & 32) {
         configASSERT(registers[1] == 3 && registers[2] == 62 && (registers[4] == 60 || registers[4] == 12));
-        configASSERT(registers[7] == 145 && registers[5] == 106);
+        configASSERT((registers[7] == 145 || (dc && registers[7] == 160)) && registers[5] == 106);
+        configASSERT(registers[7] == 145 || ext_reg[0x0b] & 8 || outage);
         configASSERT((registers[9] & 0x60) == 0x20 && registers[0x17] == 0xd2);
     }
     return true;

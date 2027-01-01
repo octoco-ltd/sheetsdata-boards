@@ -101,7 +101,7 @@ static int publish(const char *topic, const char *body, bool retain)
 
 static void send_updates(View v)
 {
-    char body[768], topic[128];
+    char body[832], topic[128];
     bool connected = atomic_exchange(&announce, false);
     if (connected) {
         sequence = 0;

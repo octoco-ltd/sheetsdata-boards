@@ -10,13 +10,16 @@ static jmp_buf end;
 static unsigned now, done, kicks, reset_count, service;
 static uint8_t reg[0x50];
 static Power report;
-static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED } scenario;
+static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED, EXPANDER } scenario;
+static uint8_t ext[32];
+static unsigned learned, ext_lost, dc_mv, usb_mv;
+static bool was_known;
 
 uint64_t time_ms(void) { return now; }
 TickType_t xTaskGetTickCount(void) { return now; }
 bool loop_alive(void) { return scenario != STALLED; }
 void bus_reset(void) { ++reset_count; }
-void service_error(void) { assert(scenario == UNGUARDED); ++service; }
+void service_error(void) { assert(scenario == UNGUARDED || scenario == EXPANDER); ++service; }
 void post_power(Power p) { report = p; }
 View snapshot(void)
 {
@@ -25,6 +28,7 @@ View snapshot(void)
 
 void bus_init(void)
 {
+    if (scenario == EXPANDER && now) return;
     memset(reg, 0, sizeof reg);
     reg[1] = 0xf8;
     reg[6] = 1;
@@ -49,6 +53,32 @@ void bus_init(void)
     reg[0x10] = 0x30;
     reg[0x26] = 64;
     if(scenario==FLAT){reg[0x3b]=0x17;reg[0x3c]=0xd4;}
+}
+
+bool board_known(void) { return was_known; }
+void board_learn(void) { ++learned; was_known = true; }
+bool ext_read(uint8_t r, uint8_t *v)
+{
+    if (scenario != EXPANDER || ext_lost) return false;
+    *v = r ? r == 13 ? 32 : ext[r] : 0x81;
+    return true;
+}
+bool ext_write(uint8_t r, uint8_t v)
+{
+    if (scenario != EXPANDER || ext_lost) return false;
+    // CE goes high before it becomes an output, and both supplies never go together.
+    if (r == 7) assert(ext[11] & 16 && ext[9] == 12);
+    if (r == 5) assert(ext[7] == 28);
+    if (r == 11) assert((v & 12) != 12 && !(v & ~28));
+    if (r == 11 && !(v & 16)) assert(reg[15] & 32);
+    ext[r] = v;
+    return true;
+}
+bool ext_adc(int ch, int *code)
+{
+    if (!ext_write(17, ch)) return false;
+    *code = (ch == 0 ? dc_mv : ch == 1 ? usb_mv : 2000) * 4096 / 11 / 3300;
+    return true;
 }
 
 bool bus_read(int addr, uint8_t r, uint8_t *dst, size_t n)
@@ -92,6 +122,7 @@ bool bq_write(uint8_t *buf, size_t len)
 
 void pause_ms(unsigned ms)
 {
+    if (scenario == EXPANDER) { assert(ms == 100); now += 100; return; }
     assert(ms == 100 && report.failed && report.budget.floor && reset_count == 1);
     assert(scenario != NORMAL);
     if (scenario != LOST_BUS) assert(!(reg[15]&32) && reg[7] <= 35);
@@ -101,6 +132,27 @@ void pause_ms(unsigned ms)
 
 void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
 {
+    if (scenario == EXPANDER) {
+        static unsigned step;
+        assert(ticks == 20);
+        if (!now) step = 0;
+        bool charging = reg[15] & 32;
+        assert(charging == !(ext[11] & 16) || ext_lost);          // CE follows EN_CHG
+        if (now == 1000) { assert(step++ == 0 && learned == 1 && charging && reg[7] == 145 && (ext[11]&12) == 4 && report.sample.feed == USB && report.sample.wall); dc_mv = 12300; }
+        if (now == 1400) assert((ext[11]&12) == 4);               // not trusted yet
+        if (now == 1560) assert(!(ext[11]&12));                   // both on while it takes over
+        if (now == 1700) { assert((ext[11]&12) == 8 && report.sample.feed == ADAPTER && reg[7] == 35); reg[0x35] = 0x2f; reg[0x36] = 0xa8; }
+        if (now == 2400) assert(reg[7] == 160 && reg[5] == 106);
+        if (now == 8000) { assert(charging); dc_mv = 0; }
+        if (now == 8020) { assert((ext[11]&12) == 4 && reg[7] == 35 && !charging); reg[0x35] = 0x3a; reg[0x36] = 0x98; }
+        if (now == 9000) { assert(reg[7] == 145); ext[5] = 0; }   // U13 had a brown-out
+        if (now == 9400) { assert(ext[5] == 124 && !service && reset_count == 1); ext_lost = 1; }
+        if (now == 9800) { assert(service && report.sample.rev_b && report.sample.feed == NEITHER && !report.failed); assert(reg[7] == 35 && !(reg[15]&32)); ext_lost = 0; }
+        if (now == 24000) { assert(ext[5] == 124 && report.sample.feed == USB && !(ext[11]&16)); longjmp(end, 1); }
+        *wake += ticks;
+        now += ticks;
+        return;
+    }
     assert(ticks == 20 && *wake == now && !report.failed);
     assert(!report.sample.fault[0]);
     if (scenario == UNGUARDED) {
@@ -155,9 +207,13 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
 
 int main(void)
 {
-    for (scenario = NORMAL; scenario <= UNGUARDED; ++scenario) {
-        kicks = reset_count = done = now = 0;
+    for (scenario = NORMAL; scenario <= EXPANDER; ++scenario) {
+        kicks = reset_count = done = now = service = 0;
+        was_known = false;
+        ext_lost = dc_mv = learned = 0;
+        usb_mv = 15000;
+        memset(ext, 0, sizeof ext);
         if (!setjmp(end)) power_task(NULL);
     }
-    puts("Charger register model passed, including six injected failures.");
+    puts("Charger register model passed, including six injected failures and revision B.");
 }

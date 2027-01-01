@@ -219,6 +219,13 @@ def main(c):
         seat=rod((x,y+7,-30),(x,y+7,ZI+0.05),4.0)+rod((x,y+7,ZI+0.05),(x,y+7,ZI+3.0),8.0); say(over(seat,fixed)<0.02 and over(seat,cov)+over(seat,board)+over(seat,lifted)+over(seat,loop)<0.02,'  and hangs 7 mm higher, clear of cover, board and battery')
     for x,y in c['LOCKS']:
         low=rod((x,y,-30),(x,y,ZI+0.05),4.0)+rod((x,y,ZI+0.05),(x,y,ZI+3.0),8.0); way=rod((x,y,ZI+3.0),(x,y,60),7.0); say(over(low,fixed)<0.02 and over(way,board)+over(way,fixed)+over(way,plugs)<0.02,f'the lower screw at {x:g}, {y:g} is reached straight from the front')
+    mx,my,md,mh=c['MX'],c['MY'],c['MD'],c['MH']; magnet=rod((mx,my,c['ZB']),(mx,my,c['ZB']+mh),md)
+    say(all(over(magnet.translate((u,-d+v,0)),fixed)<0.02 for d in range(8) for u in (-1,1) for v in (-1,1)),f'the magnet passes its slot while the base comes down 7 mm, with 1 mm of error each way')
+    say(over(magnet.translate((0,0,1.5)),board)<0.02,f'{-c["BT"]-c["ZB"]-mh:.1f} mm stay free between the magnet and the board')
+    # field on the axis of a disc, N35 (1.17 T): the sensor's element lies 0.6 above the board. It answers from 9.5 mT, and
+    # lets go at 3 mT at the latest (DRV5032 version AJ).
+    field=lambda z:0.585e3*((z+mh)/math.hypot(z+mh,md/2)-z/math.hypot(z,md/2)); at=0.6-c['ZB']-mh
+    say(field(at+3.0)>1.3*9.5,f'the sensor sees {field(at):.0f} mT on the wall, {field(at+3.0):.0f} mT with 3 mm of air more, and needs 9.5'); gone=next(z for z in range(100) if field(at+z)<3.0); say(gone<20,f'it notices at the latest {gone} mm off the wall')
     d=c['KEYS'][1][2]-4.0; say(d>=1.5,f'the right keyhole forgives {d/2:.0f} mm to either side')
     x=c['SX'][0]; lock=rod((x,Y0+2.5-3.0,c['SZ']),(x,Y0+2.5,c['SZ']),5.6)+rod((x,Y0+2.5,c['SZ']),(x,Y0+2.6,c['SZ']),3.0); say(over(lock,cov)<0.02,'the locking screw goes in from below, its head inside the edge')
     bite=2.5+10.0-(IY0+2.5-Y0); say(bite>=5,f'M3 x 10 bites {bite:.1f} mm')

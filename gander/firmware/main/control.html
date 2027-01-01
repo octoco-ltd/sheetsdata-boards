@@ -35,7 +35,8 @@ function show(v){
       ['','The battery is too cold','The battery is too hot','The battery’s temperature sensor is missing or broken','Too warm or too cold to charge the battery for hours'][v.warmth],
       v.testing?'Testing the battery':v.tested===2?'Battery test failed':!v.proof?'Battery test needed':
         v.due>7?'Battery test passed':v.due?'Battery test due in '+v.due+(v.due>1?' days':' day'):'Battery test overdue',
-      v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply':'',
+      v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply':'',['','Runs from USB','Runs from the 12 V adapter','Wrong supply at 12 V IN: it has to be 12 V DC. An old alarm transformer does not work'][v.feed],
+      v.wall?'The box is off the wall':'',
       v.bypass?'Not watched until closed: '+zones(v.bypass):'',off?'Detectors off or warming up: '+off:'',
       v.cut?'Check the siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
       ...Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unknown'?'':(i+1)+' '+v['z'+(i+1)])].filter(Boolean).join(' · ');

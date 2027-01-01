@@ -25,9 +25,43 @@ static bool field(uint8_t reg, unsigned mask, unsigned value)
     return (got & mask) == (want & mask);
 }
 
+// U13 pins 2 and 3 switch the supplies off, 4 pulls CE low, 5 is the wall
+// contact, 6 the siren timer. 0, 1 and 7 measure. An output starts as an input,
+// so both supplies are on and CE is high until this runs.
+static bool rev_b, known;
+static uint8_t outs = 16;
+
+static bool put(uint8_t value)
+{
+    if (!rev_b || value == outs) return true;
+    if (!ext_write(0x0b, value)) return false;
+    outs = value;
+    return true;
+}
+
+static bool expand(void)
+{
+    uint8_t state;
+    bool here = ext_read(0, &state);
+    if (!here && !known) return true; // revision A
+    rev_b = true;
+    outs = 16;
+    bool ok = here && ext_write(0x0b, outs) && ext_write(9, 12) && ext_write(7, 28) &&
+              ext_write(5, 124) && ext_read(5, &state) && state == 124;
+    if (ok && !known) board_learn();
+    known = true;
+    return ok;
+}
+
+static bool charging(bool on)
+{
+    return put(on ? outs & ~16 : outs | 16);
+}
+
 static bool inhibit(void)
 {
     bool off = field(0x0f, 0x21, 0);
+    off = charging(false) && off;
     bool low = field(0x06, 511, 35);
     return field(0x14, 0x26, 0x26) && off && low;
 }
@@ -59,7 +93,7 @@ static bool apply(Budget b)
     if (b.limit.ma > 350 &&
         (!field(0x14, 0x26, 0x24) || !field(6, 511, b.limit.ma / 10))) return false;
     return !b.charge || (field(8, 63, 3) && field(3, 511, b.slow ? 12 : 60) &&
-                         field(0x0f, 0x21, 0x20));
+                         field(0x0f, 0x21, 0x20) && charging(true));
 }
 
 static bool adc(Sample *s, uint64_t now)
@@ -87,6 +121,9 @@ void power_task(void *arg)
     bus_init();
     Power power = {0};
     Sample *s = &power.sample;
+    Adapter adapter = {0};
+    bool missing = false;
+    known = board_known();
     Supply supply = {0};
     uint64_t feed = 0;
     bool configured = false;
@@ -94,8 +131,17 @@ void power_task(void *arg)
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
         uint64_t now = time_ms();
-        uint8_t st[7], flags[2];
+        uint8_t st[7], flags[2], pins = 0, mode = 0;
         View v = snapshot();
+        // Divided by 11, against the 3.3 V rail.
+        int terminal[3] = {0}, socket = 0, bell = 0, rail = v.rail >= 3000 && v.rail <= 3600 ? v.rail : 3300;
+        if (!configured) {
+            bool lost = !expand();
+            if (lost) service_error();
+            missing = lost;
+        }
+        bool ext = rev_b && !missing;
+        if (ext) ext = ext_adc(0, terminal);
         if (!bus_read(0x6b, 0x1b, st, sizeof st)) goto failed;
         s->status = st[0];
         s->phase = st[1] >> 5;
@@ -106,6 +152,7 @@ void power_task(void *arg)
         first = false;
         s->fault[0] = st[5] | flags[0];
         s->fault[1] = st[6] | flags[1];
+        if (ext) ext = ext_adc(0, terminal+1) && ext_adc(1, &socket) && ext_adc(7, &bell);
         bool present = (s->status & 9) == 9;
         if (!configured || (s->status & 32) || present != had_source) {
             had_source = present;
@@ -126,6 +173,21 @@ void power_task(void *arg)
             s->pd1 = 0;
         }
         if (!adc(s, now)) goto failed;
+        if (ext) ext = ext_adc(0, terminal+2) && ext_read(0x0d, &pins) && ext_read(5, &mode) && mode == 124;
+        if (rev_b && !missing && !ext) goto failed;
+        s->rev_b = rev_b;
+        if (ext) {
+            for (int i = 0; i < 3; ++i) terminal[i] = terminal[i] * 11 * rail / 4096;
+            s->feed = choose(&adapter, terminal, socket * 11 * rail / 4096, now);
+            s->wrong = adapter.wrong;
+            s->bell = bell * 11 * rail / 4096;
+            s->wall = pins & 32;
+            if (!put((outs & 16) | switches(&adapter, s->feed, now))) goto failed;
+        } else {
+            // U13 is broken. Both supplies stay on, nothing charges, and the lid still guards.
+            s->feed = NEITHER;
+            s->bell = v.bell ? 12000 : 2000;
+        }
         Budget b = budget(&supply, s, now, v.mode == ALARM || v.bell || v.floor, v.tested);
         if (b.limit.ma != power.budget.limit.ma || b.limit.dpm != power.budget.limit.dpm ||
             b.slow != power.budget.slow || b.charge != power.budget.charge || b.mains != power.budget.mains) {
@@ -139,6 +201,7 @@ void power_task(void *arg)
             s->guarded = guard_charge();
             if (!s->guarded) service_error();
             feed = now;
+            if (missing) configured = false; // look for U13 again
         }
         power.budget = b;
         power.failed = false;

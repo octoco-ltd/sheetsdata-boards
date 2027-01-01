@@ -2,14 +2,18 @@
 
 static const Limit safe = {350, 43};
 
-// Nothing on the board says which input feeds IN. HUSB238 register information
+// Revision A: nothing on the board says which input feeds IN. HUSB238 register information
 // pp3–4, tables 2–3, says what USB agreed to, and BQ25798 measures IN.
 Limit contract(const Sample *s, bool held)
 {
     if (!s->valid || (s->status & 9) != 9) return safe;
     unsigned response = (s->pd1 >> 3) & 7;
     unsigned v = s->pd0 >> 4, i = s->pd0 & 15;
-    if (s->dc_only && s->bus >= (held ? 10800 : 11000) && s->bus <= 13800) {
+    if (s->rev_b) {
+        // Measured before U11, so only the drop to IN is left: 0.25 ohm and the fuse.
+        if (s->feed == ADAPTER) return s->bus >= 10200 && s->bus <= 14600 ? (Limit){1600, 106} : safe;
+        if (s->feed != USB) return safe;
+    } else if (s->dc_only && s->bus >= (held ? 10800 : 11000) && s->bus <= 13800) {
         // USB chip silent: no USB power, so the adapter carries it.
         if (!s->usb) return (Limit){1600, 106};
         // USB at 12 V or more may be the one that feeds IN. It has to allow 1.5 A too.

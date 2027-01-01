@@ -141,6 +141,8 @@ static void observe_power(uint64_t now, Inputs in)
     view.bat = s.valid ? s.bat : 0;
     view.ibat = s.valid ? s.ibat : 0;
     view.phase = s.phase;
+    view.feed = s.valid ? s.feed : NEITHER;
+    view.wrong_supply = s.valid && s.wrong;
     view.mains = b.mains;
     view.pack = b.pack;
     view.low = s.valid ? s.bat < (journal.low ? 7150 : 7000) : journal.low;
@@ -220,12 +222,17 @@ static void emergency(Reason why, unsigned zone, uint64_t now)
 static void lines(uint64_t now, Inputs in)
 {
     static Filter filters[NZONE];
-    static unsigned lid, samples_seen;
+    static unsigned lid, wall, samples_seen;
     if (samples_seen < 3) ++samples_seen;
     view.unavailable = 0;
     lid = ((lid << 1) | in.lid) & 7;
-    if (lid == 7) view.tamper |= 256;
-    if (!lid && samples_seen == 3) view.tamper &= ~256;
+    // Revision B: the lid and the contact towards the wall raise the same alarm.
+    Sample s = power.sample;
+    if (s.valid) wall = ((wall << 1) | (s.rev_b && s.wall)) & 7;
+    if (wall == 7) view.wall = true;
+    if (!wall) view.wall = false;
+    if (lid == 7 || view.wall) view.tamper |= 256;
+    if (!lid && !view.wall && samples_seen == 3) view.tamper &= ~256;
     view.ready = settings.port && view.pack && view.proof && !view.low &&
                  (view.warmth == FINE || view.warmth == IDLE) &&
                  !view.testing && !view.floor && !bus_fault && !aux_fault && !bell_fault &&
@@ -443,7 +450,7 @@ static void cycle(uint64_t now, Inputs in)
     pairing(now, in.key);
     observe_power(now, in);
     pack_check(now);
-    supervise_bell(now, in.bell_fault);
+    supervise_bell(now, siren_wire(&power.sample, view.bell, in.bell_fault));
     bool live = view.floor || view.cut || aux_fault || bell_fault || bus_fault ||
                 power.sample.fault[0] || power.sample.fault[1] || !storage_ok;
     if (live || committed() != journal.revision || journal.count >= 40 ||
@@ -454,7 +461,7 @@ static void cycle(uint64_t now, Inputs in)
              journal.faults[0] || journal.faults[1])) clear_faults();
     view.trouble = live || journal.aux_failed || journal.bell_failed || journal.service ||
         journal.overflow || atomic_load(&service) || !view.pack || !view.proof || view.low ||
-        !view.days || view.warmth ||
+        !view.days || view.warmth || view.wrong_supply ||
         (view.mains && !view.limited && !view.aux);
     lines(now, in);
     bool alarm = control(now);

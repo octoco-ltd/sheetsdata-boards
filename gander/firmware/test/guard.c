@@ -487,6 +487,26 @@ int main(int argc,char **argv){
         supply.bat=5900;run_ms(4000);assert(journal.pack_test==FAILED);
         supply.bat=8000;run_ms(1000);assert(view.tested==FAILED&&!view.ready);
         supply.status=9;supply.bat=2500;run_ms(1000);assert(view.tested==UNTESTED);break;
+    case 64:
+        // Off the wall is tamper like an open lid, also while disarmed, and sounds when armed.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(!view.wall&&!view.cut&&view.ready);
+        supply.wall=true;run_ms(40);assert(!view.wall);run_ms(40);assert(view.wall&&(view.tamper&256)&&!view.ready);
+        request(ARM_AWAY);run_ms(40);assert(view.mode==OFF&&view.refusal==4);
+        supply.wall=false;run_ms(100);assert(!view.wall&&!view.tamper);arm();
+        supply.wall=true;run_ms(220);assert(view.mode==ALARM&&view.bell&&view.trigger==9);break;
+    case 65:
+        // The voltage at the siren: a cut, a short, and a siren that stays silent.
+        supply.rev_b=true;supply.feed=ADAPTER;supply.bell=2000;run_ms(2000);assert(!view.cut);
+        supply.bell=10900;run_ms(100);assert(view.cut&&(view.tamper&1024));
+        supply.bell=2000;run_ms(100);assert(!view.cut);
+        supply.bell=0;run_ms(100);assert(view.cut);
+        supply.bell=2000;run_ms(100);arm();input.mv[0]=1800;run_ms(180);assert(view.bell&&!journal.bell_failed);
+        supply.bell=12000;run_ms(1000);assert(!journal.bell_failed);
+        supply.bell=2000;run_ms(100);assert(view.bell&&journal.bell_failed&&view.trouble);break;
+    case 66:
+        // A transformer at the 12 V terminals is trouble, and nothing else changes.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(!view.trouble&&view.feed==USB);
+        supply.wrong=true;run_ms(100);assert(view.trouble&&view.wrong_supply&&view.ready&&view.mains);arm();break;
     case 61:
         arm();trip();supply.status=0;supply.sys=5700;run_ms(40000);assert(!view.bell&&saved.floor);
         reboot(argv);break;

@@ -75,7 +75,17 @@ typedef struct {
 typedef struct {
     uint16_t ma, dpm;
 } Limit;
+// Which supply feeds the board. Revision A cannot tell and always says NEITHER.
+typedef enum { NEITHER, USB, ADAPTER } Feed;
 typedef struct {
+    uint64_t since, both, last;
+    uint8_t odd;
+    bool ok, wrong;
+} Adapter;
+typedef struct {
+    bool rev_b, wall, wrong; // wall: the box is off the wall
+    uint8_t feed;
+    int bell; // at the siren terminal, mV
     bool valid, usb, dc_only, guarded; // guarded: charging ends with the charger's watchdog
     uint8_t pd0, pd1, status, phase, ts_status, fault[2];
     int bus, bat, sys, ts, ibus, ibat;
@@ -106,6 +116,8 @@ typedef struct {
     uint8_t refusal;
     bool rescue;
     bool usb, chirp, power_led, arm_led, limited, cut, testing, pack, floor;
+    bool wall, wrong_supply;
+    uint8_t feed;
     uint8_t warmth, days, tested; // days until the next battery test
 } View;
 
@@ -117,6 +129,9 @@ void step(Machine *m, const Settings *s, Action a, unsigned zone, bool ready, ui
 bool guarded(Mode state);
 bool bell_allowed(const Machine *m, uint64_t now);
 void indications(View *v, uint64_t now, bool confirm);
+Feed choose(Adapter *a, const int v[3], int usb, uint64_t now);
+uint8_t switches(const Adapter *a, Feed feed, uint64_t now);
+bool siren_wire(const Sample *s, bool on, bool fault);
 Limit contract(const Sample *s, bool held);
 Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t tested);
 void record(Journal *j, Reason why, unsigned zone, const View *v);
@@ -126,7 +141,7 @@ void encode(const Event *e, uint8_t out[FRAME_SIZE]);
 Action downlink(const uint8_t *bytes, size_t len, uint32_t *last);
 typedef struct { uint64_t time; uint32_t air[13]; } Ledger;
 typedef struct {
-    char previous[768];
+    char previous[832];
     uint64_t next, refresh, analog;
     int bat, ibat, rail, rssi;
     Mode last;

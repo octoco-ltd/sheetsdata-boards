@@ -550,8 +550,60 @@ static void wire(void)
     }
 }
 
+static void both_inputs(void)
+{
+    // Direct voltages that are in range get the adapter, after 500 ms and not before.
+    for (int mv = 0; mv <= 20000; mv += 50) {
+        Adapter a = {0};
+        int v[] = {mv, mv, mv};
+        for (unsigned t = 0; t <= 480; t += 20) assert(choose(&a, v, 0, t) == NEITHER || t >= 500);
+        Feed f = choose(&a, v, 15000, 520);
+        assert(f == (mv >= 11300 && mv <= 14300 ? ADAPTER : USB));
+        assert(a.wrong == (mv > 15500));
+        v[0] = v[1] = v[2] = mv < 11300 ? 10900 : 14600;
+        assert((choose(&a, v, 5000, 540) == ADAPTER) == (f == ADAPTER));
+        v[1] = mv < 11300 ? 10899 : 14601;
+        assert(choose(&a, v, 3999, 560) == NEITHER);
+    }
+    // Transformers from 9 to 24 V, 50 and 60 Hz, every phase, also drifting against the loop.
+    for (int rms = 9; rms <= 24; ++rms) for (int hz = 50; hz <= 60; hz += 10)
+        for (int phase = 0; phase < 360; ++phase) for (int drift = 0; drift < 2; ++drift) {
+            Adapter a = {0};
+            for (unsigned k = 0; k < (drift ? 800 : 250); ++k) {
+                int v[3];
+                const double at[] = {0, 1.8, 5.0};
+                for (int i = 0; i < 3; ++i) {
+                    double s = rms*1414.2*sin(6.283185*hz*(k*(drift ? 20.013 : 20.0) + at[i])/1000 + phase*6.283185/360);
+                    v[i] = s > 0 ? s : 0;
+                }
+                assert(choose(&a, v, 15000, 20*k) == USB && switches(&a, USB, 20*k) == 4);
+                if (a.wrong && k == (drift ? 799 : 249)) { int z[3] = {0}; choose(&a, z, 0, a.last+59999); assert(a.wrong && switches(&a, NEITHER, 0) == 4); choose(&a, z, 0, a.last+60000); assert(!a.wrong); a.wrong = true; }
+            }
+            if (drift && rms >= 12) assert(a.wrong);
+        }
+    Adapter a = {0};
+    int good[] = {12000, 12100, 12000}, spike[] = {12000, 15000, 12000}, off[] = {0, 0, 0};
+    for (unsigned t = 0; t < 600; t += 20) choose(&a, good, 15000, t);
+    assert(a.ok && switches(&a, ADAPTER, 500) == 0 && switches(&a, ADAPTER, 600) == 8);
+    assert(choose(&a, spike, 15000, 620) == USB && !a.wrong);
+    assert(choose(&a, off, 15000, 640) == USB && choose(&a, off, 0, 660) == NEITHER && switches(&a, NEITHER, 660) == 0);
+    Sample s = {.valid = true, .rev_b = true, .status = 9, .feed = ADAPTER, .bus = 12000};
+    assert(contract(&s, false).ma == 1600 && contract(&s, false).dpm == 106);
+    s.bus = 14601; assert(contract(&s, true).ma == 350);
+    s.bus = 10199; assert(contract(&s, true).ma == 350);
+    s.bus = 10200; s.feed = NEITHER; s.dc_only = true; assert(contract(&s, true).ma == 350);
+    s.feed = USB; s.usb = true; s.pd1 = 0x48; s.pd0 = 0x44; s.bus = 15000; assert(contract(&s, false).ma == 1450);
+    s.pd0 = 0x14; s.bus = 12000; assert(contract(&s, false).ma == 350);
+    s = (Sample){.valid = true, .rev_b = true, .bell = 2000};
+    assert(!siren_wire(&s, false, false) && siren_wire(&s, true, false) && siren_wire(&s, false, true));
+    s.bell = 899; assert(siren_wire(&s, false, false)); s.bell = 900; assert(!siren_wire(&s, false, false));
+    s.bell = 6000; assert(!siren_wire(&s, false, false)); s.bell = 6001; assert(siren_wire(&s, false, false));
+    s.bell = 8000; assert(!siren_wire(&s, true, false)); s.rev_b = false; assert(!siren_wire(&s, false, false));
+}
+
 int main(void)
 {
+    both_inputs();
     table();
     timeout();
     zones();

@@ -1,4 +1,4 @@
-"""Case for Gander, the alarm controller, board revision A. Millimetres.
+"""Case for Gander, the alarm controller, board revision B. Millimetres.
 
 Frame: the board's lower left corner is (0, 0), its component face is z = 0, y is up and
 z points at you. The base goes on the wall; the cover hooks in at the top, swings shut and
@@ -44,6 +44,15 @@ def many(q):
     for a in q: s=a if s is None else s.union(a)
     return s
 
+def mark(x,y,z,up=0,below=False,d=0.4):
+    """The SheetsData mark, 10 mm, pressed d deep into a face at height z, in the part's own
+    colour: the stroke sinks and its S stays. Turned by up degrees; mirrored where it is read
+    from below. Its outline is the brand's sheetsdata-mark-mono.dxf, copied beside this file."""
+    f=cq.importers.importDXF(os.path.join(HERE,'sheetsdata-mark-mono.dxf')).faces().val()
+    if below: f=f.mirror('YZ')
+    s=cq.Solid.extrudeLinear(f,cq.Vector(0,0,d+0.01)).rotate(cq.Vector(),cq.Vector(0,0,1),up)
+    return cq.Workplane(obj=s.translate(cq.Vector(x,y,z-0.01 if below else z-d)))
+
 # ── base ─────────────────────────────────────────────
 base=rbox(X0,X1,Y0,Y1,ZB,SPLIT,R).faces('<Z').edges().chamfer(1.0)
 base=base.cut(rbox(IX0,IX1,IY0,IY1,ZI,SPLIT+1,R-W))
@@ -73,6 +82,10 @@ LOCKS=[(9.0,-22.0),(111.0,-22.0)]
 for x,y in LOCKS: base=base.cut(box(x-4.0,x+4.0,y-2.75,y+2.75,ZB-1,ZI+1).edges('|Z').fillet(2.7))
 KEYS=[(9.0,93.0,4.2),(111.0,93.0,6.0)]    # where the heads go in; the screws sit 7 higher
 for x,y,w in KEYS: base=base.cut(cyl(x,y,8.4,ZB-1,ZI+1)).cut(box(x-w/2,x+w/2,y,y+7,ZB-1,ZI+1)).cut(cyl(x,y+7,w,ZB-1,ZI+1))
+# the wall sensor: a magnet of 10 x 3 on the wall reaches in through this slot, right behind the
+# sensor on the board. The base comes down 7 onto its screws, so the slot is 7 longer.
+MX,MY,MD,MH=38.0,53.0,10.0,3.0
+base=base.cut(box(MX-MD/2-1.5,MX+MD/2+1.5,MY-7.0-MD/2-1.5,MY+MD/2+1.5,ZB-1,ZI+1).edges('|Z').fillet(4.0))
 # the latch: a beam along the lower wall, held at both ends, with a post in its middle. It bends and
 # twists sideways, in the plane of the printed layers. Nose and ledge slope by BARB, so that a pull at the
 # cover runs through the middle of the beam: it stretches the latch and does not open it.
@@ -106,6 +119,8 @@ for k in (-1,1): base=base.union(WP('YZ',origin=(X0,0,0)).polyline([(PY+k*1.5,2.
 # air, low at the sides
 for y in range(8,29,5):
     for x in (X0-1,IX1-1): base=base.cut(box(x,x+4,y,y+2.0,-5.6,0.6).edges('|X').fillet(0.95))
+
+base=base.cut(mark((X0+X1)/2,(Y0+Y1)/2,ZB,below=True))           # the maker's mark, in the middle of the back
 
 fixed=base                                # without the latch, for the fit test
 base=base.union(latch).union(pillars)
@@ -234,10 +249,11 @@ def template(folder=HERE):
     for x,y,w in KEYS: hole(x,y+7,'Upper screw')
     for x,y in LOCKS: hole(x,y,'Lower screw')
     for a,b in SLOTS: rr(a,b,-45.5,-34.5,4.0)
+    arc(MX,MY,MD); seg((MX-8,MY),(MX+8,MY)); seg((MX,MY-8),(MX,MY+8)); texts.append((MX+10,MY-1.2,3.2,'Magnet, 10 x 3 mm','start'))
     texts.append((64,-30.5,3.2,'Cables come out of the wall here','middle'))
-    texts.append((60,78,6.0,'Gander','middle')); texts.append((60,68,3.4,'Drilling template, rev A. Print at 100 %, not "fit to page".','middle'))
+    texts.append((60,78,6.0,'Gander','middle')); texts.append((60,68,3.4,'Drilling template, rev B. Print at 100 %, not "fit to page".','middle'))
     texts.append((60,61,3.4,'Hold it level, mark the four screws and the cables, then take it off and drill.','middle'))
-    texts.append((60,54,3.4,'Screws: up to 4 mm thread, flat head of 7 to 8 mm.','middle'))
+    texts.append((60,38,3.4,'Screws: up to 4 mm thread, flat head of 7 to 8 mm.','middle'))
     texts.append((60,47,3.4,'Look for cables and pipes in the wall first.','middle'))
     seg((10,30),(110,30),0.4)
     for i in range(11): seg((10+10*i,30),(10+10*i,33 if i%5 else 34.5),0.25)
@@ -247,7 +263,7 @@ def template(folder=HERE):
     svg+=[f'<text x="{P(x,y)[0]:.2f}" y="{P(x,y)[1]:.2f}" font-size="{h}" text-anchor="{a}">{t.replace(chr(34),"&quot;")}</text>' for x,y,h,t,a in texts]+['</g></svg>']
     open(os.path.join(folder,'drilling-template.svg'),'w').write('\n'.join(svg)+'\n')
     k=72/25.4; wide={c:v for c,v in zip(' ,.%"()-0123456789',(278,278,278,889,355,333,333,333)+(556,)*10)}
-    wide.update({c:v for c,v in zip('abcdefghijklmnopqrstuvwxyzACDGHLPSTU:',(556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,667,722,722,778,722,556,667,667,611,722,278))})
+    wide.update({c:v for c,v in zip('MBabcdefghijklmnopqrstuvwxyzACDGHLPSTU:',(833,667,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,667,722,722,778,722,556,667,667,611,722,278))})
     out=['1 J']+[f'{w*k:.3f} w {a[0]*k:.3f} {(H-a[1])*k:.3f} m {b[0]*k:.3f} {(H-b[1])*k:.3f} l S' for a,b,w in lines]
     for x,y,h,t,a in texts:
         u,v=P(x,y); u-={'start':0,'middle':0.5,'end':1}[a]*sum(wide[c] for c in t)*h/1000

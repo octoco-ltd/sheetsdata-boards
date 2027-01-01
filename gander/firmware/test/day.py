@@ -4,7 +4,7 @@ from host import shims
 d=Path(sys.argv[1]).resolve()
 shims(d)
 objs=[]
-for src in ['test/guard.c','main/zones.c','main/panel.c','main/outputs.c','main/power.c','main/log.c']:
+for src in ['test/guard.c','main/zones.c','main/panel.c','main/outputs.c','main/power.c','main/source.c','main/log.c']:
     obj=d/(Path(src).stem+'.o')
     sp.run(['cc','-std=c11','-DDAY','-O2','-Imain','-I'+str(d),'-c',src,'-o',obj],check=True)
     objs.append(obj)
