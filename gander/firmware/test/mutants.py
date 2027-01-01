@@ -62,7 +62,7 @@ faults = {
         ("!quiet || s->expired", "!quiet"), ("quiet && !alarm &&", "quiet &&"), ("now >= p->probe && ", ""),
         ("now - p->flow >= 60000", "now - p->flow >= 600000"), ("now >= p->wake &&", ""), ("now - p->low >= 30000", "now - p->low >= 3000"),
         ("p->since + 700", "p->since"), ("p->probe = now + PAUSE;", ""), ("if (p->woke) p->wake", "p->wake"), ("p->woke = false;", ""), ("s->raw < 8100", "s->raw < 8050"), ("s->raw < 8100", "s->raw <= 8100"), ("was->charge || p->full;", "was->charge;"),
-        ("8100 : 8150", "8100 : 8149"), ("8100 : 8150", "8100 : 8151"), ("8100 : 8150", "8150 : 8150"), ("p->hold || p->full", "p->hold"), ("? DAY : PAUSE", "? PAUSE : PAUSE"), ("? DAY : PAUSE", "? DAY : DAY"),
+        ("8100 : 8150", "8100 : 8149"), ("8100 : 8150", "8100 : 8151"), ("8100 : 8150", "8150 : 8150"), ("p->hold || p->full", "p->hold"), ("? WHOLE_DAY : PAUSE", "? PAUSE : PAUSE"), ("? WHOLE_DAY : PAUSE", "? WHOLE_DAY : WHOLE_DAY"),
         ("p->over && s->raw >= 5800", "false"), ("p->over && s->raw >= 5800", "s->raw >= 5800"), ("p->since + 2500", "p->since + 250"),
         ("!p->masked && s->raw >= 5800", "s->raw >= 5800"), ("(alarm || now", "(now"), ("if (over) next = SINK;\n        else", ""), ("2*HOUR", "3*HOUR"),
         ("now - p->since >= 5000", "now - p->since >= 50000"), ("now - p->flow >= 3000", "now - p->flow >= 300"),
@@ -102,7 +102,7 @@ faults = {
     "setup": [("n >= 6", "n >= 5"), ("n <= 8", "n <= 9"),
         ("&& !strcmp(s->ssid, stored->ssid)", ""), ("!strcmp(s->user, stored->user) &&", ""),
         ("&&\n        !strcmp(s->host, stored->host)", ""), ("&& s->dev_eui == stored->dev_eui", ""),
-        ("(known && !*code)", "!*code"), ("if (*s == '\"' ||", "if ("), ("n+4 > cap", "n > cap")],
+        ("(known && !*code)", "!*code"), ("strcpy(s->country, \"GB\")", "0"), ("if (*s == '\"' ||", "if ("), ("n+4 > cap", "n > cap")],
 }
 
 only = sys.argv[1:] # some groups by name, or all
@@ -217,7 +217,10 @@ with tempfile.TemporaryDirectory() as tmp:
             ("!settings.port && machine.panel.mode == ALARM", "false",78), ("!settings.port && machine.panel.mode == ALARM", "machine.panel.mode == ALARM",79),
             ("view.weak == 2 && view.bat < 7900", "false",80), ("view.weak == 2 && view.bat", "view.bat",80),
             ("& 0xffff;", "& 15;",64), ("if (sees && !wall) journal.walled", "if (sees && !(wall & 1)) journal.walled",67), ("view.magnet = journal.walled;", "",64),
-            ("samples_seen == 3 && !asking", "samples_seen == 3",85), ("wall && !(s.valid && (s.deaf", "wall && !((s.deaf",85),
+            ("samples_seen == 3 && !asking", "samples_seen == 3",85),
+            ("view.tamper &= ~(1u<<i); // switched", "// switched",86), ("journal.outage && view.bat < 6600", "false",87),
+            ("view.setup && a == USB_ON", "a == USB_ON",88), ("a == TEST_BELL && !view.setup", "false",88),
+            ("{.panel.mode = ALARM, .service = true}", "{.service = true}",89), ("journal.due = origin + now + 30*day", "journal.due = now + 30*day",90), ("wall && !(s.valid && (s.deaf", "wall && !((s.deaf",85),
             ("now-start >= 100","now-start >= 500",4),
             ("    bool wake = changed","    if (view.bell) view.tx = false; bool wake = changed",10),
             ("view.tx = settings.port","view.tx = true || settings.port",40),
@@ -241,6 +244,8 @@ with tempfile.TemporaryDirectory() as tmp:
             ("if (view.wall && machine.panel.mode == OFF) journal.walled = false;", "",67),
             ("if (!wall || !journal.walled) view.wall = false;", "if (!wall) view.wall = false;",67)]),
         "transport": ("net", [
+            ('esp_wifi_set_country_code("01", true);', ';',23), ("esp_wifi_set_country_code(settings.country, false) != ESP_OK", "true",23),
+            ("!= ESP_OK && desired == 1) return false;", "!= ESP_OK) return false;",23),
             ("esp_mqtt_client_subscribe_single(client, ha_commands, 1)", "1",23),
             (" || snapshot().rescue", "", 23),
             ("e->retain, e->dup", "false, e->dup",23),

@@ -35,10 +35,12 @@ function show(v){
     $('summary').textContent=[
       v.refusal?'Arming was refused: '+why[v.refusal]:'',
       ['','The battery is too cold','The battery is too hot','The battery’s temperature sensor is missing or broken','Too warm or too cold to charge the battery for hours'][v.warmth],
+      ['','The charger does not answer','The chip that measures the supplies does not answer','The charger does not start'][v.ill],
+      v.ill!==1&&v.battery<5800?'No battery, or its protection has switched it off':'',
       v.small?'The siren drew too little for the battery test. It has to draw at least 0.15 A':'',
       v.testing?'Testing the battery':v.tested===2?'Battery test failed':!v.proof?'Battery test needed':
         v.due>7?'Battery test passed':v.due?'Battery test due in '+v.due+(v.due>1?' days':' day'):'Battery test overdue',
-      v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply':'',['','This USB charger fills the battery slowly, one with 15 V at 1.5 A is faster','This USB charger cannot charge the battery. It has to offer 15 V at 1.5 A'][v.weak],['','Runs from USB','Runs from the 12 V adapter','The supply at 12 V IN is wrong or too weak: it has to be 12 V DC for 2 A, no alarm transformer'][v.feed],
+      v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply, too weak to charge the battery':'',['','This USB charger fills the battery slowly, one with 15 V at 1.5 A is faster','This USB charger cannot charge the battery. It has to offer 15 V at 1.5 A'][v.weak],['','Runs from USB','Runs from the 12 V adapter','The supply at 12 V IN is wrong or too weak: it has to be 12 V DC for 2 A, no alarm transformer'][v.feed],
       v.wall?'The box is off the wall':!v.rev?'':v.magnet?'Watches the wall':'Has not seen its wall magnet','Board revision '+(v.rev?'B':'A'),
       v.bypass?'Not watched until closed: '+zones(v.bypass):'',off?'Detectors off or warming up: '+off:'',
       v.cut?'Check the siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'',v.last?'Last trigger: '+where(v.last):'',

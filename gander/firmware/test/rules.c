@@ -404,6 +404,8 @@ static void stored(void)
                  typed ? "typed again" : "",zones);
         assert(parse_settings(text,&a,&b,c) == typed);
     }
+    snprintf(text,sizeof text,"home\nabcdefgh\nbroker\n1883\n\n\n246813\nUK\n30\n20\n500\n1\n500\n100\n0\n%s",zones);
+    { Settings uk; char c[9]; assert(parse_settings(text,&(Settings){0},&uk,c)&&!strcmp(uk.country,"GB")); }
     snprintf(text,sizeof text,"My \"net\"\n\nbroker\n1883\nyou\n\n\nZA\n30\n20\n500\n1\n500\n100\n0\n%s",zones);
     assert(parse_settings(text,&a,&b,c) && !*b.password);
     snprintf(text,sizeof text,"My \"net\"\n\nelsewhere\n1883\nme\n\n\nZA\n30\n20\n500\n1\n500\n100\n0\n%s",zones);
@@ -667,8 +669,8 @@ static void both_inputs(void)
     assert(g.ok && g.falls == 1 && g.fell == 1000);
     choose(&g, good, 15000, true, 600980); assert(g.falls == 1);
     choose(&g, good, 15000, true, 601000); assert(!g.falls);
-    char body[832]; View v = {.wall = true, .magnet = true, .feed = ADAPTER, .weak = 1, .small = true};
-    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"magnet\":1,\"feed\":2,\"weak\":1,\"small\":1,"));
+    char body[832]; View v = {.wall = true, .magnet = true, .feed = ADAPTER, .weak = 1, .small = true, .ill = 2};
+    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"magnet\":1,\"feed\":2,\"weak\":1,\"small\":1,\"ill\":2,"));
     v.wall = false; v.wrong_supply = true;
     assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":0,\"magnet\":1,\"feed\":3"));
 }
@@ -825,6 +827,10 @@ static void pack_there(void)
     bool again = false;
     for (unsigned end = t + 200000; t < end; t += 1000) { s = at(t, 2500, 0); find_pack(&p, &s, &off, false, t); again |= s.look == WAKE; }
     assert(again);
+    // What was learnt from one supply ends with it.
+    p = (Pack){.look = WAKE, .masked = true, .before = 2500, .since = 1000, .wake = 999999999, .hold = 999999999, .full = true};
+    s = at(5000, 7000, 0); find_pack(&p, &s, &(Budget){0}, false, 5000);
+    assert(p.look == REST && !p.masked && !p.wake && !p.hold && !p.full && s.bat == 7000 && s.look == REST);
     // A pack that has just gone is called after half a minute, also when an older call had no answer.
     p = afresh(); unsigned gone = 1500, called = 0;
     for (t = gone; t < 1100000; t += 20) {

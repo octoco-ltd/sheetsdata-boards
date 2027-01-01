@@ -166,6 +166,7 @@ static void observe_power(uint64_t now, Inputs in)
     bare = s.valid && s.bat < 6000;
     if (!s.valid || !b.charge || s.phase || s.bat >= 7900) asked = now;
     lazy = now - asked >= 60000;
+    view.ill = !s.valid ? 1 : s.deaf ? 2 : lazy ? 3 : 0;
     view.mains = b.mains;
     view.pack = b.pack;
     view.low = s.valid ? s.bat < (journal.low ? 7150 : 7000) : journal.low;
@@ -279,7 +280,10 @@ static void lines(uint64_t now, Inputs in)
     else view.tamper &= ~1024;
     for (int i = 0; i < NZONE; ++i) {
         Zone z = settings.zones[i];
-        if (!z.kind) continue;
+        if (!z.kind) {
+            view.tamper &= ~(1u<<i); // switched off in setup, and its old fault with it
+            continue;
+        }
         Line line = filter(&filters[i], classify(in.mv[i], in.rail), now);
         view.lines[i] = line;
         bool available = z.kind != MOTION ||

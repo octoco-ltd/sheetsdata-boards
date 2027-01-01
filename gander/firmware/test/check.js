@@ -48,6 +48,12 @@ for (const page of ['control','setup']) {
   assert.doesNotMatch(say({last:0}), /Last trigger/);
   assert.match(say({log:[[12,'refused',3],[13,'alarm',2],[14,'battery_low',0],[15,'battery_test_due',7]]}),
     /15 battery test due 7, 14 battery low, 13 alarm \(zone 2\), 12 refused \(the battery is low/);
+  assert.match(say({ill:1,battery:0}), /charger does not answer/);
+  assert.doesNotMatch(say({ill:1,battery:0}), /No battery/);
+  assert.match(say({ill:2,battery:8000}), /chip that measures the supplies/);
+  assert.match(say({ill:3,battery:7000}), /charger does not start/);
+  assert.match(say({ill:0,battery:2500}), /No battery, or its protection/);
+  assert.doesNotMatch(say({ill:0,battery:6100}), /No battery|does not/);
   assert.match(say({weak:1}), /fills the battery slowly/);
   assert.match(say({weak:2}), /cannot charge the battery/);
   assert.match(say({small:1}), /siren drew too little/);

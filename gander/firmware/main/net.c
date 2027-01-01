@@ -163,7 +163,7 @@ static void send_updates(View v)
         reporter.previous[0] = 0;
 }
 
-#ifndef GANDER_SIM
+#if !defined GANDER_SIM || defined TEST_WIFI
 static bool wifi(int desired, bool running)
 {
     wifi_config_t ap = {0}, sta = {0};
@@ -177,9 +177,13 @@ static bool wifi(int desired, bool running)
     if (!desired) return esp_wifi_stop() == ESP_OK;
     wifi_mode_t mode = desired == 1 ? WIFI_MODE_STA : settings.port ? WIFI_MODE_APSTA : WIFI_MODE_AP;
     if (esp_wifi_set_mode(mode) != ESP_OK) return false;
-    if (settings.port && !running &&
-        (esp_wifi_set_country_code(settings.country, false) != ESP_OK ||
-         esp_wifi_set_config(WIFI_IF_STA, &sta) != ESP_OK)) return false;
+    if (settings.port && !running) {
+        // The driver knows a list of countries only. Any other gets what is allowed everywhere.
+        // Nothing stored may keep the setup network from starting, or nobody could correct it.
+        if (esp_wifi_set_country_code(settings.country, false) != ESP_OK)
+            esp_wifi_set_country_code("01", true);
+        if (esp_wifi_set_config(WIFI_IF_STA, &sta) != ESP_OK && desired == 1) return false;
+    }
     if (desired == 2 && esp_wifi_set_config(WIFI_IF_AP, &ap) != ESP_OK) return false;
     return running || esp_wifi_start() == ESP_OK;
 }

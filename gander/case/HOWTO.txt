@@ -18,9 +18,10 @@ WHAT TO BUY
   Supply    a USB-C charger that offers 15 V at 1.5 A or more (most laptop chargers do) with a USB-C
             cable, or an isolated, regulated 12 V DC adapter for at least 2 A
   Battery   a finished pack of two 18650 cells in series (2S, 7.2 to 7.4 V) with a protection
-            circuit, at least 3 Ah and 4 A continuous, better 5 A, at most 72 x 39 x 20 mm, with two bare wires
-            of 0.5 to 0.8 mm2, at least 10 cm long, that leave it at one end. It has to accept 8.3 V
-            and 0.6 A when it charges, and to stand 8.4 V and 1 A if a part of the board fails. A shop that builds packs can make one from these lines.
+            circuit, at least 3 Ah and 4 A continuous, better 5 A, at most 72 x 39 x 20 mm, with
+            two bare wires of 0.5 to 0.8 mm2, at least 10 cm long, that leave it at one end. It
+            has to accept 8.3 V and 0.6 A when it charges, and to stand 8.4 V and 1 A if a part of
+            the board fails. A shop that builds packs can make one from these lines.
   Sensor    NTCLE100E3103JB0, a 10 kOhm temperature bead on two bare legs, and 12 cm of thin
             insulated two-core wire, 0.14 to 0.22 mm2
   Plugs     for the field cables 4 x KF2EDGKN-3.5-4P, 4 x KF2EDGKN-3.5-2P and, for the 12 V adapter,
@@ -50,8 +51,9 @@ WHAT TO BUY
             plugs, a drill for the wall, and a computer with a USB-A socket and a USB-A to USB-C
             data cable. A crimping tool for JST contacts, if you make the two plugs yourself
   Network   For Home Assistant you need an MQTT broker. For LoRa you need a LoRaWAN gateway for
-            868 MHz in reach. Give router, broker and gateway a backup supply too, or a power cut
-            silences them.
+            868 MHz in reach. Give router, broker and gateway a backup supply too. In a power cut
+            their messages stop, and without your Wi-Fi you cannot disarm Gander or silence its
+            siren.
 
 
 PRINT the files in print/ the way they lie, 0.2 mm layers, 3 walls, 25 % infill, no supports
@@ -154,7 +156,8 @@ WALL
   Clear faults on its page with your code. Without a magnet it never watches the wall.
 
 
-WIRING, with the terminals towards you, from left to right
+WIRING, with the terminals towards you, from left to right. Within a plug the order is printed on the
+board: Z1 and its return (-), then Z2 and its return, and + before - at SENSORS, SIREN and 12 V IN
   GATE      a plain contact for 12 V DC, up to 0.4 A, closes for a moment
   LIGHT     a plain contact for 12 V DC, up to 0.4 A, closes for up to an hour
   USB-C     supply, and the way to load the firmware

@@ -51,7 +51,8 @@ int esp_read_mac(uint8_t *mac,int what){memset(mac,0,6);return 0;}
 #define xTaskCreatePinnedToCore(...) pdPASS
 #define xTaskCreate(...) pdPASS
 #define ESP_RST_POWERON 1
-bool store_init(Journal *j){return true;}
+static bool unreadable;
+bool store_init(Journal *j){return !unreadable;}
 void board_init(void){}
 void start_network(void){}
 void key_release(void){}
@@ -179,6 +180,23 @@ static void after_boot(int test){
         // Taken off the wall while the panel had no power.
         t=1000;supply.rev_b=supply.wall=true;supply.feed=USB;supply.bell=2000;
         app_main();run_ms(400);assert(journal.walled&&view.wall&&(view.tamper&256));return;
+    }
+    if(test==86){
+        // A cut zone was switched off in setup: its old tamper goes, and the rest can be armed.
+        t=1000;rtc_base=journal.rtc;reset_reason=2;settings.zones[5].kind=UNUSED;input.mv[5]=2513;
+        app_main();assert(view.tamper==32);run_ms(7000);assert(!view.tamper&&view.ready);arm();return;
+    }
+    if(test==89){
+        // The memory can't be read: nobody knows whether it was armed, so it sounds.
+        t=1000;reset_reason=ESP_RST_POWERON;unreadable=true;settings=(Settings){0};journal=(Journal){0};
+        app_main();run_ms(4000);assert(view.mode==ALARM&&view.bell&&view.trouble);return;
+    }
+    if(test==90){
+        // The next battery test is 30 days from now, also when the clock did not start at zero.
+        t=1000;rtc_base=journal.rtc+5*day;reset_reason=2;settings.sag_mv=500;settings.recovery_mv=100;
+        app_main();run_ms(8000);input.key=true;run_ms(5100);input.key=false;supply.status=0;run_ms(1000);
+        assert(begin_test());supply.ibat=-900;supply.bat=7800;run_ms(1000);supply.ibat=-60;supply.bat=7990;run_ms(2500);
+        assert(journal.pack_test==PASSED&&view.days==30&&journal.due>35*day);return;
     }
     if(test==85){
         // Still off the wall after a restart: the same tamper, not a new one.
@@ -621,6 +639,17 @@ int main(int argc,char **argv){
         assert(view.weak==2&&!view.trouble&&!view.limited&&view.mains);
         supply.bat=7899;run_ms(100);assert(view.trouble);supply.bat=7900;run_ms(100);assert(!view.trouble);
         supply.bat=7500;supply.pd0=0x24;supply.bus=9000;run_ms(7000);assert(view.weak==1&&!view.trouble&&power.budget.charge);break;
+    case 86:input.mv[5]=2513;run_ms(31000);assert(saved.tamper==32);request(ARM_AWAY);run_ms(40);assert(view.mode==OFF&&view.refusal==4);reboot(argv);break;
+    case 87:
+        // On reserve the detectors stop below 6.6 V under load, before their quarter of an hour.
+        arm();supply.status=0;supply.bat=6600;run_ms(2000);assert(view.aux&&!journal.shed);
+        supply.bat=6599;run_ms(40);assert(!view.aux&&journal.shed&&view.mode==AWAY);break;
+    case 88:
+        // USB data and the siren button belong to setup.
+        request(USB_ON);run_ms(100);assert(!view.usb);request(TEST_BELL);for(int i=0;i<60;i++){run_ms(20);assert(!view.bell);}
+        input.key=true;run_ms(5100);input.key=false;assert(view.setup);
+        request(USB_ON);run_ms(100);assert(view.usb);request(TEST_BELL);run_ms(200);assert(view.bell);break;
+    case 89:case 90:arm();request(DISARM);run_ms(31000);assert(saved.rtc);reboot(argv);break;
     case 85:supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);supply.wall=true;run_ms(31000);assert(saved.tamper==256&&saved.walled);reboot(argv);break;
     case 81:case 82:case 83:case 84:arm();trip();run_ms(200);assert(saved.panel.mode==ALARM);reboot(argv);break;
     case 61:

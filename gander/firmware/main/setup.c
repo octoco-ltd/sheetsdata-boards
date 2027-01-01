@@ -88,6 +88,7 @@ bool parse_settings(char *p, const Settings *stored, Settings *s, char code[9])
     }
     if (!TEXT(s->country) ||
         strspn(s->country, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != 2) return false;
+    if (!strcmp(s->country, "UK")) strcpy(s->country, "GB");
     NUMBER(s->exit_s, 0, 300);
     NUMBER(s->entry_s, 0, 300);
     NUMBER(s->gate_ms, 100, 5000);

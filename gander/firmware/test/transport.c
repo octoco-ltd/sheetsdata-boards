@@ -1,6 +1,7 @@
 // Drive the production MQTT callback and publisher without sockets. The ESP-IDF
 // client is a deterministic boundary with a full outbox and allocator failures.
 #define GANDER_SIM
+#define TEST_WIFI // the one Wi-Fi function that a wrong setting could stop
 #include "app.h"
 #include <assert.h>
 #include <stdio.h>
@@ -77,8 +78,37 @@ int esp_mqtt_client_enqueue(void *client,const char *topic,const char *body,int 
     assert(qos==1&&store);
     return full?-1:44;
 }
+// The driver: it knows some countries only (esp_wifi.h, esp_wifi_set_country_code).
+typedef enum {WIFI_MODE_STA=1,WIFI_MODE_AP,WIFI_MODE_APSTA} wifi_mode_t;
+enum {WIFI_AUTH_WPA2_PSK,WIFI_IF_STA,WIFI_IF_AP};
+typedef struct {struct {char ssid[32],password[64];int authmode,max_connection;} ap;
+                struct {char ssid[32],password[64];struct {int authmode;} threshold;} sta;} wifi_config_t;
+char unit_key[17]="0123456789abcdef";
+static char country[3];static int wifi_mode,started,ap_set,sta_set;static bool sta_bad;
+int esp_wifi_set_country_code(const char *c,bool d){
+    static const char *known[]={"01","GB","DE","ZA","US"};
+    for(int i=0;i<5;i++)if(!strcmp(c,known[i])){strcpy(country,c);return 0;}
+    return 0x102;
+}
+int esp_wifi_set_mode(int m){wifi_mode=m;return 0;}
+int esp_wifi_set_config(int which,wifi_config_t *c){if(which==WIFI_IF_STA){++sta_set;return sta_bad;}++ap_set;return 0;}
+int esp_wifi_start(void){++started;return 0;}
+int esp_wifi_stop(void){started=0;return 0;}
 #include "net.c"
+static void setup_always_opens(void){
+    static const struct {char code[3];const char *used;} run[]={{"GB","GB"},{"ZA","ZA"},{"XX","01"},{"MZ","01"}};
+    for(int i=0;i<4;i++){
+        settings.port=1883;strcpy(settings.country,run[i].code);strcpy(settings.ssid,"home");country[0]=0;
+        started=ap_set=sta_set=0;assert(wifi(1,false)&&started==1&&sta_set==1&&!strcmp(country,run[i].used)&&wifi_mode==WIFI_MODE_STA);
+        assert(wifi(2,true)&&ap_set==1&&wifi_mode==WIFI_MODE_APSTA);
+        started=ap_set=0;assert(wifi(2,false)&&started==1&&ap_set==1&&!strcmp(country,run[i].used));
+    }
+    // Not even a broken entry for the home network keeps the setup network away.
+    sta_bad=true;started=ap_set=0;assert(!wifi(1,false)&&!started);assert(wifi(2,false)&&started==1&&ap_set==1);
+    sta_bad=false;settings=(Settings){0};started=ap_set=0;assert(wifi(2,false)&&started==1&&wifi_mode==WIFI_MODE_AP);
+}
 int main(void){
+    setup_always_opens();
     network(NULL);
     assert(failed==1);
     connect_broker();

@@ -69,7 +69,7 @@ static uint8_t warmth(uint8_t was, const Sample *s)
 // Until the answer is there, bat stays what it was before the question.
 void find_pack(Pack *p, Sample *s, const Budget *was, bool alarm, uint64_t now)
 {
-    enum { PAUSE = 900000, HOUR = 3600000, DAY = 86400000 };
+    enum { PAUSE = 900000, HOUR = 3600000, WHOLE_DAY = 86400000 };
     s->bat = s->raw;
     s->look = REST;
     if (!s->valid || !was->mains) {
@@ -97,7 +97,7 @@ void find_pack(Pack *p, Sample *s, const Budget *was, bool alarm, uint64_t now)
             p->masked = false;
             p->flow = p->low = now;
             p->probe = now + PAUSE;
-            if (p->woke) p->wake = now + (now - p->began >= HOUR ? DAY : PAUSE);
+            if (p->woke) p->wake = now + (now - p->began >= HOUR ? WHOLE_DAY : PAUSE);
             p->woke = false;
             p->full = s->raw >= (p->full ? 8100 : 8150);
             if (p->over && s->raw >= 5800) p->hold = now + PAUSE;

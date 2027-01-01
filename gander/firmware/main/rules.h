@@ -133,7 +133,7 @@ typedef struct {
     bool usb, chirp, power_led, arm_led, limited, cut, testing, pack, floor;
     bool wall, magnet, wrong_supply, rev_b;
     bool small; // the siren drew too little for the battery test
-    uint8_t weak;
+    uint8_t weak, ill; // ill: the charger (1), U13 (2) do not answer, the charger does not start (3)
     uint8_t feed;
     uint8_t warmth, days, tested; // days until the next battery test
 } View;
