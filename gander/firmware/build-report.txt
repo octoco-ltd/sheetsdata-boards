@@ -89,7 +89,7 @@ outbox. HTTP checks covered setup access, request markers, idle expiry
 and public state. The authentication model counted 61 checks in
 3,840 simulated seconds of rotating addresses.
 
-test/mutants.py put 351 faults into the C code, one at a time. An
+test/mutants.py put 360 faults into the C code, one at a time. An
 assertion of the tests caught every one.
 
 Radio and simulated day
@@ -150,7 +150,7 @@ GDB supplied ADC completion and saturated readings.
 
 One boot reached the first drive at 1,778 guest ms. The debugger measured
 3,001 intervals in 60,026 guest ms, averaging 20.002 ms. The range was
-13 to 27 ms and 2 intervals fell outside 15 to 25 ms. The test allows 30.
+14 to 27 ms and 2 intervals fell outside 15 to 25 ms. The test allows 30.
 With other work on the computer there were up to 99 in 20 seconds, at
 other moments in each run: they come from the computer, not from the
 firmware. Drive 3,001 showed 54,018 conversions. Trouble stayed set,
