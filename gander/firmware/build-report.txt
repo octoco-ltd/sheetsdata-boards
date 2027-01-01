@@ -16,11 +16,11 @@ the hash of its ELF file, and the ELF files differ.
 Offset       Bytes    Contents
 0x000000    13,408    Bootloader
 0x008000     3,072    Partition table
-0x010000   892,528    Application
-0x000000   958,064    Merged image
+0x010000   892,784    Application
+0x000000   958,320    Merged image
 
-914673459212dc6c4fcf1d270cad7eb794f9847186237952a1894d133bcfa16a  gander-esp32s3-app.bin
-b2a0a4516fdc9cb14df74d5f7df483b9a7f8a160c3c97c7abaa945715e9de91f  gander-esp32s3.bin
+5984b8fe0bba3e79df2c78b745d967b376b6acbd2c4de1cb92d690ed031645bc  gander-esp32s3-app.bin
+2e1184c8c82c1cffc2ded456159051b24fe250c0fe0ba730eac3c005db735104  gander-esp32s3.bin
 
 test/installer.py used the NVS generator and an in-memory programmer.
 It verified a blank identity write and readback, refusal to overwrite
@@ -139,7 +139,7 @@ The run went through a change of supply, 16 V AC at the 12 V terminals,
 the box leaving the wall, a measuring chip that falls silent, Home,
 motion bypass, bus loss, sag, AUX, lid, siren fault and clearing via /ha.
 With the network task suspended and the broker connected, the simulated
-radio reported fallback after 5,249 ms.
+radio reported fallback after 5,285 ms.
 
 A second run, test/qemu.py battery, went through every state of the
 battery: good, cold, frozen, hot, without its sensor, pulled out while
@@ -157,7 +157,7 @@ GDB supplied ADC completion and saturated readings.
 
 One boot reached the first drive at 1,778 guest ms. The debugger measured
 3,001 intervals in 60,026 guest ms, averaging 20.002 ms. The range was
-12 to 27 ms and 2 intervals fell outside 15 to 25 ms. The test allows 30.
+13 to 27 ms and 3 intervals fell outside 15 to 25 ms. The test allows 30.
 With other work on the computer there were up to 99 in 20 seconds, at
 other moments in each run: they come from the computer, not from the
 firmware. Drive 3,001 showed 54,018 conversions. Trouble stayed set,
