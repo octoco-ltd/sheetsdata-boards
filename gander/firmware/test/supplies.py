@@ -13,8 +13,8 @@ CASES = {
     # an adapter that cuts out when it is loaded
     'hiccup': lambda o: number(last(o, '20 minutes'), 'switchings') <= 1 and o.rstrip().endswith('mode triggered'),
     'weak': lambda o: number(last(o, '10 min alarm'), 'switchings') <= 8 and 'aux=1' in last(o, '10 min alarm') and 'wrong=1' in last(o, '10 min alarm'),
-    # one that the charger holds at its current limit stays
-    'cc': lambda o: number(last(o, '10 min alarm'), 'switchings') == 0 and 'outage=0' in last(o, '10 min alarm'),
+    # one that limits its own current stays, and the battery helps it with the siren. That is one outage, not many
+    'cc': lambda o: 'bell=1' in o and '0 switchings, mains_lost 1, restored 0' in last(o, '10 min alarm') and 'shed=0 aux=1' in last(o, '10 min alarm'),
     # U13 silent: trouble for as long as it lasts, and the detectors stay on
     'deaf': lambda o: 'aux=1' in last(o, '15:20') and 'trouble=1' in last(o, '15:20') and o.rstrip().endswith('mode triggered'),
     'deaflong': lambda o: 'aux=1' in last(o, 'half an hour') and 'trouble=1' in last(o, 'half an hour'),

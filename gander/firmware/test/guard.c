@@ -665,7 +665,9 @@ int main(int argc,char **argv){
         // "Arm home" that watches no door is no alarm.
         for(int i=0;i<NZONE;i++)settings.zones[i].home=false;
         request(ARM_HOME);run_ms(40);assert(view.mode==OFF&&view.refusal==9);
-        settings.zones[7].kind=ALWAYS;request(ARM_HOME);run_ms(1200);assert(view.mode==HOME);request(DISARM);run_ms(100);
+        // A panic button watches no door either, ticked or not.
+        settings.zones[7].kind=ALWAYS;request(ARM_HOME);run_ms(40);assert(view.mode==OFF&&view.refusal==9);
+        settings.zones[7].home=true;request(ARM_HOME);run_ms(40);assert(view.mode==OFF&&view.refusal==9);settings.zones[7].home=false;
         settings.zones[7].kind=CONTACT;settings.zones[3].home=true;settings.zones[3].kind=UNUSED;request(ARM_HOME);run_ms(40);assert(view.mode==OFF&&view.refusal==9);
         settings.zones[3].kind=CONTACT;request(ARM_HOME);run_ms(1200);assert(view.mode==HOME);request(DISARM);run_ms(100);
         settings.zones[3].home=false;arm();break;

@@ -41,6 +41,7 @@ bool write_data(const char *k,const void *p,size_t n){
     assert(!strcmp(k,"settings1")&&n==sizeof written);memcpy(&written,p,n);return true;
 }
 void service_error(void){assert(false);}
+void part_error(uint8_t which){assert(false);}
 void pause_ms(unsigned ms){}
 void esp_restart(void){++restarts;}
 int httpd_start(int *server,httpd_config_t *c){*server=1;config=*c;return ESP_OK;}

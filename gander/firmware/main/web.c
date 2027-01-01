@@ -194,11 +194,11 @@ void start_web(void)
     cfg.open_fn = opened;
     cfg.max_open_sockets = 3;
     cfg.lru_purge_enable = true;
-    if (httpd_start(&server, &cfg) != ESP_OK) { service_error(); return; }
+    if (httpd_start(&server, &cfg) != ESP_OK) { part_error(5); return; }
     const httpd_uri_t routes[] = {
         {.uri = "/", .method = HTTP_GET, .handler = page},
         {.uri = "/state", .method = HTTP_GET, .handler = page},
         {.uri = "/do", .method = HTTP_POST, .handler = post}
     };
-    for (int i = 0; i < 3; ++i) if (httpd_register_uri_handler(server, &routes[i]) != ESP_OK) service_error();
+    for (int i = 0; i < 3; ++i) if (httpd_register_uri_handler(server, &routes[i]) != ESP_OK) part_error(5);
 }

@@ -100,7 +100,7 @@ static void plant(double dt){ // dt in us
     else if(chg){ node+=ask*dt/20; ib=ichg=0.02; if(node>8.3&&mute)node=8.3; if(node>8.63){ breg[0x26]|=32; breg[0x27]|=64; node=8.46; } }
     else { node=fmax(2.5,node-(breg[0x0f]&64||!mute?0.03:3e-6)*dt/20); woke=0; }
     (void)sysv;(void)want;
-    breg[0x1b]=(pg?9:0)|(i>=lim-0.001&&i>0&&pin/fmax(e-.3,1)>lim?128:0)|(e-i*rr<dpm+.01&&e>4?64:0);
+    breg[0x1b]=(pg?9:0)|(i>=lim-0.001&&i>0&&pin/fmax(e-.3,1)>lim?128:0)|(held||(e-i*rr<dpm+.01&&e>4)?64:0);
     breg[0x1d]=node>3; breg[0x1c]=(!chg?0:takes?3:7)<<5;
     if(adc_done&&us>=adc_done){ adc_done=0; breg[0x2e]&=~128; int v[]={(int)(i*1000),(int)(ib*1000),(int)(vin*1000),0,0,(int)(node*1000),(int)(fmax(node,pg?7.0:0)*1000),560};
         for(int k=0;k<8;k++){ if(k==3||k==4)continue; int reg=0x31+2*k; breg[reg]=v[k]>>8; breg[reg+1]=v[k]; } }

@@ -125,7 +125,7 @@ public:
             digitalWrite(14, 1);
             digitalWrite(15, 0);
             digitalWrite(16, 0);
-            service_error();
+            part_error(4);
             silent_radio(false);
             for (;;) pause_ms(60000);
         }
@@ -295,6 +295,10 @@ public:
         if (fCntUp == UINT32_MAX) return false;
         setADR(false);
         nbTrans = 1;
+        // Many servers add channels from 867.1 to 867.9 MHz. Gander keeps to the first three, which
+        // every gateway hears and the airtime ledger counts. setDatarate() then takes them over.
+        channelMasks[0] = 7;
+        channelMasks[1] = 0;
         if (setDatarate(rate(saved.misses)) || setTxPower(10)) return false;
         urgent = event.reason == TRIGGER || event.reason == SABOTAGE;
         source = event.zone <= NZONE+3 ? event.zone : 0;
@@ -391,14 +395,15 @@ bool run()
                 e.battery = v.bat;
                 e.flags = v.mains;
             } else if (!urgent && last == e.seq && now < retry && !daily) continue;
-            saved.life = now + 86400000;
-            sent = time_ms();
+            uint64_t began = time_ms();
             if (!node.send(e)) {
                 if (time_ms() < nextTx) continue;
                 service_error();
                 pause_ms(1000);
                 continue;
             }
+            sent = began; // one that could not go out is still due
+            saved.life = now + 86400000;
             last = e.seq;
             retry = now + waitJoin(saved.misses);
         }

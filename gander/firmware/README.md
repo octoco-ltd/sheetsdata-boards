@@ -16,7 +16,7 @@ Gander watches eight normally closed circuits, the lid and both field outputs. I
 * **The battery waits for the firmware.** It isn't charged before the firmware runs, or after it has stopped. A charger that does not start is reported.
 * **A missing battery is noticed while the charger runs**, and one whose protection has tripped is woken.
 * **A 9 V USB charger fills the battery too**, slowly. One that can't is named.
-* **Without a battery Gander keeps going**, also when one supply replaces the other. While the siren sounds it then switches the detectors off, so that the siren has enough.
+* **Without a battery Gander keeps going**, also when one supply replaces the other. That works with a USB charger that offers 15 V. While the siren sounds it then switches the detectors off, so that the siren has enough.
 
 This needs board revision B. On revision A the same file works as version 1.1 did.
 
@@ -88,7 +88,7 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 
 ## Set up and test the battery
 
-1. Hold the **PAIR** button on the left side for five seconds. On your phone, join the Wi-Fi **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). The first setup stays open until you save. Later ones close ten minutes after you held PAIR, or when you arm. If the phone says that this Wi-Fi has no internet, stay on it.
+1. Hold the **PAIR** button on the left side for five seconds. On your phone, join the Wi-Fi **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). The first setup stays open until you save. Later ones close ten minutes after you held PAIR, or when you arm. If the phone says that this Wi-Fi has no internet, stay on it. Only one phone at a time can join.
 2. Fill in the form and press **Save and restart**. The page shows later what is stored, except for passwords and codes. Leave those empty to keep them, and type them again if you change the network, the broker or the radio they belong to.
 
    |Field|What it means|
@@ -108,9 +108,9 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 
    |Field|What it means|
    |---|---|
-   |Type|**Door or window** and **Motion** are watched while armed. **Always on** raises an alarm at any time, such as a panic button. **Unused** has no cable.|
+   |Type|**Door or window** and **Motion** are watched while armed. **Always on** raises an alarm at any time, such as a panic button. Leave such a zone **Unused** until you have opened the page in your home network (step 5). **Unused** has no cable.|
    |You come in here|Tick it for the front door, and for a motion detector that sees you on your way to the phone. All other zones sound the siren at once.|
-   |Also watched in Arm home|Tick it for the doors and windows that should be watched while you sleep. Gander refuses **Arm home** as long as nothing is ticked.|
+   |Also watched in Arm home|Tick it for the doors and windows that should be watched while you sleep. Gander refuses **Arm home** as long as no such zone is ticked.|
    |Motion detector ready after|How long a motion detector needs after it gets power. 60 seconds suit most.|
 
    Use plain English letters, digits and signs only. Letters with accents don't work, also not in the name of the Wi-Fi.
@@ -119,7 +119,7 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
    * **The siren drew too little**: it draws less than 0.15 A. Take another one.
    * **The siren stayed silent**: Gander found another fault and didn't sound it. The page names it. Nothing is known about the battery yet.
    * **Battery test failed**: the battery gave way too far. Gander charges it slowly up to 7800 mV. Test again above 7600. Replace the battery if it fails again.
-5. Find the panel in your home network: most routers list it as **Gander-xxxx**. Let the router always give it the same address, and keep that address as a bookmark on every phone that should arm and disarm. Then practise, with the siren covered: arm, come in, disarm, and open each door and window once.
+5. Find the panel in your home network: most routers list it as **Gander-xxxx**. If it isn't there after a minute, hold PAIR again for five seconds and type the name and password of your Wi-Fi once more. Let the router always give it the same address, and keep that address as a bookmark on every phone that should arm and disarm. Then practise, with the siren covered: arm, come in, disarm, and open each door and window once.
 
 Until the test has passed, Gander runs from the supply, reports trouble and refuses to arm. Repeat the test every 30 days, and after the battery was unplugged or ran empty. Gander sends a reminder seven days before it is due and again on the day. If you miss it, it shows trouble and goes on working. How long your battery really lasts only a trial can tell.
 
@@ -158,7 +158,7 @@ Check `gander/ID/availability` before trusting retained `gander/ID/state`. Event
 
 ## LoRaWAN
 
-Enable radio only after checking antenna selection and local approval. Use private Class A OTAA, LoRaWAN 1.0.x, EU868, 868.1, 868.3 and 868.5 MHz only, with a +10 dBm conducted ceiling. Enter JoinEUI and DevEUI as 16 hexadecimal digits each, most significant first, and AppKey as 32. Install [the decoder](lorawan-decoder.js) on FPort 10. Provide independent power and backhaul for the gateway.
+Enable radio only after checking antenna selection and local approval. Use private Class A OTAA, LoRaWAN 1.0.x, EU868, with a +10 dBm conducted ceiling. Gander sends at 868.1, 868.3 and 868.5 MHz only, also when your server offers more channels. That is fine: every EU868 gateway listens there. Enter JoinEUI and DevEUI as 16 hexadecimal digits each, most significant first, and AppKey as 32. Install [the decoder](lorawan-decoder.js) on FPort 10. Provide independent power and backhaul for the gateway.
 
 Gander tries radio when MQTT disconnects or a message goes five seconds without acknowledgement. Alarms and tamper bypass ordinary delays and retry about every 15 seconds while airtime remains. Other joins slow to once a day. A command from you can reach Gander only in the two seconds after Gander has sent something. So, while the broker is away, it also sends a short check-in every two minutes as long as the siren sounds, and every half hour otherwise. Expect to wait that long to arm, disarm or silence it by radio, and longer if messages get lost on the way. Where you can't accept that, you need Wi-Fi at the panel. With the broker online Gander checks in by radio once a day. [BENCH.md](BENCH.md) gives the message formats.
 

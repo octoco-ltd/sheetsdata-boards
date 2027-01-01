@@ -327,9 +327,10 @@ static unsigned refusal(bool home)
     bool watches = false;
     for (int i = 0; i < NZONE; ++i) {
         Zone z = settings.zones[i];
-        watches |= z.kind && (!home || z.home || z.kind == ALWAYS);
+        watches |= z.kind && (!home || (z.home && z.kind != ALWAYS));
     }
-    if (!watches) return 9; // armed, and every door open to anyone
+    // Armed, and every door open to anyone. A panic button doesn't change that.
+    if (!watches) return 9;
     if (view.warmth && view.warmth != IDLE) return 8;
     if (!view.proof || view.low || !view.pack) return 3;
     if (view.tamper) return 4;
