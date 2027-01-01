@@ -8,6 +8,9 @@ It is the same solver as for our fan controller. Every step of the slider shows 
 blend of nearby ones: in copper, currents simply add up. The board is a design example and hasn't been built yet. AI can
 make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
+These results are for the copper of revision 0.6. Revision 0.7 has the same ring; what its copper does at every step is in
+[hardware/solver/](../hardware/solver).
+
 ## What flows
 
 | Net | Current enters at | and leaves at |

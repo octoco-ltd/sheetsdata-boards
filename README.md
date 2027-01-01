@@ -1,6 +1,6 @@
 # Boards designed by AI
 
-Four small products, designed by AI agents that read the makers' datasheets with [SheetsData](https://sheetsdata.com) and drew in KiCad. Each comes with its schematic, board, case, 3D models and notes with the datasheet page behind each value. Most also have factory files and firmware, and all have results from SheetsData's own solver: see [what is where](#what-is-where).
+Four small products, designed by AI agents that read the makers' datasheets with [SheetsData](https://sheetsdata.com) and drew in KiCad. Each comes with its schematic, board, case, 3D models and notes with the datasheet page behind each value. All have factory files, most have firmware, and all have results from SheetsData's own solver: see [what is where](#what-is-where).
 
 | | |
 |---|---|
@@ -13,9 +13,9 @@ Four small products, designed by AI agents that read the makers' datasheets with
 
 Each board has a folder of its own, with a README that says what is in it.
 
-- `hardware/` holds the KiCad 10 project with its own libraries, a parts list, and notes with the datasheet page behind each value. Gander, Fern and the fan controller also have the Gerbers and the placement file.
-- `case/`: the printed parts as STL and STEP, and how to put it together. Gander, Fern and the fan controller also have its source.
-- `firmware/`: source, tests and a guide to load it and set it up. Gander and Fern come with finished files. The fan controller needs no firmware.
+- `hardware/` holds the KiCad 10 project with its own libraries, a parts list, and notes with the datasheet page behind each value. All have the Gerbers and the placement file.
+- `case/`: the printed parts as STL and STEP, and how to put it together. All have the program that made it.
+- `firmware/`: source, tests and a guide to load it and set it up. Gander, Fern and the CO2 light come with finished files. The fan controller needs no firmware.
 - `current/`: how the current runs through the board's copper, as SheetsData's own solver worked it out, how it was checked and what was simplified. On the boards' pages you can play with what it found: [set the current of the fan controller](https://sheetsdata.com/blog/astra-designs-a-fan-controller#current), [make the air worse for the CO2 light](https://sheetsdata.com/blog/claude-designs-a-co2-light#current), [wake Fern up](https://sheetsdata.com/blog/astra-designs-a-plant-monitor#current) or [change the frequency on Gander](https://sheetsdata.com/blog/astra-designs-an-alarm-controller#current).
 - `heat/`, for the fan controller: how warm the board gets, and what keeps the heat away from its sensor, also worked out by SheetsData's own solver.
 
