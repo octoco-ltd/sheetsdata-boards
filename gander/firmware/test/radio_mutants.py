@@ -18,6 +18,7 @@ faults = [
     ('snapshot().sounding ? 120000u : 1800000u', '1800000u', 'listen'),
     ('snapshot().sounding ? 120000u : 1800000u', '120000u', 'listen'),
     ('|| (fallback() && node.isActivated()', '|| (node.isActivated()', 'quiet'),
+    ('&& now < retry && !daily)', '&& now < retry)', 'outage'),
     ('sent = time_ms();\n            if', 'if', 'listen'),
 ]
 for before, after, case in faults:

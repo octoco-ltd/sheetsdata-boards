@@ -390,7 +390,7 @@ bool run()
                 e.mode = v.mode;
                 e.battery = v.bat;
                 e.flags = v.mains;
-            } else if (!urgent && last == e.seq && now < retry) continue;
+            } else if (!urgent && last == e.seq && now < retry && !daily) continue;
             saved.life = now + 86400000;
             sent = time_ms();
             if (!node.send(e)) {

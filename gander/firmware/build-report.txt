@@ -107,13 +107,15 @@ codes, replay, failed storage and a different zone after repeat traffic.
 With the broker away the radio checked in every two minutes while the
 siren sounded and every half hour after that, and each time a command
 could arrive. With the broker online it stayed quiet.
+After a gateway had been away for six hours with a message waiting, the
+check-ins had never been more than half an hour apart.
 
 The server saw frame counter 0 before a reset in the receive window and
 confirmed counter 1 after it. In separate runs after an acknowledged
 frame, twelve warm restores led to counter 1 and twelve cold restores
 to counter 97. A valid RTC airtime copy survived warm restarts. With a
 bad checksum, the model observed the flash allowance charged to airtime.
-test/radio_mutants.py caught 13 of 13 faults in the radio code.
+test/radio_mutants.py caught 14 of 14 faults in the radio code.
 
 test/day.py ran 24 simulated hours with an armed guard, input jitter,
 glitches, hourly supply interruptions and openings every 18 minutes.

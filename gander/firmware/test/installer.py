@@ -22,12 +22,12 @@ def check(case):
         assert terminal.getvalue() == ""
         if args[2] != "esptool":
             return run(args, **kwargs)
-        if "read_flash" in args:
+        if "read-flash" in args:
             assert args[-3:-1] == ["0x310000", "0x4000"]
             reads += 1
             args[-1].write_bytes(flash)
         else:
-            assert args[-3:-1] == ["write_flash", "0x310000"] and reads == 1
+            assert args[-3:-1] == ["write-flash", "0x310000"] and reads == 1
             writes += 1
             flash = args[-1].read_bytes()
             if case == "corrupt":

@@ -48,7 +48,7 @@ Do this with the bare board on the table, before it goes into the case and befor
    cd ..
    ```
 
-3. Connect nothing else to the board. Hold the small button **BOOT** on the board, plug in the USB cable, and let go of the button after a second. All three lights stay dark: the chip is waiting for its program.
+3. Connect nothing else to the board. Hold the small button **BOOT** on the board, plug in the USB cable, and let go of the button after a second. The lights stay dark, except that CHG may flash: the chip is waiting for its program.
 
 4. Find the name of the new port. On a Mac it looks like `/dev/cu.usbmodem101`, on Linux like `/dev/ttyACM0`, and on Windows like `COM5`, in the Device Manager under Ports. Put it in place of PORT below.
 
@@ -56,7 +56,7 @@ Do this with the bare board on the table, before it goes into the case and befor
 
    ```sh
    python provision.py PORT
-   python -m esptool --chip esp32s3 --port PORT write_flash 0 release/gander-esp32s3.bin
+   python -m esptool --chip esp32s3 --port PORT write-flash 0 release/gander-esp32s3.bin
    ```
 
 6. Unplug the cable and plug it in again, without BOOT. Now PWR flashes three times every two seconds, and a short chirp comes every ten. That is right: Gander runs, and it misses its battery. Nothing on the computer shows any more, because Gander keeps its USB data switched off. Unplug it and go on with the case.
@@ -66,13 +66,13 @@ If it doesn't go as planned:
 * **No port appears.** Try another cable. Many only charge. Then repeat step 3.
 * **`python3 -m venv` is refused** on Linux. Install the package `python3-venv` first. **`python` is not found** on Windows: type `py` instead.
 * **The port is refused** on Linux. Type `sudo usermod -a -G dialout $USER`, log out and in again, and repeat step 3.
-* **"This Gander already has a setup password."** Somebody has done step 5 before. If you know the password, leave the first command out. If it is lost, and only then, erase it with `python -m esptool --chip esp32s3 --port PORT erase_region 0x310000 0x4000` and run both commands again.
-* **PAIR does nothing later.** The password is missing. Do steps 3 to 6 again.
+* **"This Gander already has a setup password."** Somebody has done step 5 before. If you know the password, leave the first command out. If it is lost, and only then, erase it with `python -m esptool --chip esp32s3 --port PORT erase-region 0x310000 0x4000` and run both commands again.
+* **PAIR does nothing later.** The password is missing. Do steps 3 to 6 again. If the battery is connected by then, get the chip to wait as described below for an update, and at the end touch RUN and GND once more without BOOT, in place of step 6.
 
-**To update a Gander** that is in use, disarm it and load the application only. Settings, event log and password stay. With a battery connected, step 3 is different: plug in the cable, hold BOOT, touch the pads RUN and GND, 8 mm above it, with tweezers for a moment, and let go of BOOT. Unplug the cable before you switch the computer off. Never load a test build or an old copy of the memory onto a working panel.
+**To update a Gander** that is in use, disarm it and load the application only. Settings, event log and password stay. With a battery connected, step 3 is different: plug in the cable, hold BOOT, touch the pads RUN and GND, 8 mm above it, with tweezers for a moment, and let go of BOOT. When the command has finished, touch RUN and GND once more, this time **without** BOOT. Gander doesn't run again until you do. PWR has to light or flash within a few seconds. If all lights stay dark, do it again. Only then unplug the cable, and test the battery. Never load a test build or an old copy of the memory onto a working panel.
 
 ```sh
-python -m esptool --chip esp32s3 --port PORT write_flash 0x10000 release/gander-esp32s3-app.bin
+python -m esptool --chip esp32s3 --port PORT write-flash 0x10000 release/gander-esp32s3-app.bin
 ```
 
 To build the files yourself, see [BENCH.md](BENCH.md).
@@ -160,7 +160,7 @@ Check `gander/ID/availability` before trusting retained `gander/ID/state`. Event
 
 Enable radio only after checking antenna selection and local approval. Use private Class A OTAA, LoRaWAN 1.0.x, EU868, 868.1, 868.3 and 868.5 MHz only, with a +10 dBm conducted ceiling. Enter JoinEUI and DevEUI as 16 hexadecimal digits each, most significant first, and AppKey as 32. Install [the decoder](lorawan-decoder.js) on FPort 10. Provide independent power and backhaul for the gateway.
 
-Gander tries radio when MQTT disconnects or a message goes five seconds without acknowledgement. Alarms and tamper bypass ordinary delays and retry about every 15 seconds while airtime remains. Other joins slow to once a day. A command from you can reach Gander only in the two seconds after Gander has sent something. So, while the broker is away, it also sends a short check-in every two minutes as long as the siren sounds, and every half hour otherwise. Expect to wait that long to arm, disarm or silence it by radio. Where you can't accept that, you need Wi-Fi at the panel. With the broker online Gander checks in by radio once a day. [BENCH.md](BENCH.md) gives the message formats.
+Gander tries radio when MQTT disconnects or a message goes five seconds without acknowledgement. Alarms and tamper bypass ordinary delays and retry about every 15 seconds while airtime remains. Other joins slow to once a day. A command from you can reach Gander only in the two seconds after Gander has sent something. So, while the broker is away, it also sends a short check-in every two minutes as long as the siren sounds, and every half hour otherwise. Expect to wait that long to arm, disarm or silence it by radio, and longer if messages get lost on the way. Where you can't accept that, you need Wi-Fi at the panel. With the broker online Gander checks in by radio once a day. [BENCH.md](BENCH.md) gives the message formats.
 
 ## When something is wrong
 
@@ -170,11 +170,12 @@ Gander tries radio when MQTT disconnects or a message goes five seconds without 
 * If the battery is pulled out or its protection has tripped, Gander notices within a minute or so, at the latest after a quarter of an hour, and reports trouble. It gives a pack whose protection has tripped a small current for a few seconds, and again every quarter of an hour. That brings most of them back.
 * With a wrong supply at 12 V IN and neither USB nor a battery, the board gets no power at all. It stays dark and can't say why.
 * If Gander can't read its own memory when it starts, it sounds the alarm, because it can't know whether it was armed. Hold PAIR for five seconds to silence it. It needs repair.
+* If you set Gander up again in your LoRaWAN server, give it a new AppKey, there and in Gander's setup. Otherwise it goes on with the old connection, which the server has forgotten.
 * **Show details** also says whether the MQTT broker is connected, and ends with the recent events. After *refused* it says why arming was refused.
 * The gate and the light wait until stored trouble is cleared.
 * If a detector's supply is overloaded, Gander tries again after 30 seconds. On battery it turns off about 15 minutes after the outage began or below 6.6 V, also when the readings stop. An automatic restart keeps that timer running. After complete power loss during a recorded outage, detector power stays off until the supply recovers. Relays drop on supply failure.
 * A tested battery charges with up to 600 mA to 8.30 V. An untested one charges with 120 mA until it is full or passes its test, for 24 hours at most. One that failed its test charges with 120 mA up to 7.8 V. A sound pack of 3 Ah is usually full by then. If not, Gander reports trouble, and the next battery test starts the charge again. So does any pack on a USB charger that offers only 9 V, or 5 V at 3 A. A charger with less than that runs Gander but never fills the battery. The page says so (or **Weak supply**, if it gives less than 1.5 A at 5 V), and it becomes trouble once the battery is no longer full. Charging runs between about 10 and 42 °C at the bead. Above about 37 °C the charger lowers voltage and current by itself. **Show details** says when the pack is too cold, too hot or its bead is missing. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
-* Once configured, Gander restarts if neither route confirms an alarm or tamper within one minute. It can restart again after another 5, 15 and 60 minutes. The siren timer keeps running. Automatic restarts wait until setup and USB data are off and any exit or entry delay has ended. Without a broker or gateway these restarts are normal.
+* Once configured, Gander restarts if neither route confirms an alarm or tamper within one minute. It can restart again after another 5, 15 and 60 minutes. The siren timer keeps running. Automatic restarts wait until setup and USB data are off and any exit or entry delay has ended. Without a broker or gateway these restarts are normal. After each one the motion detectors need their warm-up again.
 * A wrong code delays that address or MQTT topic for 2 to 32 seconds. After repeated failures all unknown addresses share one attempt a minute. Someone who keeps guessing can hold you up for hours. Then use Home Assistant or a phone that got in during the last 30 days, and take the guest off your network.
 * If you forget the code while disarmed, replace the settings in setup. While armed, PAIR cannot help. Arrange alternate protection and have the installer isolate the loads and recommission with fresh radio credentials. A lost setup password also requires installer recovery.
 

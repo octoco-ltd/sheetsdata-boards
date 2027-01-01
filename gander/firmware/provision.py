@@ -1,4 +1,4 @@
-"""Give one new Gander a setup password. First: python -m pip install esptool esp-idf-nvs-partition-gen"""
+"""Give one new Gander a setup password. First: python -m pip install esptool==5.7.0 esp-idf-nvs-partition-gen==0.4.0"""
 import argparse
 import contextlib
 from pathlib import Path
@@ -33,18 +33,18 @@ def main():
     parser.add_argument("port")
     args = parser.parse_args()
     tool = [sys.executable, "-m", "esptool", "--chip", "esp32s3", "--port", args.port,
-            "--before", "no_reset", "--after", "no_reset"]
+            "--before", "no-reset", "--after", "no-reset"]
     with screen() as terminal, tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         current = work / "current.bin"
-        subprocess.run(tool + ["read_flash", "0x310000", "0x4000", current], check=True)
+        subprocess.run(tool + ["read-flash", "0x310000", "0x4000", current], check=True)
         if current.read_bytes() != b"\xff" * 0x4000:
             raise SystemExit("This Gander already has a setup password. Nothing was changed. Lost it? See README.md.")
         key = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
         image = make_identity(work, key)
-        subprocess.run(tool + ["write_flash", "0x310000", image], check=True)
+        subprocess.run(tool + ["write-flash", "0x310000", image], check=True)
         verify = work / "readback.bin"
-        subprocess.run(tool + ["read_flash", "0x310000", "0x4000", verify], check=True)
+        subprocess.run(tool + ["read-flash", "0x310000", "0x4000", verify], check=True)
         if verify.read_bytes() != image.read_bytes():
             raise SystemExit("The password did not arrive whole. Check the cable and see README.md.")
         print("Keep this Gander setup password private:", key, file=terminal, flush=True)

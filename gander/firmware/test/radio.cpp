@@ -23,7 +23,7 @@ static bool missing, offline=true, failed;
 static uint8_t nwk[16], app[16];
 static uint64_t finish;
 static unsigned totalAir, peakAir;
-static bool day, urgentTest, dataTest, disarmTest, listenTest;
+static bool day, urgentTest, dataTest, disarmTest, listenTest, outageTest;
 static unsigned disarms, authCalls;
 static std::vector<uint64_t> attempts;
 extern "C" {
@@ -46,6 +46,7 @@ uint64_t logical_ms(){return time_ms();}
 #endif
 void pause_ms(unsigned ms){
     us+=ms*1000ULL;
+    if(outageTest)missing=us>600000000&&us<21600000000; // no gateway from minute 10 to 360
     if(day) day_tick(us/1000);
     if(finish && us/1000>=finish) throw 1;
 }
@@ -53,6 +54,7 @@ bool fallback(){return day ? us/1000%60000<30000 : offline;}
 bool pending(Event *e){
     if(day)return day_pending(e);
     if(listenTest&&delivered)return false;
+    if(outageTest&&(us<1200000000||delivered))return false;
     *e=alarmEvent;
     if(urgentTest && us<40000000)e->reason=LOST;
     return true;
@@ -162,7 +164,7 @@ static void server(){
     frame.resize(frame.size()-4);
     payload(frame,false);
     int port=8+(frame[5]&15);
-    if(listenTest&&delivered)assert(frame[port]==10 && frame[port+1]==(0x10|ALIVE) && frame[port+3]==0);
+    if((listenTest&&delivered)||(outageTest&&(us<1200000000||delivered)))assert(frame[port]==10 && frame[port+1]==(0x10|ALIVE) && frame[port+3]==0);
     else assert(frame[port]==10 && frame[port+1]==(0x10|alarmEvent.reason) && frame[port+3]==alarmEvent.zone);
     if(dataTest)return;
     if(missing)return;
@@ -210,6 +212,15 @@ int main(int argc,char **argv){
             assert(dt>=10000&&dt<=20000);
         }
         printf("%s attempts=%zu, emergency intervals 10..20 s, no false ACK\n",argv[1],attempts.size());
+        return 0;
+    }
+    if(scenario=="outage"){
+        // The gateway is away for hours and an ordinary message waits. Gander still asks every half hour.
+        outageTest=true;finish=26000000;alarmEvent.reason=LOST;
+        try {radio_task(nullptr);}catch(int){}
+        assert(attempts.size()>=14&&delivered==1);
+        for(unsigned i=2;i<attempts.size();++i)assert(attempts[i]-attempts[i-1]<1806000);
+        printf("Gateway away for six hours, %zu uplinks, never more than half an hour apart\n",attempts.size());
         return 0;
     }
     if(scenario=="listen"||scenario=="quiet"){
