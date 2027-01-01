@@ -556,14 +556,14 @@ static void both_inputs(void)
     for (int mv = 0; mv <= 20000; mv += 50) {
         Adapter a = {0};
         int v[] = {mv, mv, mv};
-        for (unsigned t = 0; t <= 480; t += 20) assert(choose(&a, v, 0, t) == NEITHER || t >= 500);
-        Feed f = choose(&a, v, 15000, 520);
-        assert(f == (mv >= 11300 && mv <= 14300 ? ADAPTER : USB));
+        for (unsigned t = 0; t <= 480; t += 20) assert(choose(&a, v, 0, true, t) == NEITHER || t >= 500);
+        Feed f = choose(&a, v, 15000, true, 520);
+        assert(f == (mv >= 11000 && mv <= 14300 ? ADAPTER : USB));
         assert(a.wrong == (mv > 15500));
-        v[0] = v[1] = v[2] = mv < 11300 ? 10900 : 14600;
-        assert((choose(&a, v, 5000, 540) == ADAPTER) == (f == ADAPTER));
-        v[1] = mv < 11300 ? 10899 : 14601;
-        assert(choose(&a, v, 3999, 560) == NEITHER);
+        v[0] = v[1] = v[2] = mv < 11000 ? 10200 : 14600;
+        assert((choose(&a, v, 5000, true, 540) == ADAPTER) == (f == ADAPTER));
+        v[1] = mv < 11000 ? 10199 : 14601;
+        assert(choose(&a, v, 3999, true, 560) == NEITHER);
     }
     // Transformers from 9 to 24 V, 50 and 60 Hz, every phase, also drifting against the loop.
     for (int rms = 9; rms <= 24; ++rms) for (int hz = 50; hz <= 60; hz += 10)
@@ -576,25 +576,33 @@ static void both_inputs(void)
                     double s = rms*1414.2*sin(6.283185*hz*(k*(drift ? 20.013 : 20.0) + at[i])/1000 + phase*6.283185/360);
                     v[i] = s > 0 ? s : 0;
                 }
-                assert(choose(&a, v, 15000, 20*k) == USB && switches(&a, USB, 20*k) == 4);
-                if (a.wrong && k == (drift ? 799 : 249)) { int z[3] = {0}; choose(&a, z, 0, a.last+59999); assert(a.wrong && switches(&a, NEITHER, 0) == 4); choose(&a, z, 0, a.last+60000); assert(!a.wrong); a.wrong = true; }
+                assert(choose(&a, v, 15000, true, 20*k) == USB && switches(&a, USB, 20*k) == 4);
+                if (a.wrong && k == (drift ? 799 : 249)) { int z[3] = {0}; choose(&a, z, 0, true, a.last+59999); assert(a.wrong && switches(&a, NEITHER, 0) == 4); choose(&a, z, 0, true, a.last+60000); assert(!a.wrong); a.wrong = true; }
             }
             if (drift && rms >= 12) assert(a.wrong);
         }
     Adapter a = {0};
     int good[] = {12000, 12100, 12000}, spike[] = {12000, 15000, 12000}, off[] = {0, 0, 0};
-    for (unsigned t = 0; t < 600; t += 20) choose(&a, good, 15000, t);
+    for (unsigned t = 0; t < 600; t += 20) choose(&a, good, 15000, true, t);
     assert(a.ok && switches(&a, ADAPTER, 500) == 0 && switches(&a, ADAPTER, 600) == 8);
     // A 9 V or a 15 V adapter is not switched off, but after ten seconds it is reported.
     for (int k = 0; k < 2; ++k) {
         Adapter o = {0}; int w[3] = {k ? 14900 : 9000, k ? 14950 : 9050, k ? 14900 : 9000}, none[3] = {0};
-        choose(&o, none, 15000, 1000);
-        for (unsigned t = 1020; t < 11000; t += 20) { assert(choose(&o, w, 15000, t) == USB); assert(!o.outside); }
-        choose(&o, w, 15000, 11000); assert(o.outside && !o.wrong);
-        choose(&o, none, 15000, 11020); assert(!o.outside);
+        choose(&o, none, 15000, true, 1000);
+        for (unsigned t = 1020; t < 11000; t += 20) { assert(choose(&o, w, 15000, true, t) == USB); assert(!o.outside); }
+        choose(&o, w, 15000, true, 11000); assert(o.outside && !o.wrong);
+        choose(&o, none, 15000, true, 11020); assert(!o.outside);
     }
-    assert(choose(&a, spike, 15000, 620) == USB && !a.wrong);
-    assert(choose(&a, off, 15000, 640) == USB && choose(&a, off, 0, 660) == NEITHER && switches(&a, NEITHER, 660) == 0);
+    // U11 is off or broken: USB comes back after 1.5 s and stays until the adapter is unplugged.
+    Adapter d = {0};
+    for (unsigned t = 0; t < 500; t += 20) assert(choose(&d, good, 15000, true, t) == USB);
+    for (unsigned t = 500; t < 1980; t += 20) assert(choose(&d, good, 15000, false, t) == ADAPTER);
+    assert(choose(&d, good, 15000, false, 1980) == USB && d.dead && switches(&d, USB, 1980) == 4);
+    for (unsigned t = 2000; t < 9000; t += 20) assert(choose(&d, good, 15000, true, t) == USB);
+    assert(choose(&d, good, 0, true, 9000) == NEITHER && !d.dead && choose(&d, good, 0, true, 9500) == ADAPTER);
+    d.dead = true; choose(&d, off, 15000, true, 9520); assert(!d.dead);
+    assert(choose(&a, spike, 15000, true, 620) == USB && !a.wrong);
+    assert(choose(&a, off, 15000, true, 640) == USB && choose(&a, off, 0, true, 660) == NEITHER && switches(&a, NEITHER, 660) == 0);
     Sample s = {.valid = true, .rev_b = true, .status = 9, .feed = ADAPTER, .bus = 12000};
     assert(contract(&s, false).ma == 1600 && contract(&s, false).dpm == 106);
     s.bus = 14601; assert(contract(&s, true).ma == 350);

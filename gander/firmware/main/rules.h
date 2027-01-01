@@ -80,9 +80,9 @@ typedef struct {
 // Which supply feeds the board. Revision A cannot tell and always says NEITHER.
 typedef enum { NEITHER, USB, ADAPTER } Feed;
 typedef struct {
-    uint64_t since, both, last, fits;
+    uint64_t since, both, last, fits, lit;
     uint8_t odd;
-    bool ok, wrong, outside; // wrong: switched off. outside: steady, but no 12 V
+    bool ok, wrong, outside, dead; // wrong: switched off. outside: steady, but no 12 V. dead: nothing behind U11
 } Adapter;
 typedef struct {
     bool rev_b, wall, wrong; // wall: the box is off the wall
@@ -131,7 +131,7 @@ void step(Machine *m, const Settings *s, Action a, unsigned zone, bool ready, ui
 bool guarded(Mode state);
 bool bell_allowed(const Machine *m, uint64_t now);
 void indications(View *v, uint64_t now, bool confirm);
-Feed choose(Adapter *a, const int v[3], int usb, uint64_t now);
+Feed choose(Adapter *a, const int v[3], int usb, bool fed, uint64_t now);
 uint8_t switches(const Adapter *a, Feed feed, uint64_t now);
 bool siren_wire(const Sample *s, bool on, bool fault);
 Limit contract(const Sample *s, bool held);

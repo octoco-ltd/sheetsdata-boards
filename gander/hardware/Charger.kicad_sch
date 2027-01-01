@@ -281,5 +281,5 @@
 (global_label "BAT" (shape bidirectional)(at 259.08 168.91 0)(effects(font(size 1.0 1.0)) (justify left))(uuid "3889831c-d5b3-5613-92d5-2942b8e46068"))
 (global_label "GND" (shape bidirectional)(at 76.2 180.34 270)(effects(font(size 1.0 1.0)) (justify right))(uuid "6158e2f9-6314-506f-ba39-37a99d349620"))
 (global_label "GND" (shape bidirectional)(at 255.27 181.61 270)(effects(font(size 1.0 1.0)) (justify right))(uuid "0078b970-1611-534e-ba7c-b7f428f307c2"))
-(global_label "CE_N" (shape bidirectional)(at 139.7 135.89 0)(effects(font(size 1.0 1.0)) (justify left))(uuid "2c79bc9f-b1f4-57e1-b1e1-477ad7666ffa"))
+(global_label "CE_N" (shape bidirectional)(at 139.7 135.89 0)(effects(font(size 1.0 1.0)) (justify left))(uuid "77c8b670-dbac-5ea5-9246-e8a5a396bc0d"))
 )

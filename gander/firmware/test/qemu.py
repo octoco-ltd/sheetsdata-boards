@@ -81,7 +81,7 @@ async def monitor(proc):
     while line := await proc.stdout.readline():
         line = line.decode(errors='replace').strip()
         lines.append(line)
-        if line.startswith(('GUARD', 'RADIO', 'ESP-ROM:', 'abort()', 'Rebooting')):
+        if line.startswith(('GUARD', 'RADIO', 'ESP-ROM:', 'abort()', 'Rebooting', 'CHARGE', 'BATTERY')):
             write(line)
             serial.put_nowait(line)
 
@@ -186,9 +186,60 @@ async def run(work):
         await within(proc.wait(), 12)
         return await boot(after)
 
+    # Every state of the battery once. A reversed pack blows F3 and then counts as missing.
+    async def battery():
+        nonlocal proc
+        async def pack(name, orders, charge=None, **want):
+            for q in (states, serial):
+                while not q.empty(): q.get_nowait()
+            for order in orders.split(','):
+                await send(order)
+            if charge is not None:
+                await wait_for(serial, lambda s: s.startswith(f'CHARGE {charge}'), 30)
+            v = await wait_for(states, lambda v: all(v[k] == x for k, x in want.items()), 45)
+            write(f'PACK {name}:', *(f'{k}={v[k]}' for k in ('panel','siren','aux','mains','ready','trouble','battery','low','tested','warmth')))
+        await boot('disarmed')
+        await pack('good', '!dc', 1, feed=2, mains=1, ready=1, tested=1, warmth=0)
+        await pack('cold, 1 degree', '!cold', 0, ready=1, warmth=0)
+        await pack('frozen', '!ice,!nocold', warmth=1, ready=0, trouble=1)
+        await pack('hot', '!hot,!noice', warmth=2, ready=0, trouble=1)
+        await pack('no bead', '!nobead,!nohot', warmth=3, ready=0, trouble=1)
+        await pack('good again', '!nonobead', 1, warmth=0, ready=1)
+        await send('ARM_AWAY 041290')
+        await state('armed_away')
+        await pack('pulled out while armed', '!nopack', 0, panel='armed_away', battery=0, mains=1, trouble=1)
+        await pack('missing in an alarm', '!open', panel='triggered', siren=1, mains=1)
+        await send('!close')
+        await send('DISARM 041290')
+        await state('disarmed')
+        await pack('missing, arming refused', 'ARM_AWAY 041290', panel='disarmed', refusal=3, tested=0)
+        # A pack whose protection has tripped shows 0 V until the charger wakes it. Then it is flat.
+        await pack('woken, flat', '!flat,!nonopack', 1, low=1, ready=0, mains=1)
+        await pack('flat, mains lost', '!outage,!nodc', low=1, mains=0, aux=0, ready=0)
+        await pack('full again, not tested', '!noflat,!nooutage', low=0, mains=1, tested=0, ready=0)
+        await send('!key')
+        await wait_for(states, lambda v: v['trouble'] and v['refusal'] == 3, 30)
+        await asyncio.sleep(6)
+        await send('!nokey')
+        await send('!outage')
+        await wait_for(states, lambda v: v['mains'] == 0, 30)
+        await send('!test')
+        await wait_for(states, lambda v: v['tested'] == 1, 30)
+        await pack('tested good', '!nooutage', mains=1, tested=1, ready=1)
+        await pack('old, on battery', '!old,!outage', mains=0, tested=1)
+        await send('!test')
+        await wait_for(states, lambda v: v['tested'] == 2, 30)
+        await pack('old, test failed', '!nooutage', mains=1, tested=2, ready=0)
+        await pack('old, arming refused', 'ARM_AWAY 041290', panel='disarmed', refusal=3, tested=2)
+        # The protection opens on battery: everything stops, and mains brings it back.
+        write('every state of the battery seen')
+
     writer = topic = None
     async with await asyncio.start_server(broker, '127.0.0.1', 18883) as server:
         try:
+            if sys.argv[2:] == ['battery']:
+                await battery()
+                return
             await boot('disarmed')
             await public_state()
             await idle_reconnect()

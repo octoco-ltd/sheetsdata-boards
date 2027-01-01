@@ -178,8 +178,8 @@ void power_task(void *arg)
         s->rev_b = rev_b;
         if (ext) {
             for (int i = 0; i < 3; ++i) terminal[i] = terminal[i] * 11 * rail / 4096;
-            s->feed = choose(&adapter, terminal, socket * 11 * rail / 4096, now);
-            s->wrong = adapter.wrong || adapter.outside;
+            s->feed = choose(&adapter, terminal, socket * 11 * rail / 4096, present, now);
+            s->wrong = adapter.wrong || adapter.outside || adapter.dead;
             s->bell = bell * 11 * rail / 4096;
             s->wall = pins & 32;
             if (!put((outs & 16) | switches(&adapter, s->feed, now))) goto failed;

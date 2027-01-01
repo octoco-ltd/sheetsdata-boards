@@ -6,7 +6,9 @@
 //
 // v holds three readings of the 12 V terminals, about 2 and 3 ms apart. On an
 // alternating voltage of 50 or 60 Hz they cannot all agree.
-Feed choose(Adapter *a, const int v[3], int usb, uint64_t now)
+//
+// fed: the charger sees a supply behind the switches.
+Feed choose(Adapter *a, const int v[3], int usb, bool fed, uint64_t now)
 {
     int lo = v[0], hi = v[0];
     for (int i = 1; i < 3; ++i) {
@@ -14,8 +16,10 @@ Feed choose(Adapter *a, const int v[3], int usb, uint64_t now)
         if (v[i] > hi) hi = v[i];
     }
     bool steady = hi - lo <= 600;
-    // U11 opens at 10.9 V at the latest and lets go at 10.0 V.
-    bool good = steady && lo >= (a->ok ? 10900 : 11300) && hi <= (a->ok ? 14600 : 14300);
+    // U11 opens at 10.9 V at the latest and lets go at 10.0 V. These readings are up to
+    // 2.5 % off. A small adapter is held near 10.9 V here by the charger, and stays.
+    if (lo < 3000 || (fed && usb < 3000)) a->dead = false;
+    bool good = steady && !a->dead && lo >= (a->ok ? 10200 : 11000) && hi <= (a->ok ? 14600 : 14300);
     if (!good) {
         a->ok = false;
         a->since = now;
@@ -30,6 +34,14 @@ Feed choose(Adapter *a, const int v[3], int usb, uint64_t now)
     // A 9 V or a 15 V adapter does no harm. Ten seconds of it deserve a message.
     if (good || lo < 3000) a->fits = now;
     a->outside = now - a->fits >= 10000;
+    // 12 V at the terminals and none behind U11: USB comes back. Trying again would
+    // cut the power each time, so that waits for the adapter to be unplugged.
+    if (!a->ok || fed) a->lit = now;
+    else if (now - a->lit >= 1500) {
+        a->dead = true;
+        a->ok = false;
+        a->since = now;
+    }
     if (!a->ok) a->both = now;
     return a->ok ? ADAPTER : usb >= 4000 ? USB : NEITHER;
 }
