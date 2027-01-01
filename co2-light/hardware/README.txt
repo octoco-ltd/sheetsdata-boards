@@ -39,6 +39,9 @@ To order it (JLCPCB, Standard PCBA, both sides)
      Confirm parts placement: yes. Photo confirmation: yes, if the form offers it
      Board cleaning: no. Cut out of the frame before delivery (depanel): no
      All 31 lines of BOM.csv have to be confirmed, or that part stays off
+     A part is sold out? parts-and-alternatives.csv has a second choice for most. Change its line in BOM.csv
+     (number, maker, LCSC number) and check pin 1 in the preview again. With the LP5907 for U4, also take
+     C12 out of BOM.csv and CPL.csv
 
   4. THE NOTE
      The form's remark takes about 500 characters. Paste order/remark.txt. Attach order/assembly-note.md and the

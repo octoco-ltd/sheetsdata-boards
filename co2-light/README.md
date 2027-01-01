@@ -24,7 +24,7 @@ risk.
 - If the sensor fails, hangs or reads less than outdoor air can have, the dial goes out and one light blinks. It
   doesn't go on showing an old number.
 
-It is not a safety device.
+It is not a safety device. If it ever gets hot or smells, unplug it.
 
 ## What you need
 
