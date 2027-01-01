@@ -677,6 +677,12 @@ int main(int argc,char **argv){
         supply.status=0;supply.bat=7599;run_ms(1000);assert(!begin_test());supply.bat=7600;run_ms(100);
         journal.bell_failed=true;assert(begin_test());supply.ibat=-900;supply.bat=7200;run_ms(1000);
         supply.ibat=-60;supply.bat=7590;run_ms(2500);assert(journal.pack_test==PASSED);break;
+    case 94:{
+        // A fault that is reported again and again is one fault. It is over ten minutes after the last time.
+        uint32_t was=journal.sequence;
+        for(int i=0;i<1500;i++){service_error();run_ms(1200);assert(view.trouble);}
+        assert(journal.sequence==was+1);run_ms(580000);assert(view.trouble&&journal.sequence==was+1);
+        run_ms(20000);assert(!view.trouble&&journal.sequence==was+2);arm();break;}
     case 85:supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);supply.wall=true;run_ms(31000);assert(saved.tamper==256&&saved.walled);reboot(argv);break;
     case 81:case 82:case 83:case 84:arm();trip();run_ms(200);assert(saved.panel.mode==ALARM);reboot(argv);break;
     case 61:

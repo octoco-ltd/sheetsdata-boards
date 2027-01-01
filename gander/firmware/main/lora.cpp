@@ -359,6 +359,7 @@ bool run()
     if (!node.start()) return false;
     uint32_t last = 0;
     uint64_t retry = 0, sent = time_ms();
+    unsigned refused = 0;
     for (;;) {
         pause_ms(200);
         if (!can_transmit()) continue;
@@ -395,15 +396,19 @@ bool run()
                 e.battery = v.bat;
                 e.flags = v.mains;
             } else if (!urgent && last == e.seq && now < retry && !daily) continue;
-            uint64_t began = time_ms();
+            uint64_t began = time_ms(), due = saved.life;
+            saved.life = now + 86400000;
             if (!node.send(e)) {
+                saved.life = due; // it could not go out, so it is still due
                 if (time_ms() < nextTx) continue;
-                service_error();
+                // Airtime is not the reason. Five times in a row is no chance either.
+                if (++refused < 5) service_error();
+                else if (refused == 5) part_error(4);
                 pause_ms(1000);
                 continue;
             }
-            sent = began; // one that could not go out is still due
-            saved.life = now + 86400000;
+            refused = 0;
+            sent = began;
             last = e.seq;
             retry = now + waitJoin(saved.misses);
         }

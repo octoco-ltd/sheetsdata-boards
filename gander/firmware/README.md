@@ -108,7 +108,7 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 
    |Field|What it means|
    |---|---|
-   |Type|**Door or window** and **Motion** are watched while armed. **Always on** raises an alarm at any time, such as a panic button. Leave such a zone **Unused** until you have opened the page in your home network (step 5). **Unused** has no cable.|
+   |Type|**Door or window** and **Motion** are watched while armed. **Always on** raises an alarm at any time, such as a panic button. Set such a zone up last, once you have opened the page in your home network (step 5). **Unused** has no cable.|
    |You come in here|Tick it for the front door, and for a motion detector that sees you on your way to the phone. All other zones sound the siren at once.|
    |Also watched in Arm home|Tick it for the doors and windows that should be watched while you sleep. Gander refuses **Arm home** as long as no such zone is ticked.|
    |Motion detector ready after|How long a motion detector needs after it gets power. 60 seconds suit most.|
@@ -164,10 +164,11 @@ Gander tries radio when MQTT disconnects or a message goes five seconds without 
 
 ## When something is wrong
 
-* Check wiring, lid, supply and pack before clearing faults. Repaired faults clear after ten healthy minutes. **Clear faults** keeps the event log. Triggers 1–8 are loops, 9 is the lid or the wall, 10 is detector power and 11 is the siren.
+* Check wiring, lid, supply and pack before clearing faults. Repaired faults clear ten minutes after Gander last saw them. **Clear faults** keeps the event log. Triggers 1–8 are loops, 9 is the lid or the wall, 10 is detector power and 11 is the siren.
 * A zone that you no longer use, or whose cable is broken, can be set to **Unused** in setup. Its old fault goes with it, and the rest can be armed.
 * To take the box off the wall yourself, disarm, take it down and use **Clear faults**. Gander then waits until it sees the magnet again.
 * If the battery is pulled out or its protection has tripped, Gander notices within a minute or so, at the latest after a quarter of an hour, and reports trouble. It gives a pack whose protection has tripped a small current for a few seconds, and again every quarter of an hour. That brings most of them back.
+* If the page says that the radio or the network doesn't work, restart Gander: hold PAIR, open the setup page and press **Save and restart**. If that page doesn't open either, disarm Gander if you still can, open the case, unplug its supply and its battery for ten seconds, and test the battery afterwards. If the fault comes back, the board needs repair. The zones and the siren go on working. With a broken radio, switch LoRaWAN off in setup, or the battery test stays blocked.
 * With a wrong supply at 12 V IN and neither USB nor a battery, the board gets no power at all. It stays dark and can't say why.
 * If Gander can't read its own memory when it starts, it sounds the alarm, because it can't know whether it was armed. Hold PAIR for five seconds to silence it. It needs repair.
 * If you set Gander up again in your LoRaWAN server, give it a new AppKey, there and in Gander's setup. Otherwise it goes on with the old connection, which the server has forgotten.

@@ -12,7 +12,8 @@
 
 char device[13];
 static QueueHandle_t commands, receipts, views, samples;
-static atomic_bool service, test_start, disarm;
+static atomic_bool test_start, disarm;
+static atomic_uchar service; // 2 just reported, 1 known, 0 none
 static uint64_t aux_retry, usb_end, triple, origin, healthy, fault_since;
 static bool aux_fault, bus_fault, bell_fault;
 static unsigned faults;
@@ -28,7 +29,7 @@ static const uint64_t day = 86400000;
 uint64_t time_ms(void) { return esp_timer_get_time() / 1000; }
 uint64_t logical_ms(void) { return origin + time_ms(); }
 void pause_ms(unsigned ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
-void service_error(void) { atomic_store(&service, true); }
+void service_error(void) { atomic_store(&service, 2); }
 static atomic_uchar part;
 void part_error(uint8_t which) { atomic_store(&part, which); service_error(); }
 bool loop_alive(void) { return (uint32_t)time_ms() - atomic_load(&heartbeat) < 200; }
@@ -315,7 +316,7 @@ static void clear_faults(void)
     journal.aux_failed = aux_fault;
     journal.bell_failed = bell_fault;
     memset(journal.faults, 0, sizeof journal.faults);
-    atomic_store(&service, false);
+    atomic_store(&service, 0);
     record(&journal, CLEARED, 0, &view);
 }
 
@@ -329,7 +330,7 @@ static unsigned refusal(bool home)
         Zone z = settings.zones[i];
         watches |= z.kind && (!home || (z.home && z.kind != ALWAYS));
     }
-    // Armed, and every door open to anyone. A panic button doesn't change that.
+    // Armed, and every door open to anyone. In Arm home a panic button doesn't change that.
     if (!watches) return 9;
     if (view.warmth && view.warmth != IDLE) return 8;
     if (!view.proof || view.low || !view.pack) return 3;
@@ -507,7 +508,10 @@ static void cycle(uint64_t now, Inputs in)
     bool live = view.floor || view.cut || aux_fault || bell_fault || bus_fault ||
                 power.sample.fault[0] || power.sample.fault[1] || !storage_ok ||
                 power.sample.deaf || lazy || atomic_load(&part);
-    if (live || committed() != journal.revision || journal.count >= 40 ||
+    // A fault that keeps coming back is over ten minutes after the last time, not after the first.
+    unsigned char fresh = 2;
+    bool again = atomic_compare_exchange_strong(&service, &fresh, 1);
+    if (live || again || committed() != journal.revision || journal.count >= 40 ||
         (!before.overflow && journal.overflow) || journal.faults[0]!=before.faults[0] ||
         journal.faults[1]!=before.faults[1]) healthy = now;
     else if (now - healthy >= 600000 && (journal.aux_failed || journal.bell_failed ||

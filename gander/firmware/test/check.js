@@ -48,8 +48,8 @@ for (const page of ['control','setup']) {
   assert.doesNotMatch(say({last:0}), /Last trigger/);
   assert.match(say({log:[[12,'refused',3],[13,'alarm',2],[14,'battery_low',0],[15,'battery_test_due',7]]}),
     /15 battery test due 7, 14 battery low, 13 alarm \(zone 2\), 12 refused \(the battery is low/);
-  assert.match(say({refusal:9}), /no zone is ticked for Arm home/);
-  assert.match(say({ill:4}), /LoRa radio does not answer/);
+  assert.match(say({refusal:9}), /no door, window or motion detector is ticked for Arm home/);
+  assert.match(say({ill:4}), /LoRa radio does not work/);
   assert.match(say({ill:5}), /network did not start/);
   assert.match(say({online:1}), /· Connected to the MQTT broker/);
   assert.match(say({online:0}), /Not connected to the MQTT broker/);

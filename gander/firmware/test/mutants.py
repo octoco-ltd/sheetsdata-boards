@@ -220,6 +220,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ("samples_seen == 3 && !asking", "samples_seen == 3",85),
             ("view.tamper &= ~(1u<<i); // switched", "// switched",86), ("journal.outage && view.bat < 6600", "false",87),
             ("view.setup && a == USB_ON", "a == USB_ON",88), ("|| lazy || atomic_load(&part);", "|| lazy;",91),
+            ("if (live || again ||", "if (live ||",94), ("unsigned char fresh = 2;", "unsigned char fresh = 1;",94),
             ("if (!watches) return 9;", "",92), ("(!home || (z.home && z.kind != ALWAYS))", "(z.home && z.kind != ALWAYS)",92),
             ("(z.home && z.kind != ALWAYS)", "z.home",92), ("(z.home && z.kind != ALWAYS)", "(z.home || z.kind == ALWAYS)",92), ("watches |= z.kind &&", "watches |=",92),
             ("v.bat < 7600 ||", "",93), ("v.bat < 7600", "v.bat <= 7600",93), ("view.cut || bell_fault ||\n", "view.cut || journal.bell_failed ||\n",93), ("a == TEST_BELL && !view.setup", "false",88),

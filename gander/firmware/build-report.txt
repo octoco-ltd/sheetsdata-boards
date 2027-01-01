@@ -40,9 +40,11 @@ occurred during setup, while USB data remained enabled or on a board
 without settings. The configured cases restarted on expiry. A restart
 due during exit or entry waited for the full ten-second delay. Requests
 to save exit, Away, Home and disarm contained the new mode on that tick.
-With and without prompt receipts, 300 openings gave six events and two
-save requests. The storage model exercised a failed write and retry, and
-read a journal of version 1.0 and kept its settings.
+A fault reported 1,500 times in half an hour gave one event, and was
+over ten minutes after the last time. With and without prompt receipts,
+300 openings gave six events and two save requests. The storage model
+exercised a failed write and retry, and read a journal of version 1.0
+and kept its settings.
 
 Choice of the supply. test/rules.c and test/guard.c gave the firmware a
 good adapter, 9 V, 15 V and 16 V AC, with and without USB. Every wrong
@@ -94,7 +96,7 @@ outbox. HTTP checks covered setup access, request markers, idle expiry
 and public state. The authentication model counted 61 checks in
 3,840 simulated seconds of rotating addresses.
 
-test/mutants.py put 375 faults into the C code, one at a time. An
+test/mutants.py put 377 faults into the C code, one at a time. An
 assertion of the tests caught every one.
 
 Radio and simulated day
@@ -102,24 +104,25 @@ Radio and simulated day
 test/radio.sh ran RadioLib with simulated SPI, interrupts, time and a
 private server. Without a gateway, ordinary traffic made one join with
 the broker online and nine with it offline in separate simulated days.
-Emergency retries were 10 to 20 seconds apart. Missing ACKs produced
-no delivery receipt. Checks included channel and power limits, disarm
+Emergency retries were 10 to 20 seconds apart. Missing ACKs produced no
+delivery receipt. Checks included channel and power limits, disarm
 codes, replay, failed storage and a different zone after repeat traffic.
 With the broker away the radio checked in every two minutes while the
 siren sounded and every half hour after that, and each time a command
-could arrive. With the broker online it stayed quiet.
-After a gateway had been away for six hours with a message waiting, the
-check-ins had never been more than half an hour apart. The server gave
-five channels of its own, 867.1 to 867.9 MHz, and Gander kept to the
-three that it shares with every gateway. A radio chip that stopped
-answering stayed on the page as a fault.
+could arrive. With the broker online it stayed quiet. After a gateway
+had been away for six hours with a message waiting, the check-ins had
+never been more than half an hour apart. The server gave five channels
+of its own, 867.1 to 867.9 MHz, and Gander kept to the three that it
+shares with every gateway. A radio chip that hung or answered nothing
+but zeros was reported once and stayed on the page. One that failed now
+and then went on without that.
 
 The server saw frame counter 0 before a reset in the receive window and
 confirmed counter 1 after it. In separate runs after an acknowledged
 frame, twelve warm restores led to counter 1 and twelve cold restores
 to counter 97. A valid RTC airtime copy survived warm restarts. With a
 bad checksum, the model observed the flash allowance charged to airtime.
-test/radio_mutants.py caught 16 of 16 faults in the radio code.
+test/radio_mutants.py caught 20 of 20 faults in the radio code.
 
 test/day.py ran 24 simulated hours with an armed guard, input jitter,
 glitches, hourly supply interruptions and openings every 18 minutes.

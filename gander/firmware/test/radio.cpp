@@ -23,8 +23,8 @@ static bool missing, offline=true, failed;
 static uint8_t nwk[16], app[16];
 static uint64_t finish;
 static unsigned totalAir, peakAir;
-static bool day, urgentTest, dataTest, disarmTest, listenTest, outageTest, hangTest, five;
-static unsigned hangs;
+static bool day, urgentTest, dataTest, disarmTest, listenTest, outageTest, hangTest, deadTest, flakyTest, five;
+static unsigned hangs, faults;
 static unsigned disarms, authCalls;
 static std::vector<uint64_t> attempts;
 extern "C" {
@@ -48,6 +48,8 @@ uint64_t logical_ms(){return time_ms();}
 void pause_ms(unsigned ms){
     us+=ms*1000ULL;
     if(hangTest)stuck=us>300000000;
+    if(deadTest){dead=us>300000000;offline=!dead;}
+    if(flakyTest&&delivered&&faults<packets)dead=true;
     if(outageTest)missing=us>600000000&&us<21600000000; // no gateway from minute 10 to 360
     if(day) day_tick(us/1000);
     if(finish && us/1000>=finish) throw 1;
@@ -55,7 +57,7 @@ void pause_ms(unsigned ms){
 bool fallback(){return day ? us/1000%60000<30000 : offline;}
 bool pending(Event *e){
     if(day)return day_pending(e);
-    if((listenTest||hangTest)&&delivered)return false;
+    if((listenTest||hangTest||deadTest||flakyTest)&&delivered)return false;
     if(outageTest&&(us<1200000000||delivered))return false;
     *e=alarmEvent;
     if(urgentTest && us<40000000)e->reason=LOST;
@@ -75,8 +77,8 @@ Action authenticate(char *body,uint32_t id){
 #ifndef DAY
 bool request(Action a){assert(a==ARM_HOME);++commands;return true;}
 void delivery(uint32_t id){assert(id==1);++delivered;}
-void service_error(){assert(failed);}
-void part_error(uint8_t which){assert((failed||stuck)&&which==4);++hangs;}
+void service_error(){assert(failed||(dead&&faults<100));++faults;if(flakyTest)dead=false;}
+void part_error(uint8_t which){assert((failed||stuck||dead)&&which==4&&hangs<100);++hangs;}
 #endif
 void silent_radio(bool on){
 #ifndef OLD
@@ -172,7 +174,7 @@ static void server(){
     frame.resize(frame.size()-4);
     payload(frame,false);
     int port=8+(frame[5]&15);
-    if(((listenTest||hangTest)&&delivered)||(outageTest&&(us<1200000000||delivered)))assert(frame[port]==10 && frame[port+1]==(0x10|ALIVE) && frame[port+3]==0);
+    if(((listenTest||hangTest||deadTest||flakyTest)&&delivered)||(outageTest&&(us<1200000000||delivered)))assert(frame[port]==10 && frame[port+1]==(0x10|ALIVE) && frame[port+3]==0);
     else assert(frame[port]==10 && frame[port+1]==(0x10|alarmEvent.reason) && frame[port+3]==alarmEvent.zone);
     if(dataTest)return;
     if(missing)return;
@@ -229,6 +231,22 @@ int main(int argc,char **argv){
         try {radio_task(nullptr);}catch(int){}
         assert(delivered==1&&hangs==1);
         puts("A radio that hangs is reported for good");
+        return 0;
+    }
+    if(scenario=="dead"){
+        // It answers nothing but zeros, with the broker online. The daily check-in finds that out.
+        deadTest=true;finish=90000000;alarmEvent.reason=LOST;
+        try {radio_task(nullptr);}catch(int){}
+        assert(delivered==1&&faults==4&&hangs==1);
+        puts("A dead radio is reported for good, and not again and again");
+        return 0;
+    }
+    if(scenario=="flaky"){
+        // Every check-in fails once and goes out a second later. That is no broken radio.
+        flakyTest=true;finish=40000000;alarmEvent.reason=LOST;
+        try {radio_task(nullptr);}catch(int){}
+        assert(delivered==1&&faults>=15&&!hangs&&packets>=15);
+        puts("A radio that fails now and then goes on");
         return 0;
     }
     if(scenario=="outage"){
