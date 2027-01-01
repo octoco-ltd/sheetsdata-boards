@@ -719,7 +719,7 @@ What we do with that:
 
 - **LEDs:** neither KiCad symbol fits. `SK6805` is an older part of the same family with other pin numbers, `WS2812B-2020` is another maker's. We draw our own symbol and footprint from p.4 and p.5.
 - **Sensor:** pin 19 is VDDH, KiCad calls it VDD; same net here. The 14 "do not connect" pads are in the footprint but not in the symbol, so KiCad won't warn if one gets connected. We add them to our own symbol as no-connect pins.
-- **LMR54410:** no symbol; its datasheet (p.1) calls the LMR50410 pin-compatible and the names agree.
+- **LMR54410:** no symbol; its datasheet (p.1) calls the LMR50410 pin-compatible and the names agree. Only the symbol is shared: the LMR50410 has a reference of 1.0 V and not 0.8 V (its p.11), so in this place it would make 4.16 V of the 3.3 V and destroy the module. The LMR54406, from the same datasheet, fits.
 - **Reset chip:** no APX803S in KiCad; own symbol from its p.2.
 - **TPS2553:** no symbol in KiCad; own symbol from p.4. Pin 3 is active high here and active low in the TPS2552.
 - **USB-C, module, regulator, shifter, ESD part:** agree.
