@@ -84,7 +84,7 @@ outbox. HTTP checks covered setup access, request markers, idle expiry
 and public state. The authentication model counted 61 checks in
 3,840 simulated seconds of rotating addresses.
 
-test/mutants.py put 256 faults into the C code, one at a time. An
+test/mutants.py put 351 faults into the C code, one at a time. An
 assertion of the tests caught every one.
 
 Radio and simulated day
@@ -118,7 +118,7 @@ OpenETH scenarios
 
 test/qemu.py passed with a local MQTT broker, HTTP, a simulated board,
 preset settings and pack proof. Deliberate crashes in every state shared
-a temporary flash file. The broker saw 33 event publications. The public
+a temporary flash file. The broker saw 35 event publications. The public
 state exposed only the panel mode. Reconnection succeeded with eight idle
 web clients. Interrupted exit resumed armed and interrupted entry resumed
 in alarm. Retained and duplicate disarm commands left the alarm active.
@@ -127,7 +127,7 @@ The run went through a change of supply, 16 V AC at the 12 V terminals,
 the box leaving the wall, a measuring chip that falls silent, Home,
 motion bypass, bus loss, sag, AUX, lid, siren fault and clearing via /ha.
 With the network task suspended and the broker connected, the simulated
-radio reported fallback after 5,143 ms.
+radio reported fallback after 5,064 ms.
 
 A second run, test/qemu.py battery, went through every state of the
 battery: good, cold, frozen, hot, without its sensor, pulled out while
@@ -143,7 +143,14 @@ It booted the merged image in QEMU with the matching ELF, erased flash
 padding, a simulated ADC calibration eFuse and no settings or I2C chips.
 GDB supplied ADC completion and saturated readings.
 
-The run of this image in the emulator follows.
+One boot reached the first drive at 1,778 guest ms. The debugger measured
+3,001 intervals in 60,026 guest ms, averaging 20.002 ms. The range was
+13 to 27 ms and 2 intervals fell outside 15 to 25 ms. The test allows 30.
+With other work on the computer there were up to 99 in 20 seconds, at
+other moments in each run: they come from the computer, not from the
+firmware. Drive 3,001 showed 54,018 conversions. Trouble stayed set,
+ready stayed clear and bell, AUX, gate and light stayed off. QEMU logged
+an icount sleep warning.
 
 Limits of these tests
 
