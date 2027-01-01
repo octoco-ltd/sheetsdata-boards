@@ -13,13 +13,15 @@ static jmp_buf out; static uint32_t now_ms, end_ms; static uint8_t kept_starts, 
 static struct { bool supply, measuring, dead, silent, deaf_to_stop, deaf_to_start, hangs, no_recal, asc, co2_hangs; int recals, true_ppm_error; uint32_t silent_from; uint32_t since, off_since, stopped, last; uint32_t aired_from, aired_to; int ppm, readings, ons, starts; uint16_t altitude; } sensor;
 static struct { bool on; uint32_t on_since; rgb_t l[LIGHTS]; int shows; } light;
 static struct { radio_mode_t mode; bool ready, sending; uint32_t until; int sent; } radio;
-static struct { uint32_t frames_from, frames_to, frames_again, lid_from, lid_to, limit_from, limit_to; int offer, offer_later; uint32_t offer_at, hang_at, no_wdt_since; bool radio_asks, radio_keeps; uint32_t last_ask; uint32_t restarted; } plan;
+static struct { uint32_t frames_from, frames_to, frames_again, lid_from, lid_to, limit_from, limit_to; int offer, offer_later; uint32_t offer_at, hang_at, no_wdt_since; bool radio_asks, radio_keeps; uint32_t last_ask; uint32_t restarted, skip_at; int skips; } plan;
+static bool watched; static uint32_t fed;
+#define A_MONTH 0x90000000u     // 28 days, more than half of what the clock can count; the tests skip a third of it at a time
 static bool frames(void) { return (now_ms >= plan.frames_from && now_ms < plan.frames_to) || now_ms >= plan.frames_again; }
 
 int port_millivolts(void) { return plan.offer_at && now_ms >= plan.offer_at ? plan.offer_later : plan.offer; }
 static void world(uint32_t ms_) {
     for (uint32_t i = 0; i < ms_; i++) {
-        now_ms++;
+        now_ms++; if (plan.skips && now_ms == plan.skip_at) { plan.skips--; fed = now_ms += A_MONTH / 3; plan.skip_at = now_ms + 1000; }
         if (now_ms >= end_ms) longjmp(out, 1);
         if (plan.radio_asks && radio.mode == RADIO_STATION && !radio.sending && now_ms - plan.last_ask > 700) { plan.last_ask = now_ms; if (!radio_users && rand() % 3 == 0) radio_users = 1; }
         if (radio_users && may_send && !radio.sending) { radio.sending = true; radio.until = now_ms + 50 + (uint32_t)(rand() % 900); radio.sent++; }
@@ -31,7 +33,6 @@ static void world(uint32_t ms_) {
 }
 void vTaskDelay(uint32_t t) { world(t); }
 void port_init(void) {}
-static bool watched; static uint32_t fed;
 esp_err_t esp_task_wdt_add(void *t) { (void)t; watched = true; fed = now_ms; return ESP_OK; }
 esp_err_t esp_task_wdt_reset(void) { CHECK(watched); CHECK(now_ms - fed < 5000); fed = now_ms; return ESP_OK; }       // half of its ten seconds at most
 int64_t esp_timer_get_time(void) { return (int64_t)now_ms * 1000; }
@@ -79,7 +80,7 @@ static int lit(void) { int n = 0; for (int i = 0; i < LIGHTS; i++) n += light.l[
 static void fresh(const char *name) {              // a new board, just plugged into a computer
     story = name; now_ms = 0; memset(&sensor, 0, sizeof sensor); memset(&light, 0, sizeof light); memset(&radio, 0, sizeof radio); memset(&plan, 0, sizeof plan);
     sensor.ppm = 600; plan.frames_from = 300; plan.frames_to = plan.frames_again = plan.lid_from = plan.limit_from = 0xFFFFFFFF; loader_flag = 0; why = ESP_RST_POWERON;
-    kept_starts = kept_bright = 0; kept_any = false; kept_unaired = 0; writes = 0; watched = false; calibration_asked = false; unaired_h = 0; plan.offer = -1; settings = (settings_t){.altitude = ALTITUDE_UNKNOWN, .offset = WARMTH_OFFSET}; kept_size = 0; flash_full = sensor_off_first = false; inputs = 0; latest = (reading_t){0}; value = (value_t){0}; radio_users = 0; may_send = settings_changed = false;
+    kept_starts = kept_bright = 0; kept_any = false; kept_unaired = 0; writes = 0; watched = false; calibration_asked = false; unaired_h = 0; plan.offer = -1; settings = (settings_t){.altitude = 0, .offset = WARMTH_OFFSET}; kept_size = 0; flash_full = sensor_off_first = false; inputs = 0; latest = (reading_t){0}; value = (value_t){0}; radio_users = 0; may_send = settings_changed = false;
 }
 static int run_until(uint32_t t) { end_ms = t; const int r = setjmp(out); if (!r) app_main(); return r; }
 static bool blinks_first(void) { return saw_on && saw_off && !saw_more; }
@@ -114,6 +115,8 @@ int main(int argc, char **argv) {
     // what the port offers
     fresh("a port with 1.5 A"); plan.offer = 930; plan.frames_from = 0xFFFFFFFF; run_until(1000); CHECK(light.on && sensor.supply);                 // no waiting
     fresh("a port with 1.5 A, the computer sleeps"); plan.offer = 930; plan.frames_to = 30000; kept = (settings_t){.ssid = "home"}; kept_any = true; plan.radio_asks = true; run_until(600000); CHECK(light.on && radio.mode == RADIO_STATION && radio.sent > 50); CHECK(sensor.starts == 1 && sensor.readings > 115);      // and the radio never stops the sensor
+    fresh("the lid while the computer sleeps"); plan.frames_to = 30000; plan.frames_again = 90000; plan.lid_from = 50000; plan.lid_to = 50200; run_until(100000); CHECK(kept_bright == BRIGHT_DAY && light.on && lit() == 3);
+    fresh("a computer that sleeps for a month"); plan.frames_to = 30000; plan.skip_at = 40000; plan.skips = 3; plan.frames_again = A_MONTH + 50000; run_until(A_MONTH + 48000); CHECK(!light.on && !sensor.supply); fresh("a computer that sleeps for a month"); plan.frames_to = 30000; plan.skip_at = 40000; plan.skips = 3; plan.frames_again = A_MONTH + 50000; run_until(A_MONTH + 70000); CHECK(light.on && value.state == VALUE_GOOD && lit() == 3 && value.at > A_MONTH + 60000);
     fresh("a port with the USB standard"); plan.offer = 600; plan.frames_to = 30000; run_until(40000); CHECK(!light.on && !sensor.supply && light.on_since > 33000 && light.on_since < 33100);
     fresh("a port that takes its offer back"); plan.offer = 930; plan.offer_later = 420; plan.offer_at = 60000; plan.frames_to = 30000; kept = (settings_t){.ssid = "home"}; kept_any = true; plan.radio_asks = true; run_until(300000); CHECK(light.on && sensor.readings > 30 && value.state == VALUE_GOOD); CHECK(sensor.starts > 2);
     // a sensor that lies
@@ -140,11 +143,12 @@ int main(int argc, char **argv) {
     CALIBRATE("calibration, deaf to stop"); sensor.deaf_to_stop = true; run_until(400000); CHECK(!sensor.recals && kept_unaired > 0 && value.state == VALUE_GOOD);
     CALIBRATE("a calibration that failed says so"); sensor.ppm = 1200; kept_unaired = 0; run_until(930000); CHECK(!sensor.recals && light.l[0].b && !light.l[0].g && !light.l[0].r && light.l[1].r);
     // what is stored, and what isn't
-    fresh("nobody has set the height"); run_until(5500); CHECK(lit() == 3 && light.l[2].r == light.l[2].g); fresh("nobody has set the height"); kept = (settings_t){.altitude = 0}; kept_any = true; run_until(5500); CHECK(lit() == 1);
+    fresh("nobody has set the height"); settings.altitude = ALTITUDE_UNKNOWN; run_until(5500); CHECK(lit() == 2 && light.l[20].b == 10); fresh("nobody has set the height"); settings.altitude = ALTITUDE_UNKNOWN; run_until(60000); CHECK(lit() == 4 && light.l[20].b == 10 && light.l[2].g && sensor.altitude == 0);
+    fresh("the height is zero"); run_until(60000); CHECK(lit() == 3 && !light.l[20].b); fresh("no height, and all lights on"); settings.altitude = ALTITUDE_UNKNOWN; sensor.ppm = 2420; run_until(60000); CHECK(lit() == 21 && light.l[20].r && !light.l[20].b);
     fresh("height not given yet"); kept = (settings_t){.altitude = ALTITUDE_UNKNOWN, .offset = 3}; kept_any = true; run_until(9000); CHECK(sensor.ons == 1 && sensor.altitude == 0 && settings.offset == 3);
     fresh("settings of another version"); memset(&kept, 'x', sizeof kept); kept_any = true; kept_size = sizeof kept - 4; run_until(9000); CHECK(sensor.ons == 1 && sensor.altitude == 0 && settings.offset == WARMTH_OFFSET && !radio.ready);
     fresh("a brightness that doesn't exist"); kept_bright = 77; run_until(20000); CHECK(light.on && lit() == 3);
-    fresh("new settings"); { const settings_t s = {.altitude = 900, .offset = 5}; flash_full = true; CHECK(!settings_set(&s)); CHECK(settings.altitude == ALTITUDE_UNKNOWN && !settings_changed); flash_full = false; CHECK(settings_set(&s) && settings.altitude == 900 && settings_changed); }
+    fresh("new settings"); { const settings_t s = {.altitude = 900, .offset = 5}; flash_full = true; CHECK(!settings_set(&s)); CHECK(settings.altitude == 0 && !settings_changed); flash_full = false; CHECK(settings_set(&s) && settings.altitude == 900 && settings_changed); }
     { static const esp_reset_reason_t bad[] = {ESP_RST_POWERON, ESP_RST_PANIC, ESP_RST_INT_WDT, ESP_RST_TASK_WDT, ESP_RST_WDT, ESP_RST_BROWNOUT, ESP_RST_PWR_GLITCH, ESP_RST_CPU_LOCKUP}; for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) { fresh("every kind of crash counts"); why = bad[i]; kept_starts = 1; run_until(5000); CHECK(kept_starts == 2); } }
     // who asks for the air gives it back; how old a number is; the set-up in the dark and on a weak supply
     fresh("the air is not free"); end_ms = 100000; CHECK(!air_take(200) && !radio_users); may_send = true; radio.sending = true; radio.until = 99999; CHECK(air_take(200) && radio_users == 1); air_give(); CHECK(!radio_users);

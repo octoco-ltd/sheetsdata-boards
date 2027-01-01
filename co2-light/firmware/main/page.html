@@ -7,7 +7,7 @@ function none(){n.textContent="?";t.textContent="The light doesn't answer."}
 function ask(){if(Date.now()-last>90000)none()
 fetch("/values").then(r=>r.json()).then(v=>{let ok=v.state=="ok";last=Date.now()
 n.textContent=ok?v.co2_ppm:"?"
-t.textContent=ok?v.temperature_c+" °C, "+v.humidity_percent+" % humidity, "+v.age_s+" seconds old":v.state=="sensor fault"?"The sensor doesn't answer.":v.state=="reads too low"?"It reads less than outdoor air has. Calibrate it in fresh air.":"No reading yet."
+t.textContent=ok?"about "+Math.round(v.temperature_c)+" °C and "+Math.round(v.humidity_percent)+" % humidity, "+v.age_s+" seconds old":v.state=="sensor fault"?"The sensor doesn't answer.":v.state=="reads too low"?"It reads less than outdoor air has. Calibrate it in fresh air.":"No reading yet."
 a.textContent=v.unaired_h>=168?"No fresh air for a week. Open the window for a quarter of an hour, or the numbers drift.":""
 }).catch(none)}
 ask();setInterval(ask,30000)

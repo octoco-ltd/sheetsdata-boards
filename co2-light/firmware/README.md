@@ -30,7 +30,7 @@ Stop if a checksum doesn't agree. On Linux use `sha256sum -c`. The full image er
 
 ## Set it up
 
-**Set your height above sea level, also if you don't want Wi-Fi.** The air is thinner higher up, and without the height the sensor reads too low: by the gas law about 1 % for every 100 m.
+**Set your height above sea level, also if you don't want Wi-Fi.** The air is thinner higher up, and without the height the sensor reads too low: by the gas law about 1 % for every 100 m. Until it is set, the last light of the dial glows pale. At the sea, enter 0.
 
 1. Hold the lid for three seconds and let go. A blue dot runs round the dial.
 2. Join the open Wi-Fi network **Air dial** with a phone and open **http://192.168.4.1**. If the phone complains that there is no internet, stay connected.
@@ -81,13 +81,13 @@ If the first light turns blue for a minute instead, the air didn't keep still or
 |---|---|
 | the arc | one light for every 100 ppm: green below 1000, amber from 1000, red from 2000 |
 | only the first one, pale and steady | no reading yet |
-| the first three, pale and steady | no reading yet, and nobody has set the height above sea level |
 | only the first one, blinking slowly, white | the sensor doesn't answer, or it hangs. It is switched off and on again until it works |
 | **the first one blue, with the arc** | **no fresh air for a week: open the window** |
 | only the first one, blinking slowly, blue | it reads less than outdoor air has: calibrate it in fresh air |
 | a blue arc that grows | it is being calibrated: leave it alone |
 | a blue dot that runs round | its own Wi-Fi network is open for setting up |
 | the middle one blinks | three short starts in a row, so probably a weak supply: the radio stays off |
+| the last one, pale and steady | nobody has set the height above sea level yet. Higher up the number is too low, so the air looks better than it is |
 | the last one blinks | the lid is stuck; everything else goes on |
 
 ## Rules it keeps, and why
@@ -107,7 +107,7 @@ If the first light turns blue for a minute instead, the air didn't keep still or
 
 `test/run.sh` needs only a C compiler. It checks the rules one by one. Then it runs the whole of `main.c` against a made-up port, lid, sensor and radio: a computer, a charger, a sleeping computer, a lid that is jammed or held through the start, a sensor that is dead, falls silent, hangs or drifts, a room that is never aired, a limiter, and two hours of radio traffic. It tries the drivers of the sensor, the lights and the USB-C contacts against models written from the datasheets. At last it asks for the web pages and checks every piece they send.
 
-Somebody else planted 81 faults in the program to see whether the tests notice; where they didn't, a test was added. The same program also ran for two minutes in an emulator, built for the ESP32-C3, a relative of this chip: it started, stored its settings, reported the missing sensor, and restarted by itself when it was made to hang. There is no emulator for the ESP32-C6 that runs the finished image, so these need the board: the real timings, joining a network, a computer that goes to sleep, and the way into the loader.
+Somebody else planted 81 faults in the program to see whether the tests notice; where they didn't, a test was added. The same program also ran in an emulator, built for the ESP32-C3, a relative of this chip (`qemu-log.txt`): it started, stored its settings, reported the missing sensor, and restarted by itself when it was made to hang. There is no emulator for the ESP32-C6 that runs the finished image, so these need the board: the real timings, joining a network, a computer that goes to sleep, and the way into the loader.
 
 **Try these first,** with an oscilloscope on TP10 if you have one: the 5 V while it joins your Wi-Fi and while a page loads, the way into the loader with the case closed, and a computer that goes to sleep.
 

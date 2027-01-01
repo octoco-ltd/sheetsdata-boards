@@ -118,6 +118,7 @@ void app_main(void) {
         // the lid: short press: day, evening, off. Held for three seconds: set up Wi-Fi
         switch (lid_step(&lid, lid_closed(), now)) {
         case LID_PRESSED_SHORT:
+            if (!go) break;                                             // dark because a computer sleeps: nobody would see what a press does
             bright = (uint8_t)((bright + 1) % BRIGHT_COUNT); nvs_set_u8(store, "bright", bright); nvs_commit(store); last_draw = 0; break;
         case LID_WANTS_SETUP: if (go && !careful) { radio_want(RADIO_SETUP); if (bright == BRIGHT_OFF) bright = BRIGHT_EVENING; } break;
         case LID_STUCK: ESP_LOGW(TAG, "the lid is stuck"); break;
@@ -137,6 +138,7 @@ void app_main(void) {
 
         // the sensor and its supply
         bool failed = false, good = false;
+        if (!go && (int32_t)(now - sensor_retry) > 0) sensor_retry = now;     // the clock wraps: a computer may sleep for weeks
         if (go && !sensor_on && (int32_t)(now - sensor_retry) >= 0) {
             settings_t t; settings_get(&t);
             asc = aired_asc(&aired);
@@ -213,10 +215,10 @@ void app_main(void) {
             rgb_t l[LIGHTS]; const bool blink = now / 500 % 2, slow = now / 1500 % 2; last_draw = now | 1;
             dial_draw(count, (bright_t)bright, l);
             if (!count) l[0] = (rgb_t){10, 10, 10};                                                    // no reading yet: one pale light
-            if (shown == VALUE_NONE && settings.altitude == ALTITUDE_UNKNOWN) l[1] = l[2] = (rgb_t){10, 10, 10};    // and three, if nobody has set the height
             if (shown == VALUE_FAULT) l[0] = slow ? (rgb_t){0} : (rgb_t){20, 20, 20};                  // no answer from the sensor: it blinks slowly
             if (shown == VALUE_LOW) l[0] = slow ? (rgb_t){0} : (rgb_t){0, 0, 60};                      // less than air can have: calibrate it in fresh air
             if (shown == VALUE_GOOD && (aired.hours >= UNAIRED_H || cal_failed_at)) l[0] = (rgb_t){0, 0, 60};   // a week without fresh air, or a calibration that failed
+            if (settings.altitude == ALTITUDE_UNKNOWN && !(l[20].r || l[20].g)) l[20] = (rgb_t){10, 10, 10};    // nobody has set the height: higher up the number is too low
             if (calibrating) { memset(l, 0, sizeof l); for (int i = 0; i <= cal.n * LIGHTS / (CAL_READINGS + 1) && i < LIGHTS; i++) l[i] = (rgb_t){0, 0, 60}; }
             if (careful && blink) l[10] = l[10].r || l[10].g ? (rgb_t){0} : (rgb_t){20, 20, 20};       // weak supply: the middle one blinks
             if (lid.stuck && blink) l[20] = l[20].r || l[20].g ? (rgb_t){0} : (rgb_t){20, 20, 20};     // lid stuck: the last one blinks

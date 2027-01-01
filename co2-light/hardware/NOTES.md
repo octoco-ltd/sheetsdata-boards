@@ -247,7 +247,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 - A reading taken while the button is pressed is thrown away. A button held longer than 10 s shows as one blinking light.
 - After 20 s without a reading, if the sensor doesn't start, or if it repeats all three values for a quarter of an hour or the same CO2 for an hour: no arc, the first light blinks, and `/values` says "sensor fault". Below 300 ppm: no arc at once, and after a minute the first light blinks blue.
 - The main loop answers the watchdog; if it hangs for ten seconds, the chip restarts and the lights go dark. They would keep their last colour otherwise.
-- Sensor: height above sea level must be set (it shifts the reading). While nobody has set it, three pale lights instead of one wait for the first number.
+- Sensor: height above sea level must be set (it shifts the reading). While nobody has set it, the last light glows pale: at 1700 m a true 1150 ppm would read about 955 and look green.
 - What the 580 ppm can't catch: a room whose freshest air of the week has 550 ppm counts as aired, and the sensor then takes that for 430. It reads 120 too low from then on, a little more than one light. So the README says: air until only one or two lights are left. The line can't be much lower, because an accurate sensor may be 61 off (p.3) and a city has more than 430.
 - Calibration in fresh air is refused above 700 ppm, or if the last three minutes differ by more than 60. Sensirion wants the sensor to be at least five days old for it (SCD4x v1.7 p.3).
 - If the radio keeps the air for a quarter of an hour, the chip restarts.
