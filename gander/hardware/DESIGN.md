@@ -98,7 +98,7 @@ The processor ends the siren after 15 minutes. U12 does so if the processor hang
 
 ### Supervision · sheet 9
 
-U13 measures the 12 V terminals, the USB socket and the siren line, and switches U10, U11 and the charger. It sits on the I2C bus at address 0x10. Its outputs are inputs until the firmware sets them, so without firmware both supplies are on and the charger is off (TLA2528 pp14–22). R103 holds the charger off and hangs on the 3.3 V. Without the 3.3 V, for some milliseconds at every start or if U3 fails, the charger works by itself: at most 8.4 V, 0.48 A from the supply, with its own timer and temperature limits. The firmware takes the adapter when it is good, and USB otherwise, and never switches both off.
+U13 measures the 12 V terminals, the USB socket and the siren line, and switches U10, U11 and the charger. It sits on the I2C bus at address 0x10. Its outputs are inputs until the firmware sets them, so without firmware both supplies are on and the charger is off (TLA2528 pp14–22). R103 holds the charger off and hangs on the 3.3 V. Without the 3.3 V, for some milliseconds at every start or if U3 fails, the charger works by itself: at most 0.55 A from the supply, up to 8.4 V and 1 A into the pack, with its own timer and temperature limits. The firmware takes the adapter when it is good, and USB otherwise, and never switches both off.
 
 U15 is a Hall sensor. A magnet of 10 × 3 mm in the wall holds it low. When somebody takes the box off the wall, the field goes and the panel raises tamper, like the lid switch (DRV5032 pp1, 5–7).
 

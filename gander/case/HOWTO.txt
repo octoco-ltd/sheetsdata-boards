@@ -1,6 +1,8 @@
 Case for Gander, the alarm controller, board revision B
 https://sheetsdata.com/blog/astra-designs-an-alarm-controller
 
+A design example. Nobody has built it yet.
+
 130 x 165 x 27.5 mm, for dry rooms indoors (like IP20). Keep your old alarm working until this
 one has proven itself. Licence and terms: LICENSE.txt
 
@@ -16,9 +18,9 @@ WHAT TO BUY
   Supply    a USB-C charger that offers 15 V at 1.5 A or more (most laptop chargers do) with a USB-C
             cable, or an isolated, regulated 12 V DC adapter for at least 2 A
   Battery   a finished pack of two 18650 cells in series (2S, 7.2 to 7.4 V) with a protection
-            circuit, at least 3 Ah and 4 A continuous, at most 72 x 39 x 20 mm, with two bare wires
+            circuit, at least 3 Ah and 4 A continuous, better 5 A, at most 72 x 39 x 20 mm, with two bare wires
             of 0.5 to 0.8 mm2, at least 10 cm long, that leave it at one end. It has to accept 8.3 V
-            and 0.6 A when it charges. A shop that builds packs can make one from these lines.
+            and 0.6 A when it charges, and to stand 8.4 V and 1 A if a part of the board fails. A shop that builds packs can make one from these lines.
   Sensor    NTCLE100E3103JB0, a 10 kOhm temperature bead on two bare legs, and 12 cm of thin
             insulated two-core wire, 0.14 to 0.22 mm2
   Plugs     for the field cables 4 x KF2EDGKN-3.5-4P, 4 x KF2EDGKN-3.5-2P and, for the 12 V adapter,
@@ -178,7 +180,6 @@ FILES
   print/                 what you print
   step/                  the parts for CAD
   board.step             the board with its parts
-  assembly.step          the printed parts and the board, each in its place
   assembly.step          the printed parts and the board, each in its place
   drilling-template.*    PDF to print, SVG to change
   case.py, fit.py        the source, in Python with CadQuery. "python case.py" writes all files again,

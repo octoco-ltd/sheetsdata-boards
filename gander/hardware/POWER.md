@@ -41,7 +41,7 @@ Use a finished protected 2S pack with independent cell and short-circuit protect
 |Temperature|About 10–42 °C at the bead. The chip's own limits lie outside of that|
 |Stops|On an alarm, droop or temperature trouble, after 12 h (24 h at 0.12 A), and when the firmware stops|
 
-CE is high until the firmware pulls it low. Before that, and when it has gone, nothing charges, as long as the 3.3 V is there. Without it, for some milliseconds at every start or if U3 fails, the charger follows its own settings: 8.4 V, and at most 0.48 A from the supply. Should the firmware fail with the charger on, the charger's own watchdog stops it. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
+CE is high until the firmware pulls it low. Before that, and when it has gone, nothing charges, as long as the 3.3 V is there. Without it, for some milliseconds at every start or if U3 fails, the charger follows its own settings: at most 0.55 A from the supply, and up to 8.4 V and 1 A into the pack. A sound 3 Ah pack stands that. Should the firmware fail with the charger on, the charger's own watchdog stops it. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
 
 Tape the insulated Vishay NTCLE100E3103JB0 bead to the rounded side of a cell. It measures 10 kΩ at 25 °C with 5% tolerance and B25/85 of 3977 K (pp2, 4). In kΩ, P is the parallel combination of the bead and 36.5. TS/REGN equals P/(6.34 + P).
 
@@ -80,6 +80,8 @@ The SYS budget is 12.6 V times field current divided by boost efficiency, plus 3
 |Alarm|1350|125|93%|18.90|
 |Reserve alarm|1320|55|88%|19.23|
 |Reserve after shedding|5|55|70%|0.42|
+
+At 6.2 V, with the siren, the detectors and both radios on, the pack gives 4.1 A. That lasts for minutes at the end of the reserve. A pack for 4 A continuous stands that, and one for 5 A has some room.
 
 The step budget is 21.9 W or 3.78 A at the assumed 5.8 V loaded SYS floor. It allows 600 mA of logic current. Serialize transmission and chirps. Suppress transmission at siren start. On reserve drop the relays and shed the detectors by 15 minutes or below 6.6 V loaded BAT.
 

@@ -1,5 +1,7 @@
 # Gander 1.2 for Rev B and Rev A
 
+A design example. Nobody has built it yet, and this firmware has run in an emulator only.
+
 Gander watches eight normally closed circuits, the lid and both field outputs. It sounds a local alarm and tries MQTT or optional LoRaWAN. It works without Home Assistant.
 
 **Keep another alarm in service.** Use Gander indoors in dry rooms with low-voltage equipment. It has no alarm certification. Keep it away from fire and life-safety duties, mains switching and self-powered sirens.

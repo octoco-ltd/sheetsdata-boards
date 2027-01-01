@@ -65015,7 +65015,6 @@
 			)
 		)
 	)
-
 	(gr_text "C"
 		(at 2.75 58.15 0)
 		(layer "F.SilkS")
@@ -65061,12 +65060,12 @@
 		)
 	)
 	(gr_text "GATE"
-		(at 6.8 56.1 0)
+		(at 6.9 56.1 0)
 		(layer "F.SilkS")
 		(uuid "8a4e1aa8-fe21-4237-b207-6665ce3aef1c")
 		(effects
 			(font
-				(size 1 1)
+				(size 1 0.9)
 				(thickness 0.213)
 			)
 		)
@@ -102301,48 +102300,6 @@
 				(xy 36.599151 29.005689) (xy 36.6 29.016482) (xy 36.6 31.331) (xy 36.57979 31.37979) (xy 36.531 31.4)
 				(xy 35.476272 31.4) (xy 35.427482 31.37979) (xy 34.97021 30.922518) (xy 34.95 30.873728) (xy 34.95 26.419)
 				(xy 34.97021 26.37021) (xy 35.019 26.35) (xy 36.531 26.35)
-			)
-		)
-	)
-	(zone
-		(net "FIELD")
-		(layer "F.Cu")
-		(uuid "a284030a-062e-47f9-8658-c19a856232e8")
-		(hatch edge 0.5)
-		(priority 2)
-		(connect_pads yes
-			(clearance 0.15)
-		)
-		(min_thickness 0.14)
-		(fill yes
-			(thermal_gap 0.24)
-			(thermal_bridge_width 0.38)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 83 30.9) (xy 92.55 30.9) (xy 92.55 32.2) (xy 83 32.2)
-			)
-		)
-	)
-	(zone
-		(net "FIELD")
-		(layer "F.Cu")
-		(uuid "a9f36eca-0a5c-4d06-a563-99c398b3b0d5")
-		(hatch edge 0.5)
-		(priority 4)
-		(connect_pads yes
-			(clearance 0.15)
-		)
-		(min_thickness 0.14)
-		(fill yes
-			(thermal_gap 0.24)
-			(thermal_bridge_width 0.38)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 91 30.4) (xy 109.9 30.4) (xy 109.9 33.5) (xy 91 33.5)
 			)
 		)
 	)

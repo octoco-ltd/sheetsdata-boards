@@ -36,7 +36,7 @@ The [JLCPCB multilayer limits](https://jlcpcb.com/capabilities/pcb-capabilities)
 |Via drill to copper and drill to drill|0.20 and 0.25|
 |Plated component hole to copper and hole to hole|0.30 and 0.45|
 |Plated component annulus and routed edge clearance|0.15 and 0.30|
-|Silk height, stroke and clearance|1.00, 0.15 and 0.15|
+|Silk height, stroke and clearance|1.00, 0.15 and 0.10|
 
 Keep the 1:1 mask apertures and 0.13 mm minimum black mask dams between separate openings. J10 uses paired half lands with a common opening. Through-hole ground pads use 0.38 mm thermal spokes across a 0.24 mm gap.
 
@@ -44,7 +44,7 @@ Keep the 1:1 mask apertures and 0.13 mm minimum black mask dams between separate
 
 Use [BOM.csv](BOM.csv) with [CPL.csv](CPL.csv). Angles are counterclockwise. The CPL uses body centres. The assembler's library turns some packages against ours, and the rotations allow for that as far as it is known. So look at every part in the [JLCPCB placement preview](https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2) and compare it with [PIN1.csv](PIN1.csv). That list says for each part with a right and a wrong way round where its pin 1, its cathode or its plus is: the place on the board and the side of the part. [assembly.pdf](assembly.pdf) shows the same with all names. If the preview disagrees, turn the part there.
 
-Each diode, and each chip at its pin 1, also has a mark on the board.
+Most diodes, and most chips at their pin 1, also have a mark on the board. The small parts with three legs have none: D7, D8, D11–D18, TV5, U14, U15 and Q1–Q3. For these only the two lists above tell. Look at C66 first: its plus is on the left.
 
 Compare U2 against the body centre (94,56). Its pad rows are offset from the body centre.
 

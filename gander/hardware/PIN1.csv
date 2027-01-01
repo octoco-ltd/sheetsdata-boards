@@ -25,20 +25,20 @@ DZ5,SMF33CA,either way,63.76,12.75,left
 DZ6,SMF33CA,either way,70.75,12.75,left
 DZ7,SMF33CA,either way,79.25,12.75,left
 DZ8,SMF33CA,either way,86.25,12.75,left
-J1,KF2EDGR-3.5-4P,pin 1,32.75,7.90,upper left
-J2,KF2EDGR-3.5-4P,pin 1,48.25,7.90,upper left
-J3,KF2EDGR-3.5-4P,pin 1,63.75,7.90,upper left
-J4,KF2EDGR-3.5-4P,pin 1,79.25,7.90,upper left
-J5,KF2EDGR-3.5-3P,pin 1,111.75,7.90,upper left
-J6,KF2EDGR-3.5-2P,pin 1,103.25,7.90,upper
-J7,KF2EDGR-3.5-2P,pin 1,94.75,7.90,upper
-J8,KF2EDGR-3.5-2P,pin 1,2.75,7.90,upper
-J9,KF2EDGR-3.5-2P,pin 1,11.25,7.90,upper
+J1,KF2EDGR-3.5-4P,pin 1,32.75,7.90,left
+J2,KF2EDGR-3.5-4P,pin 1,48.25,7.90,left
+J3,KF2EDGR-3.5-4P,pin 1,63.75,7.90,left
+J4,KF2EDGR-3.5-4P,pin 1,79.25,7.90,left
+J5,KF2EDGR-3.5-3P,pin 1,111.75,7.90,left
+J6,KF2EDGR-3.5-2P,pin 1,103.25,7.90,left
+J7,KF2EDGR-3.5-2P,pin 1,94.75,7.90,left
+J8,KF2EDGR-3.5-2P,pin 1,2.75,7.90,left
+J9,KF2EDGR-3.5-2P,pin 1,11.25,7.90,left
 J10,TYPE-C-31-M-12,pin 1,20.65,6.86,upper left
 J11,20279-001E-03,pin 1,14.06,59.23,lower
 J12,20279-001E-03,pin 1,105.00,59.92,upper
-J13,B2PS-VH(LF)(SN),pin 1,54.00,65.00,right
-J14,S2B-PH-K-S(LF)(SN),pin 1,70.50,63.00,left
+J13,B2PS-VH(LF)(SN),pin 1,54.00,65.00,upper
+J14,S2B-PH-K-S(LF)(SN),pin 1,70.50,63.00,lower
 K1,G6K-2F-Y-TR DC12,pin 1,2.10,21.95,upper left
 K2,G6K-2F-Y-TR DC12,pin 1,12.20,21.95,upper left
 LED1,LTST-C191KGKT,cathode,70.30,52.71,lower
