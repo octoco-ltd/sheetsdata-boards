@@ -10,8 +10,9 @@
 #include <stdlib.h>
 
 enum { SENSE = 1, SCL = 6, SDA = 7, TIMEOUT = 20 };
+static const adc_channel_t SOIL = ADC_CHANNEL_0, BAT = ADC_CHANNEL_3;
 static adc_oneshot_unit_handle_t adc;
-static adc_cali_handle_t calibration;
+static adc_cali_handle_t calibration[4];
 static esp_timer_handle_t cutoff;
 static i2c_master_bus_handle_t bus;
 static i2c_master_dev_handle_t als, sht;
@@ -24,18 +25,23 @@ static void probe_off(void *arg)
     gpio_set_level(SENSE, 0);
 }
 
+static bool adc_input(adc_channel_t pin, adc_atten_t atten)
+{
+    adc_oneshot_chan_cfg_t channel = {.atten = atten, .bitwidth = ADC_BITWIDTH_12};
+    adc_cali_curve_fitting_config_t curve = {
+        .unit_id = ADC_UNIT_1, .atten = atten, .bitwidth = ADC_BITWIDTH_12
+    };
+    return !adc_oneshot_config_channel(adc, pin, &channel) &&
+           !adc_cali_create_scheme_curve_fitting(&curve, &calibration[pin]);
+}
+
+// ESP32-C3 datasheet v2.5, p. 57: within 10 mV up to 1300 mV at 6 dB, 35 mV up to 2500 mV at 12 dB.
 static bool adc_ready(void)
 {
-    if (adc) return calibration != NULL;
+    if (adc) return calibration[SOIL] && calibration[BAT];
     adc_oneshot_unit_init_cfg_t unit = {.unit_id = ADC_UNIT_1};
-    adc_oneshot_chan_cfg_t channel = {.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
-    adc_cali_curve_fitting_config_t curve = {
-        .unit_id = ADC_UNIT_1, .atten = channel.atten, .bitwidth = channel.bitwidth
-    };
     return !adc_oneshot_new_unit(&unit, &adc) &&
-           !adc_oneshot_config_channel(adc, ADC_CHANNEL_0, &channel) &&
-           !adc_oneshot_config_channel(adc, ADC_CHANNEL_3, &channel) &&
-           !adc_cali_create_scheme_curve_fitting(&curve, &calibration);
+           adc_input(SOIL, ADC_ATTEN_DB_12) && adc_input(BAT, ADC_ATTEN_DB_6);
 }
 
 static void wait_until(int64_t us)
@@ -60,16 +66,14 @@ static int median(adc_channel_t channel, int spacing_us)
         }
         v[j] = raw;
     }
-    return adc_cali_raw_to_voltage(calibration, v[7], &mv) || mv > 2500 ? -1 : mv;
+    return adc_cali_raw_to_voltage(calibration[channel], v[7], &mv) || mv > 2500 ? -1 : mv;
 }
 
 static int battery_once(void)
 {
     if (!adc_ready()) return -1;
-    int mv = median(ADC_CHANNEL_3, 1000);
-    if (mv < 0) return -1;
-    mv = corrected_mv(2*mv);
-    return mv >= 2500 && mv <= 4400 ? mv : -1;
+    int mv = median(BAT, 1000);
+    return mv < 0 ? -1 : corrected_mv(mv);
 }
 
 int read_battery(void)
@@ -87,12 +91,12 @@ Probe read_probe(bool resistive, int *mv)
     gpio_set_level(SENSE, 1);
     int64_t start = esp_timer_get_time();
     wait_until(start + (resistive ? 26000 : 150000));
-    int a = median(ADC_CHANNEL_0, resistive ? 180 : 1000);
+    int a = median(SOIL, resistive ? 180 : 1000);
     int b = a;
     if (a >= 0 && resistive) wait_until(start + 30000);
     if (a >= 0 && !resistive) {
         wait_until(start + 170000);
-        b = median(ADC_CHANNEL_0, 1000);
+        b = median(SOIL, 1000);
     }
     probe_off(NULL);
     last_off = esp_timer_get_time();

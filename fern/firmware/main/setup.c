@@ -89,7 +89,7 @@ static const char *capture(Settings *candidate, Action action)
         candidate->wet = (Endpoint){0};
     } else {
         candidate->wet = e;
-        if (!calibrated(candidate)) return "The readings are too close or noisy. Try Wet again.";
+        if (!calibrated(candidate)) return "The readings are too close or noisy. Check the probe's plug, then try Wet again.";
     }
     snprintf(body, sizeof body, "%s median %.4f, spread %.4f %s. Press Save to keep it.",
              action == DRY ? "Dry" : "Wet", e.value, e.spread,

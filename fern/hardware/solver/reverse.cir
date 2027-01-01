@@ -1,0 +1,45 @@
+A pack plugged in the wrong way round while USB holds BAT at 4.2 V. Run: ngspice -b reverse.cir
+* Limits: BAT stays above 0 V, the gate of Q2 inside +-12 V, RAW above about -30 V
+* typical values from the makers' sheets: AO3401A Vth -0.9 V, 47 mOhm at -4.5 V, Ciss 645p, Crss 55p, Coss 80p; AO3400A Vth 1.05, 18-24 mOhm, Ciss 630p, Crss 50p
+.model PFET VDMOS(pchan Vto=-0.9 Kp=14 Rs=8m Rd=22m Rg=6 Cgdmax=250p Cgdmin=50p Cgs=590p Cjo=90p Is=1e-12 Rb=20m BV=33)
+.model NFET VDMOS(nchan Vto=1.05 Kp=30 Rs=4m Rd=8m Rg=3 Cgdmax=250p Cgdmin=45p Cgs=585p Cjo=80p Is=1e-12 Rb=15m BV=33)
+.model Q3906 PNP(Is=1.41f Xti=3 Eg=1.11 Vaf=18.7 Bf=180.7 Ne=1.5 Ise=0 Ikf=80m Xtb=1.5 Br=4.977 Nc=2 Isc=0 Ikr=0 Rc=2.5 Cjc=9.728p Mjc=.5776 Vjc=.75 Fc=.5 Cje=8.063p Mje=.3677 Vje=.75 Tr=33.42n Tf=179.3p Itf=.4 Vtf=4 Xtf=6 Rb=10)
+.model BAT54 D(Is=2e-7 Rs=0.4 N=1.05 Cjo=10p BV=30)
+* charger: 90 mA limited source to 4.2 V
+Bch 0 bat I = V(bat)<4.19 ? 0.09 : (V(bat)<4.2 ? 0.09*(4.2-V(bat))/0.01 : 0)
+C2 bat 0 8u IC=4.2
+Rc 1 0 1
+Rload bat 0 60k
+M1 raw g1 bat PFET
+M2 d2 gg 0 NFET
+Rgg gg raw 100k
+R17 bat g1 1Meg
+RG d2 g1 1
+R18 raw 0 1Meg
+R26 bat raw 100k
+D3 0 bat BAT54
+* the pack, 4.2 V the wrong way round, 120 mOhm, 200 nH of wire, plugged in at 1 ms
+Vp 0 p1 4.2
+Rp p1 p2 0.12
+Lp p2 p3 200n
+Sw p3 raw ctl 0 SWM
+Cj p3 raw 2p
+.model SWM SW(Ron=5m Roff=1e9 Vt=0.5 Vh=0.1)
+Vc ctl 0 PULSE(0 1 1m 1u 1u 1 2)
+.ic v(raw)=4.19 v(g1)=0 v(bat)=4.2
+.options method=gear reltol=1e-3 abstol=1e-9 vntol=1e-5 cshunt=1e-13 gmin=1e-11
+.tran 20n 4m 0 50n uic
+.control
+run
+meas tran batmin min v(bat)
+meas tran ipack min i(vp)
+meas tran ipackmax max i(vp)
+meas tran rawmin min v(raw)
+meas tran t_off when v(raw)=-4.0 cross=1
+let pq=(v(raw)-v(bat))*i(lp)
+meas tran late_i find i(lp) at=3.9m
+meas tran batend find v(bat) at=3.9m
+meas tran ineg integ i(lp) from=0.999m to=3.9m
+meas tran vgmin min v(gg)
+.endc
+.end

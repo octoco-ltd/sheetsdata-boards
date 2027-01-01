@@ -59,8 +59,13 @@ def probe(dy=0.0,thick=1.6):
     for a in ((50.9,61.0,t-8.4,t-.4,f,f+5.6),(49.2,53.4,t-17.5,t-12.2,f,f+1.8),(45.4,48.6,t-5,t-1.5,f,f+1.2),(43.0,59.5,t-22.5,t-16,f,f+.9),(43.3,50.2,t-14.8,t-5.8,f,f+.9),(51.4,54.3,t-23.4,t-19,f,f+1.2)): b=b+box(*a)
     return move(b,dy=dy)
 PACK=box(1.0,54.2,1.2,35.8,-12.2,-6.7)   # 53.2 x 34.6 x 5.5
-PLUGS=box(34.8,42.2,15.9,22.1,0.9,5.0)+box(34.8,42.2,29.9,38.1,0.9,5.0)      # the two plugs on the board
-USB=box(16.5-6.175,16.5+6.175,-30,-1.9,1.73-3.25,1.73+3.25)+box(16.5-4.2,16.5+4.2,-2,3,1.73-1.25,1.73+1.25)   # the largest plug the USB-C standard allows
+PLUGS=box(34.8,42.2,15.9,22.1,0.9,5.0)+box(39.1,54.0,30.0,38.0,-0.1,2.9)      # the battery's plug, and the black socket of the probe's cable with its first bit of wire
+# the probe's own cable, 300 mm of three wires 1.3 thick, folded up: 12 mm3 a millimetre with the air between the wires, in the room
+# at the right; and the white plug on the probe with the bend above it
+COIL=box(51.0,65.5,40.5,61.0,-3.7,5.7); WHITE=box(51.4,60.5,21.2,28.5,-1.4,4.2)
+BEAD=m3.Manifold.cylinder(7,1.25,1.25,24).rotate([-90,0,0]).translate([43.8,26.5,-6.6+1.25])      # the thermistor on the battery, 2.5 thick
+PINS3=box(34.6,35.4,31.0,37.0,-3.2,-1.6)+box(37.2,38.0,24.5,27.9,-3.2,-1.6)                        # solder behind the board
+USB=box(-30,-1.9,32.1-6.175,32.1+6.175,1.73-3.25,1.73+3.25)+box(-2,3,32.1-4.2,32.1+4.2,1.73-1.25,1.73+1.25)   # the largest plug the USB-C standard allows
 # The front's way: tilt, up, out. Free all along; to open it, go back
 WAY=[(0,0,0),(.5,.2,.2),(1,.2,.25),(2,.3,.25),(3,.4,.3),(4,.5,.35),(5,.65,.45),(6,.85,.7),(8,1.2,1.2),(10,1.4,1.6),(12,1.4,2.0),(16,1.4,3.0),(20,1.2,4.5),(24,.8,8),(24,.8,40)]
 
@@ -70,10 +75,10 @@ def main(P,guide,bare,noses):
     M={n:mesh(s) for n,s in P.items()}; A={}
     for n,s in P.items():
         say(f'{n}: valid and closed',s.val().isValid() and M[n].is_watertight); A[n]=solids(s)
-    b=cq.importers.importStep('board.step'); k=b.val().BoundingBox(); b=b.translate((-k.xmin,-k.ymin,-1.6-k.zmin))
-    board=solids(b); A['light guide']=solids(guide); A['probe']=probe(); A['battery']=PACK; A['plugs']=PLUGS; A['board']=board; A['USB plug']=USB
+    b=cq.importers.importStep('board.step'); b=b.translate((0,0,-1.6))   # its origin is the board's lower left corner, on its back
+    board=solids(b); A['light guide']=solids(guide); A['probe']=probe(); A['battery']=PACK; A['plugs']=PLUGS; A['board']=board; A['USB plug']=USB; A['cable']=COIL; A['white plug']=WHITE; A['thermistor']=BEAD; A['solder']=PINS3
     n=list(A); vol=lambda p,q:(p^q).volume()
-    hits=[(p,q,round(vol(A[p],A[q]),2)) for i,p in enumerate(n) for q in n[i+1:] if {p,q}!={'plugs','board'} and {p,q}!={'USB plug','board'} and vol(A[p],A[q])>EPS]
+    hits=[(p,q,round(vol(A[p],A[q]),2)) for i,p in enumerate(n) for q in n[i+1:] if {p,q} not in ({'plugs','board'},{'USB plug','board'},{'white plug','probe'},{'solder','board'}) and vol(A[p],A[q])>EPS]
     say('nothing overlaps when it is closed',not hits,hits or '')
     # layer by layer: a mesh can be one closed solid and still come apart where two layers hardly touch
     for t in P:
@@ -89,12 +94,16 @@ def main(P,guide,bare,noses):
     way('plate',lambda z:move(A['plate'],dz=z),[A['back'],PACK],up)
     way('board',lambda z:move(board,dz=z),[A['back'],A['plate'],PACK],up)
     way('probe',lambda z:move(A['probe'],dz=z),[A['back'],A['plate'],PACK,board],up)
-    inside=[A[q] for q in ('back','plate','battery','board','probe','plugs')]; lid=solids(bare)+A['button']+A['window']+A['light guide']
+    way('thermistor',lambda z:move(BEAD,dz=z),[A['back'],A['plate'],PACK],np.arange(0,2.5,.25))
+    way('cable',lambda z:move(COIL,dz=z),[A['back'],A['plate'],board],up)
+    inside=[A[q] for q in ('back','plate','battery','board','probe','plugs','cable','white plug')]; lid=solids(bare)+A['button']+A['window']+A['light guide']
     poses=[tuple(np.array(a)+(np.array(c)-np.array(a))*u) for a,c in zip(WAY,WAY[1:]) for u in np.linspace(0,1,1+int(max(abs(np.array(c)-np.array(a))*(4,8,4))))]
     way('front, but for its two noses,',lambda p:tilt(lid,*p),inside,poses)
     way('window',lambda z:move(A['window'],dz=z),[A['front']],up); way('button',lambda z:move(A['button'],dz=z),[A['front'],board],up)
     way('light guide',lambda z:move(A['light guide'],dz=-z),[A['front']],up)
-    way('USB plug',lambda y:move(USB,dy=-y),[A['back'],A['front']],up)
+    way('USB plug',lambda x:move(USB,dx=-x),[A['back'],A['front']],up)
+    from case import gut,GZ0,UTOP
+    say('what runs out above the port lands behind the plug',gut(GZ0)<gut(2.0)-1 and GZ0+2.5<USB.bounding_box()[2]-1 and vol(box(-5.5,-4.6,UTOP+.1,UTOP+2,2.6,4.4),A['back'])<EPS,f'the gutter falls by {gut(5)-gut(GZ0):.1f} and ends {USB.bounding_box()[2]-GZ0-2.5:.1f} behind it')
     # it holds: shut, the front cannot be pulled straight off at the bottom, and the probe cannot slip
     say('the hook holds the front',vol(move(solids(bare),dz=.6),A['back'])>1)
     # the clips: how far the arms bend on the way in, with which force, and what they hold
@@ -116,6 +125,8 @@ def main(P,guide,bare,noses):
     coin=box(X1-SO+.1,99,COIN[0]+.75,COIN[1]-.75,COIN[2]+.1,COIN[3]-.1)
     say('a coin of up to 2.3 goes into its slot, under the edge of the front, and no further than the skirt',vol(coin,A['back']+A['front'])<EPS and vol(move(coin,dz=.6),A['front'])>4 and vol(move(coin,dx=-1.4),A['front'])>4)
     say('the probe is held both ways',vol(move(A['probe'],dy=.7),A['plate'])>1 and vol(move(A['probe'],dy=-.9),A['plate'])>1)
+    say('the cable stays 15 from the antenna (x 18 to 36)',COIL.bounding_box()[0]-36>=15 and vol(box(36,49.4,41.5,61.5,-3,3.5),A['back'])<EPS and vol(box(49.5,50.5,42,61,-3,3.5),A['back'])>100,'a wall holds it there')
+    say('there is room for 300 mm of cable',COIL.volume()>300*6.5*1.4,f'{COIL.volume()/1000:.1f} cm3 for {300*6.5/1000:.1f} cm3 of wire as it lies')
     # tolerances
     lim=[d for d in np.arange(-1.2,1.2,.02) if vol(probe(d),A['plate'])<EPS]; d=min(lim)
     say('probe pulled down as far as it goes, its lowest parts stay clear of the front',vol(move(probe(d-.3),dz=0),A['front'])<EPS,f'moves {min(lim):.2f} to {max(lim):.2f}')
@@ -170,8 +181,9 @@ def main(P,guide,bare,noses):
     inner=trimesh.util.concatenate([tm(board),tm(PACK),tm(A['probe']^box(-9,99,-3,99,-20,20)),tm(PLUGS)])
     p,f=trimesh.sample.sample_surface(inner,1500,seed=1); p=p+inner.face_normals[f]*.01
     from case import LX,WR; glue=m3.Manifold.cylinder(.1,WR+.35).translate([*LX,ZF-.15])   # the window is glued in all round
+    dust=box(-3.0,-.4,32.1-6.5,32.1+6.5,1.73-3.2,1.73+3.2)                                  # the soft plug in the USB port
     for t,deg in (('closed',0),(f'the front loose by {LOOSE[0]:.1f} at the top',math.degrees(LOOSE[0]/68))):
-        case=trimesh.util.concatenate([M['back']]+[tm(tilt(A[q],deg,0,.05)) for q in ('front','window','button')]+[tm(tilt(glue,deg,0,.05))]); seen=rays=0
+        case=trimesh.util.concatenate([M['back'],tm(dust)]+[tm(tilt(A[q],deg,0,.05)) for q in ('front','window','button')]+[tm(tilt(glue,deg,0,.05))]); seen=rays=0
         for el in (90,60,30,10,0):
             for az in range(0,360,30 if el<90 else 360):
                 a,e=math.radians(az+.3),math.radians(el-.3); v=np.array([math.sin(a)*math.cos(e),math.sin(e),math.cos(a)*math.cos(e)])

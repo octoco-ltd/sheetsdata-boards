@@ -41,6 +41,18 @@ const char *explain(Failure error)
     return "Unknown error.";
 }
 
+// R15 510k and R16 200k leave 200/710 of BAT on IO3. low and high are what a meter check
+// found at 3500 and 4200 mV, or 0. Revision B halves BAT and reads above 4400 here at any
+// voltage. Refuse that before the correction can pull it back into the window.
+int pack_mv(int pin, int low, int high)
+{
+    int mv = (71*pin + 10) / 20;
+    if (mv < 2500 || mv > 4400) return -1;
+    if (low >= 3300 && low <= 3700 && high >= 4000 && high <= 4400)
+        mv = 3500 + (mv - low) * 700 / (high - low);
+    return mv >= 2500 && mv <= 4400 ? mv : -1;
+}
+
 int checked_battery(int (*read_mv)(void))
 {
     int mv = read_mv();
@@ -215,6 +227,13 @@ double moisture(const Settings *s, int soil, int bat)
     if (!calibrated(s) || soil < 0 || bat <= 0) return NAN;
     double reading = s->resistive ? (double)soil/bat : soil;
     return fmin(100, fmax(0, 100*(reading - s->dry.value)/(s->wet.value - s->dry.value)));
+}
+
+// On USB Fern may lie beside its pot. A probe in the air reads at or below the dry mark,
+// and nobody should water a plant because of that.
+double believable(double soil_pct, bool usb)
+{
+    return usb && soil_pct < 5 ? NAN : soil_pct;
 }
 
 Endpoint endpoint(double readings[5])

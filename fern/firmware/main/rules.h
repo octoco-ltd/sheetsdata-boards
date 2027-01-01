@@ -35,6 +35,7 @@ typedef struct {
 void key_update(Key *k, uint32_t now, bool pressed);
 typedef enum { INVALID_BAT, EMPTY, LIMITED, READY } Power;
 typedef struct { uint64_t ms; bool key, cable; } Sleep;
+int pack_mv(int pin, int low, int high);
 int checked_battery(int (*read_mv)(void));
 void fault_pause(Cycle *c, uint64_t now);
 Power protect(Cycle *c, uint64_t now, int mv, bool brownout);
@@ -53,6 +54,7 @@ double lux(uint16_t raw, int range, double window);
 int next_range(int range, uint16_t raw);
 bool calibrated(const Settings *s);
 double moisture(const Settings *s, int soil, int bat);
+double believable(double soil_pct, bool usb);
 Endpoint endpoint(double readings[5]);
 typedef enum { GOOD, UNSTABLE, ZERO, FAILED } Probe;
 typedef struct {
