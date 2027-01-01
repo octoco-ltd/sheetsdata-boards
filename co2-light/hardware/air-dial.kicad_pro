@@ -425,9 +425,9 @@
     "legacy_lib_list": [],
     "top_level_sheets": [
       {
-        "filename": "base.kicad_sch",
-        "name": "base",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "filename": "air-dial.kicad_sch",
+        "name": "air-dial",
+        "uuid": "cc2dc32f-8c69-5419-8fe8-a19abf6fe03b"
       }
     ]
   },

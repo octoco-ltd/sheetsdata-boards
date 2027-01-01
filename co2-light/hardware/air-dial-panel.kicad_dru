@@ -11,3 +11,11 @@
 (rule "Screw posts: nothing but the hole"
 	(constraint disallow footprint)
 	(condition "A.intersectsArea('Screw post*') && A.Reference != 'H1' && A.Reference != 'H2' && A.Reference != 'H3' && A.Reference != 'H4'"))
+
+# The USB pair: 0.25 mm wide, 0.2 mm apart (90 ohms on this stack, calc/impedance.txt), and no via in it. Narrower only behind the plug.
+(rule "USB pair: width"
+	(constraint track_width (min 0.25mm) (opt 0.25mm) (max 0.25mm))
+	(condition "A.NetClass == 'USB' && !A.intersectsCourtyard('J1')"))
+(rule "USB pair: no via"
+	(constraint disallow via)
+	(condition "A.NetClass == 'USB'"))

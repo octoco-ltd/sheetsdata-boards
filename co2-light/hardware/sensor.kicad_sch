@@ -1637,7 +1637,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "6bd7b948-d8b9-5d36-8aff-abc002e78d05")
-		(property "Reference" "#PWR047"
+		(property "Reference" "#PWR117"
 			(at 35.56 58.42 0)
 			(hide yes)
 			(effects
@@ -1687,7 +1687,7 @@
 		(instances
 			(project "air-dial"
 				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/0de08ded-cee9-5acb-a4fa-ce66c56d1a48"
-					(reference "#PWR047")
+					(reference "#PWR117")
 					(unit 1)
 				)
 			)
@@ -1816,7 +1816,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "8343f654-c0b9-5194-a89f-35197a073423")
-		(property "Reference" "#PWR048"
+		(property "Reference" "#PWR118"
 			(at 101.6 60.96 0)
 			(hide yes)
 			(effects
@@ -1866,7 +1866,7 @@
 		(instances
 			(project "air-dial"
 				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/0de08ded-cee9-5acb-a4fa-ce66c56d1a48"
-					(reference "#PWR048")
+					(reference "#PWR118")
 					(unit 1)
 				)
 			)
@@ -2051,7 +2051,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "bc45eb68-614d-52e3-97ef-7349551eb2ce")
-		(property "Reference" "#PWR049"
+		(property "Reference" "#PWR119"
 			(at 81.28 63.5 0)
 			(hide yes)
 			(effects
@@ -2101,7 +2101,7 @@
 		(instances
 			(project "air-dial"
 				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/0de08ded-cee9-5acb-a4fa-ce66c56d1a48"
-					(reference "#PWR049")
+					(reference "#PWR119")
 					(unit 1)
 				)
 			)
@@ -2261,7 +2261,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "95487c97-07f7-534f-a71d-8bc89616626f")
-		(property "Reference" "#PWR050"
+		(property "Reference" "#PWR115"
 			(at 149.86 58.42 0)
 			(hide yes)
 			(effects
@@ -2311,7 +2311,7 @@
 		(instances
 			(project "air-dial"
 				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/0de08ded-cee9-5acb-a4fa-ce66c56d1a48"
-					(reference "#PWR050")
+					(reference "#PWR115")
 					(unit 1)
 				)
 			)
@@ -2326,7 +2326,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "e28b7796-b723-5933-bc49-8e0ed2278b1d")
-		(property "Reference" "#PWR051"
+		(property "Reference" "#PWR116"
 			(at 172.72 45.72 0)
 			(hide yes)
 			(effects
@@ -2376,7 +2376,7 @@
 		(instances
 			(project "air-dial"
 				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/0de08ded-cee9-5acb-a4fa-ce66c56d1a48"
-					(reference "#PWR051")
+					(reference "#PWR116")
 					(unit 1)
 				)
 			)
