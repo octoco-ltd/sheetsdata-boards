@@ -10,7 +10,7 @@ channel runs across the top and down both sides, and lets out at the bottom what
 The two clips and the slot for a coin lie in that channel, outside the wall that keeps the
 inside dry. The window and the soft button are glued in, and the light shines through a
 thin spot in the front. The USB-C port is in the left side, high above the soil, under a small
-brow; a hole above the brow lets the channel's water out. All other openings are in the bottom.
+brow; a hole above the brow lets the channel's water out, and the brow leads it past the plug. All other openings are in the bottom.
 
 Print in PETG, 0.2 mm layers. The STL files lie as they are printed, none needs supports:
   back     on its back
@@ -96,17 +96,22 @@ for x in STOPS: back=back.union(into(box(x-4,x+4,38.6,40.2,ZC-0.1,ZP1).union(box
 back=back.union(box(IX1-3.0,IX1+0.3,8.0,20.0,ZC-0.1,ZP0))                   # and under its right edge
 # openings in the bottom: probe, USB-C, air, water
 back=back.cut(box(PX0-PLAY,PX1+PLAY,-20,IY0+0.6,PZ0-PLAY,50)).cut(box(PX0+2.5,PX1-2.5,-20,IY0,PZ0-0.85,0))   # it touches the case at its two edges only
-# USB-C, in the left side: a tunnel of its own through the wall and the channel, in one piece with the back. Its top in
-# the channel slopes outwards to a hole, and the brow outside leads what comes out there past the plug
-UY=32.1; UH=6.9; BLK=8.3                 # the port's middle; half the plug's opening; half the block
+# USB-C, in the left side: a tunnel of its own through the wall and the channel, in one piece with the back. What runs
+# down the channel meets the tunnel's sloping top and leaves through a hole. Outside it lands in a gutter, the brow, that
+# falls towards the back of the case and lets go behind the plug
+UY=32.1; UH=6.9; BLK=8.3; UTOP=42.2      # the port's middle; half the plug's opening; half the tunnel; where its top meets the wall
 USB=box(-20,-1.25,UY-UH,UY+UH,SPLIT-3.5,SPLIT+3.5).edges('|X').fillet(1.6)
+USB=USB.union(WP('XY',origin=(0,0,SPLIT-1.9)).polyline([(-1.25,UY-UH+0.01),(-20,UY-UH+0.01),(-20,UY-UH-3.75)]).close().extrude(3.8))      # its floor falls outwards
 UIN=box(-20,1.0,UY-4.85,UY+4.85,SPLIT-1.95,SPLIT+1.95).edges('|X').fillet(1.6)
-def ublock(g,z0,z1): return WP('XY',origin=(0,0,z0)).polyline([(X0+0.5,UY-BLK-g),(-0.25+g,UY-BLK-g),(-0.25+g,UY+BLK+1.7+g),(X0+0.5,UY+BLK+g)]).close().extrude(z1-z0)
-back=back.union(ublock(0,ZP0-0.1,ROOF-PLAY)).union(into(box(IX0-0.4,-0.25,CY1,UY+BLK+1.4,ZC-0.1,ZP0),ZC-0.1,ZP0))
-brow=WP('XY',origin=(0,0,-6.6)).polyline([(-3.8,UY+UH+0.8),(-6.0,UY+UH+0.8),(-6.0,UY+UH+1.5),(-3.8,UY+UH+2.9)]).close().extrude(6.6+7.6)
-brow=brow.cut(WP('XZ',origin=(0,99,0)).polyline([(-3.8,-6.7),(-7.0,-6.7),(-7.0,-2.6)]).close().extrude(99)).cut(WP('XZ',origin=(0,99,0)).polyline([(-4.5,7.7),(-7.0,7.7),(-7.0,5.2)]).close().extrude(99))   # it grows out of the wall at 45 degrees, and back into it
+def ublock(g,z0,z1): return WP('XY',origin=(0,0,z0)).polyline([(X0+0.5,UY-BLK-g),(-0.25+g,UY-BLK-g),(-0.25+g,UTOP+1.8+g),(X0+0.5,UTOP+g)]).close().extrude(z1-z0)
+back=back.union(ublock(0,ZP0-0.1,ROOF-PLAY)).union(into(box(IX0-0.4,-0.25,CY1,UTOP+1.5,ZC-0.1,ZP0),ZC-0.1,ZP0))
+GZ0,GZ1=-6.0,7.4; gut=lambda z:UTOP+0.176*(z-5.1)                          # the gutter's floor: 10 degrees
+def slab(lo,hi,z0,z1,x0,x1): return prism([(gut(z0)+lo,z0),(gut(z0)+hi,z0),(gut(z1)+hi,z1),(gut(z1)+lo,z1)],x0,x1)
+brow=slab(-1.2,0.0,GZ0,GZ1,-6.4,-3.8).union(slab(-1.2,0.9,GZ0+2.7,GZ1,-6.4,-5.6)).union(slab(-0.1,0.9,GZ1-0.8,GZ1,-6.4,-3.8))
+brow=brow.cut(WP('XZ',origin=(0,99,0)).polyline([(-3.9,GZ0-0.1),(-7.0,GZ0-0.1),(-7.0,GZ0+3.0)]).close().extrude(99))       # it grows out of the wall at 45 degrees
+brow=WP(obj=brow.val().fillet(0.6,[q for q in brow.edges().vals() if q.Length()>5 and abs(q.Center().x+6.4)<0.01 and q.Center().y>gut(q.Center().z)-0.4]))     # round to the hand above, sharp below: there drops fall off
 back=back.union(brow).cut(USB).cut(UIN)
-WEEP=box(-20,X0+FI+0.3,UY+BLK+0.5,UY+BLK+2.6,SPLIT+0.3,SPLIT+3.3).edges('|X').fillet(0.9)
+WEEP=box(-5.2,X0+FI+0.3,UTOP,UTOP+2.2,SPLIT+0.3,SPLIT+3.3).edges('|X').fillet(0.9)
 back=back.cut(WEEP)
 # keeps the probe's cable, folded up at the right, away from the antenna
 back=back.union(into(box(49.4,50.6,41.0,62.0,ZC-0.1,4.0),ZC-0.1,SPLIT)).union(box(49.4,50.6,41.0,62.0,SPLIT-0.1,4.0))
@@ -141,7 +146,7 @@ plate=plate.union(keep)
 AX,AY=9.35,9.25
 def corner(z0,z1,t=1.0): return box(AX-t/2,AX+t/2,IY0-0.4,AY+t/2,z0,z1).union(box(IX0-0.4,AX+t/2,AY-t/2,AY+t/2,z0,z1))
 plate=plate.union(corner(ZP1-0.1,-BT-0.1).intersect(inside(ZP1-0.1,0,PLAY)))
-plate=plate.cut(box(-9,0.05,UY-BLK-0.3,UY+BLK+2.1,-9,9)).intersect(inside(-9,9,PLAY))
+plate=plate.cut(box(-9,0.05,UY-BLK-0.3,UTOP+2.1,-9,9)).intersect(inside(-9,9,PLAY))
 
 # ── front ────────────────────────────────────────────
 face=inset(FI+PLAY,ROOF,ZF,YI-0.35).union(box(CH0+PLAY,CH1-PLAY,-20,3,ROOF,ZF))
@@ -178,7 +183,7 @@ back=back.cut(box(X1-FI-0.1,99,*COIN).edges('|X').fillet(0.8))
 for x,y in PINS: front=front.union(cyl(x,y,4.6,0.25,ROOF+0.2)).cut(cyl(x,y,2.4,-1,0.8))
 front=front.union(corner(0.25,ROOF+0.2).intersect(inset(SI-0.1,-9,99).union(box(0,99,-9,99,-9,99))).cut(box(AX-2,AX+2,-9,0.05,-1,SPLIT)))
 front=front.union(prism([(0.35,0.3),(1.35,0.3),(1.35,ROOF+0.1),(0.35,ROOF+0.1)],3.4,8.4))      # keeps splashes from below off the air sensor
-front=front.cut(ublock(PLAY,-9,ROOF).union(box(X0-2,0.05,UY-BLK-0.9,UY+BLK+PLAY,-9,ROOF)))       # the port's block stands here; 0.9 below it, because the front swings up when it opens
+front=front.cut(ublock(PLAY,-9,ROOF).union(box(X0-2,0.05,UY-BLK-0.9,UTOP+PLAY,-9,ROOF)))       # the port's block stands here; 0.9 below it, because the front swings up when it opens
 # closes the slot in front of the probe and holds its edges down. Between them 1.9 stay open: for water, and for the
 # probe's lowest part, a diode 1.1 high that must not catch when Fern is pulled out of the pot
 tongue=box(PX0,PX1,YR,IY0-0.4,PZ1+0.1,SPLIT+0.3).cut(box(PX0+2.5,PX1-2.5,-9,9,-9,0.3))

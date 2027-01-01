@@ -102,6 +102,8 @@ def main(P,guide,bare,noses):
     way('window',lambda z:move(A['window'],dz=z),[A['front']],up); way('button',lambda z:move(A['button'],dz=z),[A['front'],board],up)
     way('light guide',lambda z:move(A['light guide'],dz=-z),[A['front']],up)
     way('USB plug',lambda x:move(USB,dx=-x),[A['back'],A['front']],up)
+    from case import gut,GZ0,UTOP
+    say('what runs out above the port lands behind the plug',gut(GZ0)<gut(2.0)-1 and GZ0+2.5<USB.bounding_box()[2]-1 and vol(box(-5.5,-4.6,UTOP+.1,UTOP+2,2.6,4.4),A['back'])<EPS,f'the gutter falls by {gut(5)-gut(GZ0):.1f} and ends {USB.bounding_box()[2]-GZ0-2.5:.1f} behind it')
     # it holds: shut, the front cannot be pulled straight off at the bottom, and the probe cannot slip
     say('the hook holds the front',vol(move(solids(bare),dz=.6),A['back'])>1)
     # the clips: how far the arms bend on the way in, with which force, and what they hold
