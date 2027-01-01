@@ -59,7 +59,7 @@ faults = {
         ("since >= 500)", "since >= 600)"), ("(fed && usb < 3000)", "false"), ("lo < 3000 || (fed", "(fed"),
         ("now - a->last >= 60000", "false"), ("hi > 15500", "false"), ("fits >= 10000", "fits >= 20000"),
         ("lit >= 1500", "lit >= 3000"), ("if (!a->ok || fed)", "if (!a->ok || !fed)"), ("if (!a->ok) a->both = now;", ""),
-        ("usb >= 4000", "usb >= 400"), ("if (a->wrong) return 4;", ""), ("if (feed == USB) return 4;", "if (feed == USB) return 8;"),
+        ("ADAPTER : usb >= 4000", "ADAPTER : usb >= 400"), ("if (a->wrong) return 4;", ""), ("if (feed == USB) return 4;", "if (feed == USB) return 8;"),
         (">= 100 ? 8 : 0", ">= 100 ? 12 : 0"), ("(on ? s->bell", "(!on ? s->bell"), ("!s->rev_b", "s->rev_b"),
         ("&& !rests", ""), ("++a->poor < 3", "++a->poor < 1"), ("a->falls == 3", "a->falls == 9"), ("&& !a->wrong &&", "&&"), ("usb >= 4000;", "true;"),
     ],
@@ -204,7 +204,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ("power.sample.deaf || lazy", "lazy",73), ("power.sample.deaf || lazy", "power.sample.deaf",75),
             ("250 : 3000", "250 : 250",71), ("machine.panel.mode == ALARM));", "false));",74),
             ("if (view.wall && machine.panel.mode == OFF) journal.walled = false;", "",67),
-            ("wall == 7 && journal.walled", "wall == 7",67)]),
+            ("if (!wall || !journal.walled) view.wall = false;", "if (!wall) view.wall = false;",67)]),
         "transport": ("net", [
             ("esp_mqtt_client_subscribe_single(client, ha_commands, 1)", "1",23),
             (" || snapshot().rescue", "", 23),

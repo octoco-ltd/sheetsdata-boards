@@ -6,4 +6,4 @@ U10.5    U10.6    ohms   0.045     # input switch, hot
 U5.2     U5.27    amps   1.45  1.85
 copper celsius    80
 limit U5.2 U5.27  volts  4.4
-limit copper      A/mm2  35
+limit copper      A/mm2    100

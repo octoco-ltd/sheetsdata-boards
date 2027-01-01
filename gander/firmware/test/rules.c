@@ -631,7 +631,8 @@ static void both_inputs(void)
     // The minute after a wrong supply ends by the clock.
     Adapter w = {0}; int high[] = {16000, 16000, 16000};
     for (unsigned t = 0; t < 200; t += 20) choose(&w, high, 15000, true, t);
-    for (unsigned t = 200; t < 60180; t += 20) { choose(&w, off, 15000, true, t); assert(w.wrong); }
+    for (unsigned t = 200; t < 1200; t += 20) assert(choose(&w, good, 15000, true, t) == USB && switches(&w, USB, t) == 4);  // not while its switch is off
+    for (unsigned t = 1200; t < 60180; t += 20) { choose(&w, off, 15000, true, t); assert(w.wrong); }
     choose(&w, off, 15000, true, 60180); assert(!w.wrong);
     // No supply named: 350 mA, whatever USB promised before.
     s = (Sample){.valid = true, .rev_b = true, .status = 9, .usb = true, .pd1 = 0x48, .pd0 = 0x44, .bus = 15000};

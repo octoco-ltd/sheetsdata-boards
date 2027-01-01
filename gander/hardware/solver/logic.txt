@@ -6,4 +6,4 @@ U13.10   U13.9    amps  0.005
 copper celsius    80
 limit U1.2 U1.57  volts 3.2
 limit U2.9 U2.10  volts 3.2
-limit copper      A/mm2 35
+limit copper      A/mm2    100

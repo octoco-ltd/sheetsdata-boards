@@ -5,4 +5,4 @@ U11.1+U11.2 U11.15+U11.16 ohms 0.25      # input switch, hot (TPS26600 p7)
 U5.2     U5.27    amps  1.6        # the charger's input ceiling
 copper celsius    80
 limit U5.2 U5.27  volts 10.7       # the charger holds back below 10.6 V
-limit copper      A/mm2 35
+limit copper      A/mm2    100

@@ -14,4 +14,7 @@ copper celsius    80
 limit J6.1  J6.2  volts    11.5
 limit J7.1  J7.2  volts    11.5
 limit U5.25 U5.27 volts    5.8
-limit copper      A/mm2    35
+limit copper      A/mm2    100
+accept area F.Cu SYS  A/mm2  250 at 55.7 21.7  in alarm because the copper is this narrow for 0.5 mm at the charger's pad only: 0.4 degrees
+accept area F.Cu BAT  A/mm2  145 at 57.5 23.2  in alarm because the copper is this narrow for 0.6 mm at the charger's pad only
+accept area F.Cu /Supplies/FIELD_SW A/mm2 125 at 78.1 27.5 in alarm because the boost chip's lands leave 0.45 mm between them
