@@ -1,217 +1,132 @@
-Fern firmware 1.1 build and test report
+Fern firmware 2.0 build and test report
 =======================================
 
-ESP-IDF v5.5.7, ESP32-C3, 4 MB DIO flash at 80 MHz. Unix Makefiles, two
-jobs per build. The release build emitted no compiler or linker warnings.
-The bootloader map places bootloader_before_init from fern_usb/early.c at
-0x403cbf74. The generated configuration enables APP_REPRODUCIBLE_BUILD,
-BOOTLOADER_LOG_LEVEL_NONE, BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP and
-LWIP_DHCP_DOES_NOT_CHECK_OFFERED_IP. LWIP_SNTP_STARTUP_DELAY is off.
-UART0 runs at 115200 baud. The task watchdog timeout is 10 seconds.
+For board revision C. Nothing here ran on a board: the tests ran on a
+computer and in an emulator, on Linux (x86-64) with ESP-IDF v5.5.7.
 
 Release build
 =============
 
-From the firmware directory with the supplied environment active and B an
-empty absolute build path
+ESP32-C3, 4 MB DIO flash at 80 MHz. From the firmware directory with the
+ESP-IDF environment active and B an empty absolute build path
 
   unset SOURCE_DATE_EPOCH
   export IDF_TARGET=esp32c3 CMAKE_BUILD_PARALLEL_LEVEL=2 IDF_COMPONENT_MANAGER=0
   idf.py -B "$B" -D SDKCONFIG="$B/sdkconfig" reconfigure
-  cmake --build "$B" --parallel 2
-  python -m esp_idf_size "$B/fern.map"
+  cmake --build "$B" --parallel 4
   (cd "$B" && python -m esptool --chip esp32c3 merge_bin -o fern-esp32c3.bin @flash_args)
   cmp "$B/fern-esp32c3.bin" release/fern-esp32c3.bin
   cmp "$B/fern.bin" release/fern-esp32c3-app.bin
-  (cd release && shasum -a 256 -c *.sha256)
+  (cd release && sha256sum -c *.sha256)
   python -m esptool --chip esp32c3 image_info release/fern-esp32c3-app.bin
 
-Static D/IRAM used 113860 bytes with 207436 remaining. Flash code and
-rodata used 847172 bytes. The image before padding was 938360 bytes.
-Both SHA-256 checks passed. esptool validated the application checksum
-and digest. A second clean build in separate source and build directories
-reproduced both images byte for byte.
+No compiler or linker warnings. Two clean builds in separate source and
+build directories gave the same two images byte for byte. On another kind
+of computer the application's record of its ELF file's SHA-256 can differ,
+with the checksum and hash that cover it. esptool found the checksum and
+digest valid. Static D/IRAM used 113876 bytes with 207420 remaining. The
+application fills 30% of its partition.
 
 Offset      Bytes   Contents
-0x000000    13344   bootloader/bootloader.bin
-0x008000     3072   partition_table/partition-table.bin
-0x009000    28672   erased through 0xffff, including settings NVS
-0x010000   938528   fern.bin, also the complete application-only image
+0x000000    13344   bootloader
+0x008000     3072   partition table
+0x009000    28672   erased through 0xffff, including settings
+0x010000   938736   fern.bin, also the complete application-only image
 0x310000    16384   identity, outside both writes
 
-SHA-256 (merged image 1004064 bytes)
-9ce1ff8c2afa8d35815e8c455aa24ef32bb869001133c51265ba58dcd0d5e64d  fern-esp32c3-app.bin
-dd9e3414afb91d5a77ee8048b220396c7735b43be6ffb496cea59990e08f3c64  fern-esp32c3.bin
+SHA-256 (merged image 1004272 bytes)
+9143cf8430b86ffaae6e427bd5f694efe1065f0c47c8cfa6b021aaebeedaaa53  fern-esp32c3-app.bin
+663a25ad2d68b5e57f8a21d41cc96cc350fb0429aeacbb9b1f78b524d580e5f9  fern-esp32c3.bin
 
-Host checks
-===========
+Checks on the computer
+======================
 
   test/run.sh
   python -B test/installer.py
-  sed -n '/<script>/,/<\/script>/p' main/setup.html | sed '1d;$d' | node --check
+  sed -n '/<script>/,/<\/script>/p' main/setup.html | sed '1d;$d' | node --check -
   python -B test/mutants.py
 
-The C11 tests passed with -Wall -Wextra -Werror, AddressSanitizer and
-UndefinedBehaviorSanitizer. The hardware shim suppresses the unused timer
-parameter warning in power.c. Checks covered every field of 10 discovery
-messages and 7 states, one of them charging on USB without a soil
-percentage, interrupted acknowledgements, ADC retry, button
-timing, schedule wrap, stale forms, UTF-8 and decoded limits, ports,
-credentials and an in-memory settings round trip. The installer used the
-real NVS generator with a simulated loader. It verified the 16-character
-key, rejected occupied storage and withheld the key on a readback mismatch.
-The embedded setup script passed the syntax check.
+All passed, with GCC 13.3, -Wall -Wextra -Werror, AddressSanitizer and
+UndefinedBehaviorSanitizer. They cover
 
-test/reset.c ran app_main through RTC save and the sleep calls with
-simulated time, battery, GPIO, resets and gestures. Six resets stepped the
-clock back from 5000 ms to zero after a saved uptime of 6000000000 ms. The
-air and brownout waits stayed within 900 and 3600 seconds. Sync was due.
-Backoff saturated at seven skipped slots. Shorter waits survived a running
-clock. Deep sleep kept the sync deadline. The tests checked recovery at 3750
-mV, wake masks, held and locked keys, USB and weak packs. After each of four
-kinds of cold start the report held back the air reading until 15 minutes
-had passed. A wake with its history intact measured the air at once.
+- every field of 10 discovery messages and 9 states, three of them on a
+  calibrated probe on USB or dry: 3% on USB is null, 54% on USB and 3% on
+  battery are sent
+- the cell's divider and its correction, from 2.5 to 4.4 V. On revision B's
+  divider every millivolt of that range is invalid, with and without a
+  correction
+- sensors.c on a model of the ADC: 6 dB for the cell, 12 dB for the probe,
+  each with its own calibration
+- the cable check: 60 ms of waiting, VBUS that empties after 55 ms, and a
+  plug that never stops bouncing
+- button timing, resets, pauses, wake pins, setup forms and settings
+- a month of 2880 slots with three outages: 2067 reports, 108 failures and
+  705 skips use 172.55 mAh in the energy model
+- the installer, with the real NVS generator and a simulated loader
 
-On battery, a tap and a hold 1 ms before retry each produced two LED
-pulses without setup or reporting. At the boundary the hold opened the
-setup stub and a report followed. Sampling continued through seven skipped
-slots. At 3500 mV a tap on a skipped slot gave three flashes and one sample
-without a report. A due slot at 3500 mV ended the pause despite radio inhibit.
-USB insertion alone kept the pause. A USB tap with a broker failure and a
-USB hold with a simulated save and success each made one report attempt,
-gave no software flashes and cleared the pause without shifting the sample
-deadline. A battery tap after unplugging then worked in both cases. During
-the brownout hour a USB tap and hold started neither reporting nor setup.
+mutants.py breaks one rule at a time. All 123 faults were caught: messages.c
+30, form.c 14, settings.c 3, rules.c 34, main.c 17, power.c 11, sensors.c 8
+and rules.h 6.
 
-The 30-day model covered 2880 slots with three outages, 2067 successes,
-108 failures and 705 skips. Charge was 645357 mA s or 179.27 mAh including
-60 microamps throughout. Each sampling wake costs 28 mA s in the model,
-a successful cycle costs 189 mA s in total and a failed session adds
-707.5 mA s to sampling. The simulation sent no packets.
+Release image in QEMU 9.2.2
+===========================
 
-The host runner caught 95 of 95 mutants with zero survivors. Each edit ran
-alone after a passing baseline. Build failures do not count as catches.
-Counts by file were messages.c 28, form.c 14, settings.c 3, rules.c 21,
-main.c 17, power.c 6 and rules.h 6.
+  for m in "" --transient --invalid-battery --revision-b --low-battery \
+           --fault --hold --usb
+  do python -B test/qemu.py "$B" $m; done
 
-Release image in QEMU
-=====================
-
-  python -B test/qemu.py "$B"
-  python -B test/qemu.py "$B" --transient
-  python -B test/qemu.py "$B" --invalid-battery   # four boots
-  python -B test/qemu.py "$B" --low-battery
-  python -B test/qemu.py "$B" --fault
-
-All eight boots passed in one series. In an earlier series on the same image
-the debugger lost its connection to QEMU once, in the boot with one saturated
-sample, before the first battery reading. The cause is not known. Ten repeats
-of that boot passed. The harness checked the merged release against
-the build's flash inputs and padded it to 4 MiB. Inputs were blank
-settings, virtual eFuses, GPIO input 0xf0, injected ADC loads and an
-injected RTC CRC completion bit. GDB stopped just after the sleep-enable
-store at PC 0x420ac74e with a4 = 0x60008018 and t0 = 0x80000000. The
-harness terminated QEMU with signal 15. See qemu-log.txt for the UART and
-debugger output.
+Each boot ran the merged release image with empty settings. A debugger
+supplied the pins and the ADC readings, because QEMU has neither. It stopped
+at the chip's request to sleep. All eight passed in one series.
 
 Case                         ADC loads   Battery     Timer (ms)  GPIO mask
-Missing sensors                     48   3868 mV         900000       0x30
-One saturated ADC sample            50   3868 mV         900000       0x30
-Persistent saturation (4/4)          4   invalid       10800000       0x20
-Low pack                            32   3002 mV              0       0x20
-Injected watchdog                   16   raw 2850        900000       0x10
+Missing sensors                     48   3845 mV         900000       0x30
+One saturated ADC sample            50   3845 mV         900000       0x30
+Saturated ADC                        4   invalid       10800000       0x20
+Revision B board, 2.5 V cell        32   invalid       10800000       0x20
+Low pack                            32   3010 mV              0       0x20
+Injected watchdog reset             16   not shown       900000       0x10
+WAKE held down                      80   3845 mV          30000       0x20
+USB plugged in                     256   3845 mV          60000       0x10
 
-The first two boots left the air sensor alone, as after every cold start,
-and reported an unavailable light sensor and no light shutdown
-acknowledgement. Persistent saturation and the low pack both left only cable
-wake enabled. For the fault boot, GDB supplied ESP_RST_WDT after app_main
-entry. Fern recorded one failure and armed WAKE alone with the timer. There
-was no settings or network log.
+The USB boot ran for more than a minute: 60 seconds of USB service with a
+battery check every 5. The boot with WAKE held ran for more than five seconds
+and refused setup, because no setup password was stored. The others sleep
+within about a second, so they can't run longer. After waking, a board starts
+again from the beginning. QEMU has no deep sleep, so each case is one boot.
+qemu-log.txt has the output.
 
-Settings across an application write
-====================================
+An update keeps the settings. In a QEMU flash copy version 1.1 stored a test
+record through its own store_settings. Then only the 2.0 application was
+written at 0x10000. Version 2.0 loaded the record: all 648 bytes matched, and
+the settings area was unchanged.
 
-This check ran with version 1.0 and was not repeated for 1.1, which leaves
-the settings code and the flash layout as they were. In a separate 4 MiB
-QEMU flash copy, the merged image with SHA-256
-19457c7fe0a5af521eb28c5b88db72529465b0e4317223001e144aeb6db02c46 started
-with blank settings. At read_cable after NVS initialization, GDB filled a
-Settings object with dummy credentials, a plant name, broker address, port
-and calibration endpoints. The firmware's store_settings returned 1. Only
-the 1.0 release application bytes were written at 0x10000. At the same
-breakpoint after reboot the UART showed "Fern: settings loaded" and GDB
-showed configured true, name "Test fern", port 1887, dry 1450 and wet 810.
-All 648 bytes of Settings matched the input dump. All 24576 NVS bytes at
-0x9000 through 0xefff matched across the application write and boot. The NVS
-SHA-256 after both the store and the load was
-8de2f5d0b42790d48eaacc0d7bfde47ecc2d1b467cb50016591edfe38c30a8ea.
-
-Ethernet and MQTT in QEMU
-=========================
-
-With E an empty absolute scratch path, the second command reused the
-first command's build directory.
+Network in QEMU
+===============
 
   python -B test/network.py "$E"
   python -B test/mutants.py --network "$E"
 
-The test image ran main.c, network.c, rules.c, form.c and messages.c with
-OpenETH in place of Wi-Fi, fixed settings and a fixed sample. ESP-IDF DHCP,
-lwIP, ESP-MQTT, the deadline and the radio stop task ran in the guest.
-Python accepted TCP connections on loopback. The no-DHCP case used an
-isolated hub. Each leased case sent one gateway SNTP request in the packet
-capture. No request appeared without DHCP.
-
-Guest times below cover driver start through Ethernet stop on the first
-pass and depend on host scheduling. Successful sessions delivered ten
-discovery messages and one state, all retained with QoS 1, then disconnected.
+This is a test image: main.c, network.c, rules.c, form.c and messages.c with
+Ethernet in place of Wi-Fi, and a simulated broker. The times depend on the
+computer.
 
 Case                        ms   Joins   CONNECTs   Publishes   DISCONNECTs
-Fine                     782.5       1          1          11             1
-Silent                  4306.4       1          2           0             0
-CONNACK +600 ms         1509.6       1          1          11             1
-CONNACK +1500 ms        2273.5       1          1          11             1
-Login refused            362.5       1          2           0             0
-Closed after CONNECT     262.7       1          2           0             0
-No DHCP                 6076.3       1          0           0             0
+Fine                     769.0       1          1          11             1
+Silent                  4264.3       1          2           0             0
+CONNACK +600 ms         1419.7       1          1          11             1
+CONNACK +1500 ms        2292.2       1          1          11             1
+Login refused            254.2       1          2           0             0
+Closed after CONNECT     261.2       1          2           0             0
+No DHCP                 6074.6       1          0           0             0
 
-A second attempt starts only with more than 500 ms of the session left. Without
-that rule the case without DHCP joined twice in some runs, because a wait can
-end a tick early, and the message said "Could not join Wi-Fi" when the router
-had given no address. With the rule it joined once in all eight runs.
+All three network faults were caught too.
 
-The mutation runner repeated all seven scenarios successfully, then ran
-each mutant alone. Limiting attempts to one produced one silent-broker
-CONNECT. A 400 ms login timeout produced two CONNECTs and no publishes
-with a 600 ms delay. Extending the work deadline by 30% took 7906.2 ms
-without DHCP, above the 7000 ms ceiling. All three network mutants were
-caught. The combined result was 98 of 98 with zero survivors.
+Not tested
+==========
 
-Again on Linux
-==============
-
-The release build, the host checks, the release boots and the Ethernet
-cases ran again on Linux (x86-64) with ESP-IDF 5.5.7, and with GCC 13.3
-instead of the Mac's clang for the host checks. No source or test had to
-change. The two clean builds were identical. Against release/, every byte
-of code and data was the same. Only the application's record of its ELF
-file's SHA-256 differed, with the checksum and hash that cover it: the ELF
-files of the two computers differ. The host checks passed with the same
-2067 successes, the setup script and the installer test passed, and the
-runner caught 95 of 95 mutants. test/qemu.py checks the merged release
-against the build's flash inputs, so on release/ it stops at those bytes:
-the eight boots ran on this build's own merged image. They gave the UART
-lines, ADC loads and stop registers of qemu-log.txt. The seven Ethernet
-cases, which build their own image, gave the joins, CONNECTs, publishes
-and DISCONNECTs of the table above, at other guest times, and all three
-network mutants were caught.
-
-Limits
-======
-
-No physical board, USB flashing, phone setup, Wi-Fi, Home Assistant or
-NTP reply was tested. The settings test supplied data through GDB. The
-release boots stopped at the sleep request. The host tests simulated
-gestures and counted LED drive pulses. Physical wake, sleep, RTC retention,
-resets under load, LED visibility, charger behavior, ADC accuracy, sensor
-settling, radio timing, current draw and battery life remain unmeasured.
+No board, USB flashing, phone setup, Wi-Fi, Home Assistant or NTP reply.
+ADC accuracy, VBUS discharge, sensor settling, the probe's current limit, a
+probe with its plug turned, soil readings while charging, charging itself,
+light, sleep current, radio timing and battery life are calculated or
+assumed. Measure them on the first board.

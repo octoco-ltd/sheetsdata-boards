@@ -24,7 +24,7 @@ void sleep_if_idle(Retained *r, Power p, bool fault);
 bool load_settings(Settings *s);
 bool store_settings(const Settings *s);
 bool setup_key(char key[17]);
-int corrected_mv(int mv);
+int corrected_mv(int pin);
 
 int read_battery(void);
 Probe read_probe(bool resistive, int *mv);

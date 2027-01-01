@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void conversions(void)
@@ -57,6 +58,37 @@ static void conversions(void)
     assert(!calibrated(&s));
     captures[4] = NAN;
     assert(!endpoint(captures).set);
+}
+
+static void dividers(void)
+{
+    assert(pack_mv(-1,0,0) == -1 && pack_mv(704,0,0) == -1 && pack_mv(1240,0,0) == -1);
+    assert(pack_mv(705,0,0) == 2503 && pack_mv(1239,0,0) == 4398);
+    for (int bat = 2503; bat <= 4398; ++bat)
+        assert(abs(pack_mv(round(bat*200/710.), 0, 0) - bat) <= 2);
+    // A meter found 3450 at 3500 mV and 4250 at 4200 mV.
+    assert(pack_mv(972,3450,4250) == 3500 && pack_mv(1197,3450,4250) == 4199);
+    assert(pack_mv(1085,3450,4250) == 3851);
+    // Marks out of range change nothing. A result outside the window is refused.
+    assert(pack_mv(1000,3299,4200) == 3550 && pack_mv(1000,3701,4200) == 3550);
+    assert(pack_mv(1000,3500,3999) == 3550 && pack_mv(1000,3500,4401) == 3550);
+    assert(pack_mv(1000,0,4200) == 3550 && pack_mv(1239,3300,4000) == -1);
+    // This firmware on revision B, which halves BAT: no voltage and no correction may pass.
+    const int marks[][2] = {{0,0},{3300,4000},{3300,4400},{3700,4000},{3700,4400},{3500,4200}};
+    for (int bat = 2500; bat <= 4400; ++bat) {
+        for (size_t i = 0; i < sizeof marks/sizeof marks[0]; ++i) {
+            Cycle c = {0};
+            int mv = pack_mv(bat/2, marks[i][0], marks[i][1]);
+            assert(mv == -1 && protect(&c,0,mv,false) == INVALID_BAT);
+        }
+    }
+}
+
+static void soil_on_usb(void)
+{
+    assert(isnan(believable(0,true)) && isnan(believable(4.99,true)) && believable(5,true) == 5);
+    assert(believable(54,true) == 54 && believable(0,false) == 0 && believable(4.99,false) == 4.99);
+    assert(isnan(believable(NAN,true)) && isnan(believable(NAN,false)));
 }
 
 static int values[2], reads;
@@ -191,7 +223,7 @@ static void month(void)
         assert(attempt == (i >= retry));
         if (!attempt) {
             ++skipped;
-            charge += 28;
+            charge += 19.6;
             continue;
         }
         reported(&c,!down);
@@ -199,14 +231,14 @@ static void month(void)
             ++failed;
             retry = i + interval;
             if (interval < 8) interval *= 2;
-            charge += 28 + 7*100 + .25*30;
+            charge += 19.6 + 7*100 + .25*30;
         } else {
             ++ok;
             interval = 1;
-            charge += 189;
+            charge += 180.6;
         }
     }
-    assert(ok == 2067 && failed == 108 && skipped == 705 && charge == 645357);
+    assert(ok == 2067 && failed == 108 && skipped == 705 && fabs(charge - 621165) < .1);
     assert(charge/3600 < 350);
     fprintf(stderr, "30 days simulated: %d modeled successes, %d failures, %d skips, %.2f mAh modeled\n",
             ok, failed, skipped, charge/3600);
@@ -364,7 +396,14 @@ static void messages(void)
     s=(Sample){.ts=1800000900,.bat=4150,.raw=805,.light=432.8,.air_inhibit=true,
                .probe=GOOD,.soil=1450,.pct=3,.rssi=-61};
     assert(send_report(broker,NULL,&c,&s,id,name));
+    s.soil=870;
+    s.pct=54;
+    assert(send_report(broker,NULL,&c,&s,id,name));
     c.usb=false;
+    s.soil=1450;
+    s.pct=3;
+    s.bat=3850;
+    assert(send_report(broker,NULL,&c,&s,id,name));
     s=(Sample){.bat=-1,.raw=-1,.rh=NAN,.temp=NAN,.probe=FAILED};
     assert(send_report(broker,NULL,&c,&s,id,name));
 }
@@ -372,6 +411,8 @@ static void messages(void)
 int main(void)
 {
     conversions();
+    dividers();
+    soil_on_usb();
     power();
     timing();
     month();

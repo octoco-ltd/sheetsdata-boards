@@ -116,12 +116,14 @@ static bool attached(void)
     return !gpio_get_level(USB_N);
 }
 
+// The pull-up on D+ feeds VBUS through D2. With it off, R23 empties C1 and C13 (10k and
+// 1.1 uF, 11 ms). After five of these IO5 shows the cable.
 bool read_cable(void)
 {
     usb_enable(false);
     cable_stable = false;
     int64_t start = esp_timer_get_time();
-    while (esp_timer_get_time() - start < 300000) delay_ms(5);
+    while (esp_timer_get_time() - start < 60000) delay_ms(5);
     bool level = attached();
     int64_t since = esp_timer_get_time();
     while (esp_timer_get_time() - since < 20000) {

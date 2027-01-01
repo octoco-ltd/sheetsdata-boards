@@ -10,7 +10,8 @@ typedef enum { ESP_RST_POWERON, ESP_RST_DEEPSLEEP, ESP_RST_EXT, ESP_RST_USB,
 static esp_reset_reason_t reason;
 static jmp_buf asleep;
 static uint64_t clock_ms, timer_us, mask;
-static bool pressed, usb, broker = true;
+static bool pressed, usb, bouncing, broker = true;
+static int64_t us, vbus_gone;
 static int voltage = 3850;
 static Gesture input;
 static unsigned reports, setups, lights;
@@ -39,7 +40,6 @@ static unsigned reports, setups, lights;
 #define REG_SET_BIT(...) ((void)0)
 #define gpio_set_level(pin, level) ((void)((pin) == LED && (level) && ++lights))
 #define gpio_config(cfg) ((void)(cfg))
-#define gpio_get_level(pin) ((pin) == KEY ? !pressed : !usb)
 typedef enum { GPIO_MODE_OUTPUT, GPIO_MODE_DISABLE, GPIO_MODE_INPUT } gpio_mode_t;
 typedef struct { uint64_t pin_bit_mask; gpio_mode_t mode; } gpio_config_t;
 typedef int portMUX_TYPE, esp_timer_handle_t;
@@ -55,8 +55,13 @@ typedef struct {
 #define esp_timer_start_periodic(timer, period) ((void)(timer), key.event = input)
 static int64_t esp_timer_get_time(void)
 {
-    static int64_t us;
-    return us += 10000;
+    return us += 1000;
+}
+// USB_N stays low while the cable is in, until VBUS is empty, or while the plug bounces.
+static int gpio_get_level(int pin)
+{
+    if (pin == 4) return !pressed;
+    return !(usb || us < vbus_gone || (bouncing && us/10000 % 2));
 }
 
 #include "main.c"
@@ -157,6 +162,23 @@ static void cold(void)
     seed((Cycle){.next=5000}, 0);
     boot(ESP_RST_DEEPSLEEP, 5000, NONE);
     assert(reports == 1 && !rtc.latest.air_inhibit);
+}
+
+// VBUS is a little over 1 uF on 10k. Be late by nearly five time constants.
+static void cable(void)
+{
+    int64_t start = us;
+    vbus_gone = us + 55000;
+    assert(!read_cable() && us - start < 90000);
+    usb = true;
+    start = us;
+    assert(read_cable() && us - start < 90000);
+    usb = false;
+    bouncing = true;
+    start = us;
+    assert(read_cable() && us - start > 500000 && us - start < 530000);
+    bouncing = false;
+    assert(!read_cable());
 }
 
 static void button(void)
@@ -262,6 +284,7 @@ int main(int argc, char **argv)
     assert(argc == 2);
     if (!strcmp(argv[1], "deadlines")) deadlines();
     else if (!strcmp(argv[1], "cold")) cold();
+    else if (!strcmp(argv[1], "cable")) cable();
     else if (!strcmp(argv[1], "button")) button();
     else if (!strcmp(argv[1], "pause")) pause_tests();
     else abort();
