@@ -17,14 +17,14 @@ D15,"BAV199,215",pin 1,68.30,21.36,lower left
 D16,"BAV199,215",pin 1,75.30,21.36,lower left
 D17,"BAV199,215",pin 1,83.80,21.36,lower left
 D18,"BAV199,215",pin 1,90.80,21.36,lower left
-DZ1,SMF33CA,cathode,32.76,12.75,left
-DZ2,SMF33CA,cathode,39.76,12.75,left
-DZ3,SMF33CA,cathode,48.26,12.75,left
-DZ4,SMF33CA,cathode,55.26,12.75,left
-DZ5,SMF33CA,cathode,63.76,12.75,left
-DZ6,SMF33CA,cathode,70.75,12.75,left
-DZ7,SMF33CA,cathode,79.25,12.75,left
-DZ8,SMF33CA,cathode,86.25,12.75,left
+DZ1,SMF33CA,either way,32.76,12.75,left
+DZ2,SMF33CA,either way,39.76,12.75,left
+DZ3,SMF33CA,either way,48.26,12.75,left
+DZ4,SMF33CA,either way,55.26,12.75,left
+DZ5,SMF33CA,either way,63.76,12.75,left
+DZ6,SMF33CA,either way,70.75,12.75,left
+DZ7,SMF33CA,either way,79.25,12.75,left
+DZ8,SMF33CA,either way,86.25,12.75,left
 J1,KF2EDGR-3.5-4P,pin 1,32.75,7.90,upper left
 J2,KF2EDGR-3.5-4P,pin 1,48.25,7.90,upper left
 J3,KF2EDGR-3.5-4P,pin 1,63.75,7.90,upper left

@@ -70,7 +70,7 @@ static Journal saved;
 void checkpoint(Journal *j){++j->revision;++writes;saved=*j;}
 uint32_t committed(void){return broken?0:journal.revision;}
 void drive(const View *v){ms+=20*v->bell;tx+=v->tx;}
-static Sample supply={.valid=true,.guarded=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
+static Sample supply={.phase=3,.valid=true,.guarded=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
                       .bat=8000,.sys=7900,.ts=560,.bus=15000};
 static Supply monitor;
 static void run_ms(unsigned len){
@@ -175,6 +175,11 @@ static void after_boot(int test){
     configure();
     assert(fread(&journal,sizeof journal,1,stdin)==1);
     uint64_t restart=journal.clock;
+    if(test==72){
+        // Taken off the wall while the panel had no power.
+        t=1000;supply.rev_b=supply.wall=true;supply.feed=USB;supply.bell=2000;
+        app_main();run_ms(200);assert(journal.walled&&view.wall&&(view.tamper&256));return;
+    }
     t=1000;rtc_base=journal.rtc;
     reset_reason=test==47?ESP_RST_POWERON:2;
     if(test==51)input.lid=true;
@@ -517,6 +522,45 @@ int main(int argc,char **argv){
         // A transformer at the 12 V terminals is trouble, and nothing else changes.
         supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(!view.trouble&&view.feed==USB);
         supply.wrong=true;run_ms(100);assert(view.trouble&&view.wrong_supply&&view.ready&&view.mains);arm();break;
+    case 72:
+        // One reading "off the wall" and then none at all is not three.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(31000);assert(saved.walled);
+        supply.wall=true;run_ms(20);supply.valid=false;run_ms(200);assert(!view.wall&&!view.tamper);
+        reboot(argv);break;
+    case 70:
+        // Repaired faults clear by themselves after ten minutes. The wall sensor obeys only the code.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);assert(journal.walled);
+        supply.wall=true;run_ms(200);assert(view.wall&&(view.tamper&256));delivery(priority(&journal)->seq);
+        healthy=t;journal.service=true;run_ms(601000);assert(!journal.service);
+        assert(view.wall&&(view.tamper&256)&&journal.walled);break;
+    case 71:{
+        // A siren with 1000 uF behind two 1 kohm stays above 6 V for a second after it stops.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;settings.sag_mv=500;settings.recovery_mv=100;
+        input.key=true;run_ms(5100);input.key=false;supply.status=0;supply.feed=NEITHER;run_ms(1000);
+        double v=7500;assert(begin_test());supply.ibat=-900;
+        for(int i=0;i<250;i++){
+            supply.bell=view.bell?12000:(int)v;
+            if(!view.bell&&i>20){v=2000+(v-2000)*0.98809;supply.ibat=-60;}
+            run_ms(20);
+        }
+        assert(!view.cut&&!(view.tamper&1024)&&journal.pack_test==PASSED);break;}
+    case 73:
+        // U13 silent since the start: trouble for as long as it lasts, and no magnet was seen.
+        supply.rev_b=supply.deaf=true;supply.feed=NEITHER;supply.bell=2000;run_ms(660000);
+        assert(view.trouble&&!journal.walled);
+        supply.deaf=false;supply.feed=USB;supply.wall=true;run_ms(1000);assert(!view.wall&&!view.tamper);break;
+    case 74:
+        // The pack is pulled out while armed. The supply carries the siren or the detectors, not both.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(6000);arm();
+        supply.bat=0;run_ms(1000);assert(view.aux&&view.trouble&&view.mode==AWAY);
+        input.mv[0]=1800;supply.bell=12000;run_ms(400);assert(view.bell&&!view.aux&&view.mode==ALARM);
+        input.mv[0]=1200;request(DISARM);run_ms(300);assert(!view.bell&&view.aux);
+        supply.pd0=0;supply.pd1=0x44;supply.bus=5000;run_ms(1000);assert(!view.aux);break;
+    case 75:
+        // Asked to charge and nothing happens for a minute: trouble, until it does.
+        run_ms(6000);supply.bat=7500;supply.phase=0;run_ms(59000);assert(!view.trouble&&power.budget.charge);
+        run_ms(2000);assert(view.trouble);supply.phase=3;run_ms(100);assert(!view.trouble);
+        supply.bat=7950;supply.phase=0;run_ms(120000);assert(!view.trouble);break;
     case 61:
         arm();trip();supply.status=0;supply.sys=5700;run_ms(40000);assert(!view.bell&&saved.floor);
         reboot(argv);break;

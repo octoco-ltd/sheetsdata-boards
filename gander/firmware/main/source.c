@@ -19,8 +19,24 @@ Feed choose(Adapter *a, const int v[3], int usb, bool fed, uint64_t now)
     // U11 opens at 10.9 V at the latest and lets go at 10.0 V. These readings are up to
     // 2.5 % off. A small adapter is held near 10.9 V here by the charger, and stays.
     if (lo < 3000 || (fed && usb < 3000)) a->dead = false;
-    bool good = steady && !a->dead && lo >= (a->ok ? 10200 : 11000) && hi <= (a->ok ? 14600 : 14300);
+    // Unplugged for five seconds: what comes next starts afresh.
+    if (lo >= 3000) a->seen = now;
+    else if (now - a->seen >= 5000) { a->falls = 0; a->rest = 0; }
+    if (a->ok && now - a->fell >= 600000) a->falls = 0;
+    bool rests = now < a->rest && usb >= 4000;
+    bool good = steady && !a->dead && !a->wrong && !rests &&
+                lo >= (a->ok ? 10200 : 11000) && hi <= (a->ok ? 14600 : 14300);
+    // A siren that starts can pull the line down for a moment. It takes three poor passes in a row.
+    if (good) a->poor = 0;
+    else if (a->ok && !a->dead && lo >= 8000 && hi <= 14600 && ++a->poor < 3) good = true;
     if (!good) {
+        // Three times taken and lost, never good for ten minutes: too weak, or a loose wire.
+        // USB takes over for an hour if it is there.
+        if (a->ok) {
+            if (a->falls < 3) ++a->falls;
+            a->fell = now;
+            if (a->falls == 3) a->rest = now + 3600000;
+        }
         a->ok = false;
         a->since = now;
     } else if (now - a->since >= 500) a->ok = true;

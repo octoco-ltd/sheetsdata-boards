@@ -8,9 +8,11 @@ Gander watches eight normally closed circuits, the lid and both field outputs. I
 
 * **Gander picks its supply.** It measures the 12 V terminals and the USB socket, runs from the adapter when that is good and from USB otherwise. There is nothing to choose in setup.
 * **The wrong supply does no harm and gets named.** The transformer of an old panel gives alternating current. Gander keeps its input shut and says why. It also says so for 9 V or 15 V adapters.
+* **A weak adapter or a loose wire gets three tries.** Then USB takes over for an hour, if it is there, and Gander reports it.
 * **Gander notices when the box leaves the wall.** It looks for a magnet on the wall behind it. It starts to watch once it has seen the magnet.
 * **The siren's wire is watched in both directions**: a cut, a short, and a siren that gets no voltage while it should sound.
-* **Nothing charges the battery before the firmware runs**, or after it has stopped.
+* **Nothing charges the battery before the firmware runs**, or after it has stopped. A charger that does not start is reported.
+* **Without a battery Gander keeps going**, also when one supply replaces the other. In an alarm it then switches the detectors off, so that the siren has enough.
 
 This needs board revision B. On revision A the same file works as version 1.1 did.
 

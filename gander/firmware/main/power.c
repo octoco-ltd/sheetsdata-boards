@@ -9,11 +9,14 @@ Limit contract(const Sample *s, bool held)
     if (!s->valid || (s->status & 9) != 9) return safe;
     unsigned response = (s->pd1 >> 3) & 7;
     unsigned v = s->pd0 >> 4, i = s->pd0 & 15;
-    if (s->rev_b) {
+    if (s->rev_b && !s->deaf) {
         // Measured before U11, so only the drop to IN is left: 0.25 ohm and the fuse.
-        if (s->feed == ADAPTER) return s->bus >= 10200 && s->bus <= 14600 ? (Limit){1600, 106} : safe;
+        // Without a pack USB stays on beside the adapter (charger.c), and its 15 V then feed IN.
+        bool both = s->bat < 6600;
+        if (s->feed == ADAPTER)
+            return s->bus >= 10200 && s->bus <= (both ? 15750 : 14600) ? (Limit){both ? 1450 : 1600, 106} : safe;
         if (s->feed != USB) return safe;
-    } else if (s->dc_only && s->bus >= (held ? 10800 : 11000) && s->bus <= 13800) {
+    } else if ((s->dc_only || s->deaf) && s->bus >= (held ? 10800 : 11000) && s->bus <= 13800) {
         // USB chip silent: no USB power, so the adapter carries it.
         if (!s->usb) return (Limit){1600, 106};
         // USB at 12 V or more may be the one that feeds IN. It has to allow 1.5 A too.
@@ -68,7 +71,8 @@ Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t test
     bool droop = s->status & 0xc0;
     bool sane = b.mains && s->sys >= 5800 && !b.floor && !s->fault[0] && !s->fault[1] &&
                 !(s->status & 0x60) && proposed.ma > 350;
-    uint32_t key = ((uint32_t)s->pd0 << 24) | (s->pd1 << 16) | proposed.ma;
+    // While the adapter feeds the board, neither USB's offer nor a pulled pack starts this afresh.
+    uint32_t key = s->feed == ADAPTER ? ADAPTER : ((uint32_t)s->pd0 << 24) | (s->pd1 << 16) | proposed.ma;
     if (!sane || key != p->source) {
         p->source = sane ? key : 0;
         p->since = now;

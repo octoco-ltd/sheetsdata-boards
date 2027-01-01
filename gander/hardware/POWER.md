@@ -56,12 +56,12 @@ An open sensor gives 85.2% and a short gives zero. Both suspend charging. Keep T
 
 ## Every state of the pack
 
-Each of these ran once in the emulator with the firmware of this folder (`test/qemu.py battery`), except for the reversed pack, which is worked out on paper.
+Each of these ran in the emulator with the firmware of this folder (`test/qemu.py battery`), except for the reversed pack, which is worked out on paper. What happens without a pack also ran on a model of the supplies (`test/supplies.py`).
 
 |The pack|What happens with a supply|What happens without one|
 |---|---|---|
 |Good, tested|Charges with 0.6 A. Arming works.|The panel, the siren and the detectors run on it.|
-|Missing, or its plug out|The panel works, also in an alarm. It reports trouble and low battery and refuses new arming (reason 3).|Everything stops. The armed state is kept in flash and comes back with the supply.|
+|Missing, or its plug out|The panel works, also in an alarm: then the siren sounds and the detectors pause, because one supply cannot carry both. It reports trouble and low battery and refuses new arming (reason 3).|Everything stops. The armed state is kept in flash and comes back with the supply.|
 |Protection tripped|As missing. The charger wakes it with a small current. It then counts as flat and untested.|Everything stops.|
 |Flat, 6.1 V|Charges with 0.12 A. Arming is refused.|The detectors are switched off below 6.6 V. Zones with contacts go on. The siren stops when SYS falls below 5.8 V.|
 |Cold, 1 °C at the bead|Does not charge. Arming works.|Runs.|

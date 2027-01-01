@@ -10,7 +10,7 @@ static jmp_buf end;
 static unsigned now, done, kicks, reset_count, service;
 static uint8_t reg[0x50];
 static Power report;
-static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED, EXPANDER } scenario;
+static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED, SILENT, EXPANDER } scenario;
 static uint8_t ext[32];
 static unsigned learned, ext_lost, dc_mv, usb_mv;
 static bool was_known;
@@ -19,7 +19,7 @@ uint64_t time_ms(void) { return now; }
 TickType_t xTaskGetTickCount(void) { return now; }
 bool loop_alive(void) { return scenario != STALLED; }
 void bus_reset(void) { ++reset_count; }
-void service_error(void) { assert(scenario == UNGUARDED || scenario == EXPANDER); ++service; }
+void service_error(void) { assert(scenario == UNGUARDED || scenario >= SILENT); ++service; }
 void post_power(Power p) { report = p; }
 View snapshot(void)
 {
@@ -77,7 +77,7 @@ bool ext_write(uint8_t r, uint8_t v)
 bool ext_adc(int ch, int *code)
 {
     if (!ext_write(17, ch)) return false;
-    *code = (ch == 0 ? dc_mv : ch == 1 ? usb_mv : 2000) * 4096 / 11 / 3300;
+    *code = (ch == 0 ? dc_mv : ch == 1 ? usb_mv : ch == 7 ? 2000 : 0) * 4096 / 11 / 3300;
     return true;
 }
 
@@ -122,7 +122,7 @@ bool bq_write(uint8_t *buf, size_t len)
 
 void pause_ms(unsigned ms)
 {
-    if (scenario == EXPANDER) { assert(ms == 100); now += 100; return; }
+    if (scenario == EXPANDER) { assert(ms == 100 && now < 30000); now += 100; return; }
     assert(ms == 100 && report.failed && report.budget.floor && reset_count == 1);
     assert(scenario != NORMAL);
     if (scenario != LOST_BUS) assert(!(reg[15]&32) && reg[7] <= 35);
@@ -132,13 +132,20 @@ void pause_ms(unsigned ms)
 
 void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
 {
+    if (scenario == SILENT) {
+        // A known revision B whose U13 never answered since the start.
+        if (now == 1000) { assert(service == 1 && report.sample.rev_b && report.sample.feed == NEITHER && report.sample.bell == 2000 && !(reg[15]&32)); longjmp(end, 1); }
+        *wake += ticks;
+        now += ticks;
+        return;
+    }
     if (scenario == EXPANDER) {
         static unsigned step;
         assert(ticks == 20);
         if (!now) step = 0;
         bool charging = reg[15] & 32;
         assert(charging == !(ext[11] & 16) || ext_lost);          // CE follows EN_CHG
-        if (now == 1000) { assert(step++ == 0 && learned == 1 && charging && reg[7] == 145 && (ext[11]&12) == 4 && report.sample.feed == USB && report.sample.wall); dc_mv = 12300; }
+        if (now == 1000) { assert(step++ == 0 && learned == 1 && charging && reg[7] == 145 && (ext[11]&12) == 4 && report.sample.feed == USB && report.sample.wall && report.sample.bell/100 == 19); dc_mv = 11300; }
         if (now == 1400) assert((ext[11]&12) == 4);               // not trusted yet
         if (now == 1560) assert(!(ext[11]&12));                   // both on while it takes over
         if (now == 1700) { assert((ext[11]&12) == 8 && report.sample.feed == ADAPTER && reg[7] == 35); reg[0x35] = 0x2f; reg[0x36] = 0xa8; }
@@ -148,7 +155,12 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
         if (now == 9000) { assert(reg[7] == 145); ext[5] = 0; }   // U13 had a brown-out
         if (now == 9400) { assert(ext[5] == 124 && !service && reset_count == 1); ext_lost = 1; }
         if (now == 9800) { assert(service && report.sample.rev_b && report.sample.feed == NEITHER && !report.failed); assert(reg[7] == 35 && !(reg[15]&32)); ext_lost = 0; }
-        if (now == 24000) { assert(ext[5] == 124 && report.sample.feed == USB && !(ext[11]&16)); longjmp(end, 1); }
+        if (now == 24000) { assert(ext[5] == 124 && report.sample.feed == USB && !(ext[11]&16)); dc_mv = 11300; }
+        if (now == 25000) { assert((ext[11]&12) == 8 && !report.sample.wrong); reg[0x1b] = 0; }  // nothing behind U11
+        if (now == 26600) { assert((ext[11]&12) == 4 && report.sample.feed == USB && report.sample.wrong); dc_mv = 0; reg[0x1b] = 9; reg[0x3b] = reg[0x3c] = 0; }
+        // No pack: the adapter counts, and USB stays on beside it.
+        if (now == 26700) dc_mv = 11300;
+        if (now == 28000) { assert(!(ext[11]&12) && report.sample.feed == ADAPTER && reg[7] == 145 && reg[5] == 106); longjmp(end, 1); }
         *wake += ticks;
         now += ticks;
         return;
@@ -209,7 +221,7 @@ int main(void)
 {
     for (scenario = NORMAL; scenario <= EXPANDER; ++scenario) {
         kicks = reset_count = done = now = service = 0;
-        was_known = false;
+        was_known = scenario == SILENT;
         ext_lost = dc_mv = learned = 0;
         usb_mv = 15000;
         memset(ext, 0, sizeof ext);

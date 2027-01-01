@@ -563,7 +563,9 @@ static void both_inputs(void)
         v[0] = v[1] = v[2] = mv < 11000 ? 10200 : 14600;
         assert((choose(&a, v, 5000, true, 540) == ADAPTER) == (f == ADAPTER));
         v[1] = mv < 11000 ? 10199 : 14601;
-        assert(choose(&a, v, 3999, true, 560) == NEITHER);
+        // A dip counts when it lasts three passes, too much voltage at once.
+        for (unsigned t = 560; mv < 11000 && t < 600; t += 20) assert(choose(&a, v, 3999, true, t) == NEITHER);
+        assert(choose(&a, v, 3999, true, 600) == NEITHER);
     }
     // Transformers from 9 to 24 V, 50 and 60 Hz, every phase, also drifting against the loop.
     for (int rms = 9; rms <= 24; ++rms) for (int hz = 50; hz <= 60; hz += 10)
@@ -603,10 +605,16 @@ static void both_inputs(void)
     d.dead = true; choose(&d, off, 15000, true, 9520); assert(!d.dead);
     assert(choose(&a, spike, 15000, true, 620) == USB && !a.wrong);
     assert(choose(&a, off, 15000, true, 640) == USB && choose(&a, off, 0, true, 660) == NEITHER && switches(&a, NEITHER, 660) == 0);
-    Sample s = {.valid = true, .rev_b = true, .status = 9, .feed = ADAPTER, .bus = 12000};
+    Sample s = {.valid = true, .rev_b = true, .status = 9, .feed = ADAPTER, .bus = 12000, .bat = 8000};
     assert(contract(&s, false).ma == 1600 && contract(&s, false).dpm == 106);
     s.bus = 14601; assert(contract(&s, true).ma == 350);
     s.bus = 10199; assert(contract(&s, true).ma == 350);
+    // No pack: USB stays on beside the adapter, so its 15 V are fine and its 1.5 A count.
+    s.usb = true; s.bat = 0; s.bus = 15000; assert(contract(&s, true).ma == 1450 && contract(&s, true).dpm == 106);
+    s.bus = 15751; assert(contract(&s, true).ma == 350);
+    s.bat = 6600; s.bus = 15000; assert(contract(&s, true).ma == 350);
+    // The same when USB is not there yet, or plugging it in would start the budget afresh.
+    s.usb = false; s.bat = 0; s.bus = 12000; assert(contract(&s, true).ma == 1450);
     s.bus = 10200; s.feed = NEITHER; s.dc_only = true; assert(contract(&s, true).ma == 350);
     s.feed = USB; s.usb = true; s.pd1 = 0x48; s.pd0 = 0x44; s.bus = 15000; assert(contract(&s, false).ma == 1450);
     s.pd0 = 0x14; s.bus = 12000; assert(contract(&s, false).ma == 350);
@@ -615,6 +623,43 @@ static void both_inputs(void)
     s.bell = 399; assert(siren_wire(&s, false, false)); s.bell = 400; assert(!siren_wire(&s, false, false));
     s.bell = 6000; assert(!siren_wire(&s, false, false)); s.bell = 6001; assert(siren_wire(&s, false, false));
     s.bell = 8000; assert(!siren_wire(&s, true, false)); s.rev_b = false; assert(!siren_wire(&s, false, false));
+    // Ripple of more than 0.6 V is no adapter, also with every reading inside the limits.
+    Adapter r = {0}; int dip[] = {12000, 12601, 12000};
+    for (unsigned t = 0; t < 600; t += 20) assert(choose(&r, dip, 15000, true, t) == USB);
+    dip[1] = 12600; for (unsigned t = 600; t < 1200; t += 20) choose(&r, dip, 15000, true, t);
+    assert(r.ok);
+    // The minute after a wrong supply ends by the clock.
+    Adapter w = {0}; int high[] = {16000, 16000, 16000};
+    for (unsigned t = 0; t < 200; t += 20) choose(&w, high, 15000, true, t);
+    for (unsigned t = 200; t < 60180; t += 20) { choose(&w, off, 15000, true, t); assert(w.wrong); }
+    choose(&w, off, 15000, true, 60180); assert(!w.wrong);
+    // No supply named: 350 mA, whatever USB promised before.
+    s = (Sample){.valid = true, .rev_b = true, .status = 9, .usb = true, .pd1 = 0x48, .pd0 = 0x44, .bus = 15000};
+    assert(contract(&s, false).ma == 350);
+    // U13 silent: the rules of revision A, and an IN of 12 V without USB is the adapter.
+    s.deaf = true; assert(contract(&s, false).ma == 1450);
+    s.usb = false; s.bus = 12000; assert(contract(&s, false).ma == 1600);
+    // A USB cable plugged in or out leaves the adapter's budget alone.
+    Supply p = {0}; s = (Sample){.valid = true, .guarded = true, .rev_b = true, .feed = ADAPTER, .status = 9, .bus = 12000, .bat = 8000, .sys = 8000, .ts = 560};
+    for (unsigned t = 20; t < 2000; t += 20) { s.at = t; if (t == 1000) s.usb = true, s.pd1 = 0x48, s.pd0 = 0x44; if (t == 1500) s.bat = 0; Budget b = budget(&p, &s, t, false, PASSED); assert(b.qualified == (t >= 520) && b.limit.ma == (t < 520 ? 350 : t < 1500 ? 1600 : 1450)); }
+    // An adapter that gives way each time it is loaded: three tries, then USB for an hour, and trouble.
+    Adapter x = {0}; unsigned takes = 0; bool had = false;
+    for (unsigned t = 0; t < 600000; t += 20) {
+        bool on = choose(&x, t % 1500 > 1200 ? dip + 0 : good, 15000, true, t) == ADAPTER;
+        dip[1] = 12700; takes += on && !had; had = on;
+    }
+    assert(takes == 3 && x.falls == 3);
+    // While it rests it is used all the same if USB goes, and USB comes back with the cable.
+    for (unsigned t = 600000; t < 600600; t += 20) choose(&x, good, 0, true, t);
+    assert(choose(&x, good, 0, true, 600600) == ADAPTER && choose(&x, good, 15000, true, 600620) == ADAPTER);
+    for (unsigned t = 600640; t < 600700; t += 20) choose(&x, good, 15000, true, t);
+    assert(choose(&x, good, 15000, true, 600700) == USB);
+    for (unsigned t = 600720; t < 605900; t += 20) choose(&x, off, 15000, true, t);
+    assert(!x.falls && !x.rest);
+    char body[832]; View v = {.wall = true, .feed = ADAPTER};
+    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"feed\":2"));
+    v.wall = false; v.wrong_supply = true;
+    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":0,\"feed\":3"));
 }
 
 int main(void)

@@ -131,6 +131,7 @@ bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
     registers[0x3f] = ts>>8;
     registers[0x40] = ts;
     registers[0x1d] = nopack ? 0 : 1;
+    registers[0x1c] = (registers[0x0f] & 32) && !(ext_reg[0x0b] & 16) ? 3 << 5 : 0;
     // An old pack gives way under the siren.
     bool load = outage && !dc && snapshot().bell;
     int bat = nopack ? 0 : flat ? 6100 : sag ? 6550 : old && load ? 7200 : load ? 7900 : 8000;

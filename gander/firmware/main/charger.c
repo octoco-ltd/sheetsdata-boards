@@ -87,9 +87,14 @@ static bool configure(void)
            field(0x30, 0xf0, 0xf0) && field(0x2e, 0xfc, 0xc0);
 }
 
-static bool apply(Budget b)
+static bool apply(Budget b, Limit was)
 {
-    if (!inhibit() || !field(5, 255, b.limit.dpm)) return false;
+    // From one good budget to another without a dip: without a pack even
+    // a few milliseconds at 350 mA would be a restart.
+    if (was.ma > 350 && b.limit.ma > 350) {
+        if (!field(0x0f, 0x21, 0) || !charging(false)) return false;
+    } else if (!inhibit()) return false;
+    if (!field(5, 255, b.limit.dpm)) return false;
     if (b.limit.ma > 350 &&
         (!field(0x14, 0x26, 0x24) || !field(6, 511, b.limit.ma / 10))) return false;
     return !b.charge || (field(8, 63, 3) && field(3, 511, b.slow ? 12 : 60) &&
@@ -179,20 +184,26 @@ void power_task(void *arg)
         if (ext) {
             for (int i = 0; i < 3; ++i) terminal[i] = terminal[i] * 11 * rail / 4096;
             s->feed = choose(&adapter, terminal, socket * 11 * rail / 4096, present, now);
-            s->wrong = adapter.wrong || adapter.outside || adapter.dead;
+            s->deaf = false;
+            s->wrong = adapter.wrong || adapter.outside || adapter.dead || adapter.falls >= 3;
             s->bell = bell * 11 * rail / 4096;
             s->wall = pins & 32;
-            if (!put((outs & 16) | switches(&adapter, s->feed, now))) goto failed;
+            uint8_t off = switches(&adapter, s->feed, now);
+            // No pack to bridge a mistake: USB stays on.
+            if (off == 8 && s->bat < 6600) off = 0;
+            if (!put((outs & 16) | off)) goto failed;
         } else {
-            // U13 is broken. Both supplies stay on, nothing charges, and the lid still guards.
+            // U13 is broken. Its switches stay as they were, nothing charges, and the lid still guards.
             s->feed = NEITHER;
             s->wrong = false;
+            s->deaf = rev_b;
+            if (rev_b) s->guarded = false;
             s->bell = v.bell ? 12000 : 2000;
         }
         Budget b = budget(&supply, s, now, v.mode == ALARM || v.bell || v.floor, v.tested);
         if (b.limit.ma != power.budget.limit.ma || b.limit.dpm != power.budget.limit.dpm ||
             b.slow != power.budget.slow || b.charge != power.budget.charge || b.mains != power.budget.mains) {
-            if (!apply(b)) goto failed;
+            if (!apply(b, power.budget.limit)) goto failed;
         }
         if (now - feed >= 10000) {
             uint8_t cells;
@@ -202,7 +213,8 @@ void power_task(void *arg)
             s->guarded = guard_charge();
             if (!s->guarded) service_error();
             feed = now;
-            if (missing) configured = false; // look for U13 again
+            // Look for U13 again, and leave the charger alone meanwhile.
+            if (missing) missing = !expand();
         }
         power.budget = b;
         power.failed = false;

@@ -14,5 +14,6 @@ cc -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
    -fno-sanitize-recover=all -fno-omit-frame-pointer -Imain -Itest test/charger.c \
    main/charger.c main/power.c main/source.c -o "$work/charger"
 "$work/charger"
+python3 test/supplies.py
 GANDER_MUTANTS=${1:-} python3 test/host.py
 if [ "${1:-}" = --mutants ]; then python3 test/mutants.py; fi

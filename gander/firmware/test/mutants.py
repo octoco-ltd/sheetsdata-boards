@@ -1,4 +1,5 @@
 """Compile one altered rule at a time. Only a failed assertion counts as a kill."""
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 import tempfile
@@ -36,7 +37,7 @@ faults = {
         ("m->panel.mode == OFF && now", "m->panel.mode == ALARM && now"), ("now < m->test", "now <= m->test"),
     ],
     "power": [
-        ("350, 43", "500, 43"), ("s->dc_only &&", ""), ("1600, 106", "1850, 106"),
+        ("350, 43", "500, 43"), ("(s->dc_only || s->deaf) &&", ""), ("s->rev_b && !s->deaf", "s->rev_b"), ("s->bat < 6600;", "false;"), ("== ADAPTER ? ADAPTER :", "== 9 ? 0 :"), ("1600, 106", "1850, 106"),
         ("!(s->pd1 & 64)", "!(s->pd1 & 8)"), ("response != 1", "response == 1"),
         ("i < 4", "i < 3"), ("i >= 6", "i >= 5"), ("1450, 76", "1450, 43"),
         ("v == 3", "v == 5"), ("v == 4", "v == 6"),
@@ -52,6 +53,15 @@ faults = {
         ("s->bat <= 8455", "s->bat < 8455"),         ("!s->fault[0] &&", ""), ("!s->fault[1]", "true"),
         ("!alarm &&", ""), ("!droop && temperature", "temperature"), ("tested != FAILED ||", "true ||"),
         ("since >= 500;", "since > 500;"), ("s->bat < p->baseline", "s->bat > p->baseline"),
+    ],
+    "source": [
+        ("hi - lo <= 600", "hi - lo <= 6000"), ("10200 : 11000", "10200 : 10000"), ("14600 : 14300", "15500 : 14300"),
+        ("since >= 500)", "since >= 600)"), ("(fed && usb < 3000)", "false"), ("lo < 3000 || (fed", "(fed"),
+        ("now - a->last >= 60000", "false"), ("hi > 15500", "false"), ("fits >= 10000", "fits >= 20000"),
+        ("lit >= 1500", "lit >= 3000"), ("if (!a->ok || fed)", "if (!a->ok || !fed)"), ("if (!a->ok) a->both = now;", ""),
+        ("usb >= 4000", "usb >= 400"), ("if (a->wrong) return 4;", ""), ("if (feed == USB) return 4;", "if (feed == USB) return 8;"),
+        (">= 100 ? 8 : 0", ">= 100 ? 12 : 0"), ("(on ? s->bell", "(!on ? s->bell"), ("!s->rev_b", "s->rev_b"),
+        ("&& !rests", ""), ("++a->poor < 3", "++a->poor < 1"), ("a->falls == 3", "a->falls == 9"), ("&& !a->wrong &&", "&&"), ("usb >= 4000;", "true;"),
     ],
     "messages": [
         ("counter <= *last", "counter < *last"), ("len != 5", "len != 4"),
@@ -91,16 +101,19 @@ with tempfile.TemporaryDirectory() as tmp:
     total = 0
     for name, cases in faults.items():
         original = Path('main',name+'.c').read_text()
-        for old,new in cases:
+        def kill(number):
+            old,new = cases[number]
             assert old in original, (name,old)
-            mutant = folder / 'fault.c'
+            mutant = folder / f'fault{number}.c'
             mutant.write_text(original.replace(old,new,1))
             subprocess.run(flags + [mutant] + [p for k,p in objects.items() if k != name] +
-                           ['-lm','-o',binary],check=True)
-            run = subprocess.run([binary], cwd=tmp, capture_output=True, timeout=10)
-            total += 1
-            if run.returncode == 0 or b'assert' not in run.stderr.lower():
-                survivors.append((name,old,new,run.returncode))
+                           ['-lm','-o',f'{binary}{number}'],check=True)
+            run = subprocess.run([f'{binary}{number}'], cwd=tmp, capture_output=True, timeout=30)
+            return [] if run.returncode and b'assert' in run.stderr.lower() else [(name,old,new,run.returncode)]
+        with ThreadPoolExecutor() as pool:
+            for survivor in pool.map(kill, range(len(cases))):
+                survivors += survivor
+        total += len(cases)
         print(name, len(cases), flush=True)
     from host import build,shims
     shims(folder)
@@ -138,7 +151,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ("if (restart) {","if (false) {",35),
             ("view.rescue = now >=", "view.rescue = false && now >=",36),
             ("z.kind == ALWAYS ||", "false ||",33),
-            ("if (lid == 7)", "if (0)",17),
+            ("if (lid == 7 ||", "if (",17),
             ("esp_task_wdt_add(NULL)", "0",17),
             ("esp_task_wdt_reset()", "0",17),
             (".trigger_panic = true",".trigger_panic = false",17),
@@ -169,7 +182,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ("baseline - view.bat <= settings.recovery_mv", "true",59),
             ("loaded &&", "",59),
             ("settings.port ? now + 600000 : UINT64_MAX", "now + 600000",60),
-            ("view.floor && ((alarm", "view.floor && view.pack && ((alarm",15),
+            ("!view.floor && !(bare", "!view.floor && view.pack && !(bare",15),
             ("now-start >= 100","now-start >= 500",4),
             ("    bool wake = changed","    if (view.bell) view.tx = false; bool wake = changed",10),
             ("view.tx = settings.port","view.tx = true || settings.port",40),
@@ -187,7 +200,11 @@ with tempfile.TemporaryDirectory() as tmp:
             ("if (view.cut || bell_fault)","if (0)",18),
             ("now + 400", "now",19),
             ("healthy >= 600000","healthy >= 601000",20),
-            ("if (a == CLEAR) clear_faults()", "if (0) clear_faults()",20)]),
+            ("if (a == CLEAR) {", "if (0) {",20),
+            ("power.sample.deaf || lazy", "lazy",73), ("power.sample.deaf || lazy", "power.sample.deaf",75),
+            ("250 : 3000", "250 : 250",71), ("machine.panel.mode == ALARM));", "false));",74),
+            ("if (view.wall && machine.panel.mode == OFF) journal.walled = false;", "",67),
+            ("wall == 7 && journal.walled", "wall == 7",67)]),
         "transport": ("net", [
             ("esp_mqtt_client_subscribe_single(client, ha_commands, 1)", "1",23),
             (" || snapshot().rescue", "", 23),

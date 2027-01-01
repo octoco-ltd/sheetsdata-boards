@@ -80,12 +80,12 @@ typedef struct {
 // Which supply feeds the board. Revision A cannot tell and always says NEITHER.
 typedef enum { NEITHER, USB, ADAPTER } Feed;
 typedef struct {
-    uint64_t since, both, last, fits, lit;
-    uint8_t odd;
+    uint64_t since, both, last, fits, lit, seen, fell, rest; // rest: too weak, leave it alone until then
+    uint8_t odd, falls, poor;
     bool ok, wrong, outside, dead; // wrong: switched off. outside: steady, but no 12 V. dead: nothing behind U11
 } Adapter;
 typedef struct {
-    bool rev_b, wall, wrong; // wall: the box is off the wall
+    bool rev_b, wall, wrong, deaf; // wall: the box is off the wall. deaf: U13 is silent
     uint8_t feed;
     int bell; // at the siren terminal, mV
     bool valid, usb, dc_only, guarded; // guarded: charging ends with the charger's watchdog
@@ -118,7 +118,7 @@ typedef struct {
     uint8_t refusal;
     bool rescue;
     bool usb, chirp, power_led, arm_led, limited, cut, testing, pack, floor;
-    bool wall, wrong_supply;
+    bool wall, wrong_supply, rev_b;
     uint8_t feed;
     uint8_t warmth, days, tested; // days until the next battery test
 } View;

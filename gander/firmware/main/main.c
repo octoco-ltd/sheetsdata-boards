@@ -118,8 +118,10 @@ static void pack_check(uint64_t now)
     }
 }
 
+static bool bare, lazy; // no pack; the charger does not start
 static void observe_power(uint64_t now, Inputs in)
 {
+    static uint64_t asked;
     static uint64_t stable, blind, idle;
     static int bad_aux;
     static uint8_t previous_fault;
@@ -143,6 +145,10 @@ static void observe_power(uint64_t now, Inputs in)
     view.phase = s.phase;
     view.feed = s.valid ? s.feed : NEITHER;
     view.wrong_supply = s.valid && s.wrong;
+    if (s.valid) view.rev_b = s.rev_b;
+    bare = s.valid && s.bat < 6000;
+    if (!s.valid || !b.charge || s.phase || s.bat >= 7900) asked = now;
+    lazy = now - asked >= 60000;
     view.mains = b.mains;
     view.pack = b.pack;
     view.low = s.valid ? s.bat < (journal.low ? 7150 : 7000) : journal.low;
@@ -189,7 +195,9 @@ static void observe_power(uint64_t now, Inputs in)
     bool reserve = b.pack && view.proof;
     bool aux = !view.floor && now >= aux_retry && !journal.shed &&
                ((b.qualified && !b.deficit) || reserve || machine.panel.mode != OFF ||
-                (view.aux && !s.valid));
+                (view.aux && !s.valid)) &&
+               // Without a pack the supply carries the siren or the detectors, not both.
+               !(bare && (!b.qualified || machine.panel.mode == ALARM));
     if (!aux || !view.aux) {
         aux_start = now;
         bad_aux = 0;
@@ -229,8 +237,9 @@ static void lines(uint64_t now, Inputs in)
     // Revision B: the lid and the contact towards the wall raise the same alarm.
     // The contact counts from the first time the magnet in the wall was there.
     Sample s = power.sample;
-    if (s.valid) wall = ((wall << 1) | (s.rev_b && s.wall)) & 7;
-    if (s.valid && s.rev_b && !wall) journal.walled = true;
+    bool sees = s.valid && s.rev_b && !s.deaf;
+    if (s.valid && !s.deaf) wall = ((wall << 1) | (s.rev_b && s.wall)) & 7;
+    if (sees && !wall) journal.walled = true;
     if (wall == 7 && journal.walled) view.wall = true;
     if (!wall || !journal.walled) view.wall = false;
     if (lid == 7 || view.wall) view.tamper |= 256;
@@ -272,8 +281,6 @@ static void clear_faults(void)
 {
     faults = 0;
     journal.service = journal.overflow = false;
-    // Off the wall for good, or on the bench: wait until the magnet is there again.
-    if (view.wall && machine.panel.mode == OFF) journal.walled = false;
     journal.aux_failed = aux_fault;
     journal.bell_failed = bell_fault;
     memset(journal.faults, 0, sizeof journal.faults);
@@ -320,7 +327,11 @@ static bool control(uint64_t now)
             confirm_end = now + 400;
         }
     }
-    if (a == CLEAR) clear_faults();
+    if (a == CLEAR) {
+        // Off the wall for good, or on the bench: wait until the magnet is there again.
+        if (view.wall && machine.panel.mode == OFF) journal.walled = false;
+        clear_faults();
+    }
     if (view.setup && a == USB_ON) usb_end = now + 600000;
     if (a == USB_OFF) usb_end = 0;
     if (a == LIGHT_ON && view.setup) setup_light = true;
@@ -407,7 +418,7 @@ static bool control(uint64_t now)
 static void supervise_bell(uint64_t now, bool fault)
 {
     static unsigned bad, good;
-    if (now - bell_change < 250) return;
+    if (now - bell_change < (view.bell ? 250 : 3000)) return; // the siren's capacitor
     bad = fault ? bad + 1 : 0;
     good = fault ? 0 : good + 1;
     if (bad >= 3) {
@@ -456,7 +467,8 @@ static void cycle(uint64_t now, Inputs in)
     pack_check(now);
     supervise_bell(now, siren_wire(&power.sample, view.bell, in.bell_fault));
     bool live = view.floor || view.cut || aux_fault || bell_fault || bus_fault ||
-                power.sample.fault[0] || power.sample.fault[1] || !storage_ok;
+                power.sample.fault[0] || power.sample.fault[1] || !storage_ok ||
+                power.sample.deaf || lazy;
     if (live || committed() != journal.revision || journal.count >= 40 ||
         (!before.overflow && journal.overflow) || journal.faults[0]!=before.faults[0] ||
         journal.faults[1]!=before.faults[1]) healthy = now;
@@ -474,7 +486,8 @@ static void cycle(uint64_t now, Inputs in)
     static uint64_t start;
     if (!alarm) start = 0;
     else if (!start) start = now;
-    bool bell = !view.floor && ((alarm && (now-start >= 100 || view.bell)) ||
+    // Without a pack the siren waits for the supply, but not for long.
+    bool bell = !view.floor && !(bare && !power.budget.qualified && now < 3000) && ((alarm && (now-start >= 100 || view.bell)) ||
                               (machine.test && !live && view.setup));
     if (bell != view.bell) bell_change = now;
     view.bell = bell;

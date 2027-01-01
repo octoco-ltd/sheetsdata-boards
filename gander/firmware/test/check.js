@@ -30,4 +30,15 @@ lines.forEach((line,i)=>{
   assert(decode({bytes,fPort:11}).errors);
   assert(decode({bytes:bytes.slice(1),fPort:10}).errors);
 });
+// Both pages name the supply and the wall.
+for (const page of ['control','setup']) {
+  const script = fs.readFileSync(`main/${page}.html`,'utf8').match(/function show\(v\)\{[\s\S]*?\n\}\n/)[0];
+  const cell = {};
+  const show = require('vm').runInNewContext(`const $=id=>cell[id]??={};${script};show`, {cell});
+  const say = more => { show({panel:'disarmed',ready:1,log:null,...more}); return cell.summary.textContent; };
+  assert.match(say({feed:1}), /Runs from USB/);
+  assert.match(say({feed:2,wall:1}), /Runs from the 12 V adapter.*off the wall/);
+  assert.match(say({feed:3}), /12 V IN is wrong or too weak/);
+  assert.doesNotMatch(say({feed:0,wall:0}), /Runs from|12 V IN|off the wall/);
+}
 console.log('20 discovery records, retained state and 14 decoder vectors passed.');
