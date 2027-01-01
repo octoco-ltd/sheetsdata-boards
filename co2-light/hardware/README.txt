@@ -8,6 +8,7 @@ To read it
   air-dial.pdf           the circuit, five pages
   air-dial.kicad_pro     opens in KiCad 10
   NOTES.md               the reasons, the sums and the limits; the rules that the firmware follows
+  ../case/source/board.step   the board with its parts in 3D; ../case has it in its case too
   calc/, solver/         the sums as scripts; the questions to the field solvers, with their answers
   reports/               what the checks of KiCad and our own said, made fresh for this revision
 

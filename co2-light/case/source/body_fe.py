@@ -123,6 +123,7 @@ for p in finger:
             on = [i for i in on if R[i] > 0]
         u = free[p] * s + sum(q * w for q, w in zip(R, unit))
         print(f"{newton} N on the lid at {p}, supports with {AIR:.2f} mm of air: they take {', '.join(f'{q:.1f}' for q in R)} N (pairs); the board moves by " + ", ".join(f"{rise(u, s_):+.2f} mm {n}" for n, s_ in look.items()), flush=True)
+solve = None  # gives back the memory of the first solution before the second one needs it
 solve = solver(np.concatenate(bars))
 u = solve(force(pick((py > 32) & (pz > c.TOP - 0.3)), 5.0))
 print(f"5 N upwards on the outer wall above the socket, base held, hooks in their windows: the seam opens by {rise(u, pick((py > 33) & (abs(pz - c.ZT) < 0.5) & (r > c.WALL0))):.3f} mm there; the inner wall with the board moves by {rise(u, spot((0, 28))):+.2f} mm")

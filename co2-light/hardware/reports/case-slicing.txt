@@ -1,5 +1,6 @@
-base: 13.57 g, 55m 6s, slicer's warnings: none
-body: 15.07 g, 1h 1m 52s, slicer's warnings: none
-light-ring: 1.51 g, 9m 50s, slicer's warnings: none
-lid: 3.60 g, 16m 13s, slicer's warnings: print warning: Detected print stability issues: lid.stl Thin fragile part, Long bridging extrusions Consider enabling supports. 
-whole plate (co2-light-rev-0.6-case.3mf): 33.72 g, 2h 23m 47s, slicer's warnings: print warning: Detected print stability issues: lid Thin fragile part, Long bridging extrusions Consider enabling supports. 
+Sliced with PrusaSlicer 2.7.2 and print-settings.ini (PETG, 0.2 mm layers, no supports): a calculation, nothing was printed.
+base: 13.55 g, 55m 36s, slicer's warnings: none
+body: 15.12 g, 1h 1m 49s, slicer's warnings: none
+light-ring: 1.67 g, 11m 26s, slicer's warnings: none
+lid: 3.56 g, 16m 15s, slicer's warnings: thin fragile part, long bridging extrusions (the two springs and the flat bridge; both are meant to be like that)
+whole plate (co2-light-rev-0.7-case.3mf): 33.87 g, 2h 25m 12s, slicer's warnings: the same two, for the lid

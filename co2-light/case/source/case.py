@@ -20,12 +20,13 @@ the board into them and on to the desk, long before the board could sink onto th
 
 How the lid works. The hole in the body gets wider below, at 45 degrees, and so does the lid. The lid is put into the body
 from inside, before the board. Two soft springs that stand on the board push it up into the slope: that centres it, holds it
-flat and keeps it quiet. Its rim is 0.8 mm wider than the hole all round, so it can't leave while the board is in place.
+flat and keeps it quiet. Its rim is 1.2 mm wider than the hole all round, so it can't leave while the board is in place.
 A press tips it over its two front feet, and the plunger pushes the switch. The plunger hangs on a thin beam, so that it can give
 way: the lid comes to rest on one foot right behind the switch before the switch gets more than it may take. With the two feet
 in front that makes a tripod, so a finger that lands far to the right or left still makes it click.
 
   python case.py board.step                the checks (case_fit.py)
+  python case.py board.step --faults       builds five wrong cases and looks whether the checks catch them
   python case.py board.step --files DIR    writes STL, STEP and 3MF
 Needs cadquery, and manifold3d for the checks. Millimetres; x to the right, y to the back (plug), z up. The board's underside
 is at 12.5; the case stands on feet from -0.1 to 2.9. Heights that matter are whole layers of 0.2 mm from the side that lies on the printer.
@@ -52,7 +53,8 @@ SK0, SK1, SKZ = 31.4, 32.85, 5.3  # the body's skirt goes down inside the base's
 WALL0 = 33.1  # inside of the base's wall
 CH0, CH1 = 22.8, 24.6  # inner wall of the light chamber, 1.8 mm: thick, so that little light gets through
 GLOW0, GLOW1 = 25.3, 30.6  # the slot that the light ring shows through
-HOLE = 18.8  # the lid's hole
+HOLE = 18.4  # the lid's hole
+POST_IN = 18.8  # the posts for the screws come no closer to the middle than this, 0.4 mm behind the edge of the hole
 A_L = 134.0  # half the arc of the light ring, degrees from the back
 PLAY = 0.25  # on each side, between parts that slide into each other
 # ---- the base's snap arms
@@ -63,12 +65,16 @@ HOOK_Z = 6.65  # where the hook begins
 BAR = 6.7  # upper edge of the bar that the hook catches under; the hook has 0.2 mm of air there
 USB_W = 14.4  # width of the opening for the plug
 KEY = 3.0  # width of the key in front
-SLOT = (15.0, 30.0)  # slot for a coin, degrees from the back
+SLOT = (19.0, 33.0)  # slot for a coin, degrees from the back: 3 mm away from the opening for the plug, close to a hook
+EDGE_BELOW, EDGE_ABOVE = 4.5, 3.4  # radii of the round edges of the case
+MARK, MARK_DEEP = (0.0, -13.5), 0.4  # the SheetsData mark in the underside: half way between the sensor's opening and the front foot, clear of supports and arms
+SHADE = (30.2, 31.1, 17.0)  # a curtain on the light ring, above the USB socket, that keeps the light in: radii, half its arc in degrees
 PADS, PAD_R, PAD_AIR = [(5.6, 17.4), (-5.6, 17.4), (10.2, -10.0), (-10.2, -10.0)], 1.5, 0.2  # supports under the board, where it has no parts
 # ---- the lid
-LID, PLATE = 18.45, 1.6  # radius of what you see; thickness
+LID, PLATE = 18.05, 1.6  # radius of what you see; thickness
 LID_TOP = TOP - 0.2  # a little lower than the rim: lying on its face, the light doesn't press its own button
-RIM = 19.6  # the sloping rim ends here, 0.8 mm outside the hole
+RIM, RIM_DEEP = 19.6, 0.4  # the sloping rim ends here, 1.2 mm outside the hole; near its edge it is this much thicker than the plate
+NOTCH = 2.9  # radius of the room that the rim leaves for a post; it stays behind the edge of the hole, so nobody sees it
 SLOPE = HOLE + TOP - 0.8  # the body's slope is r + z = SLOPE
 GAP_PLUNGER, GAP_STOP, GAP_FRONT = 0.4, 1.0, 0.4  # plunger to switch; the stop behind it, the front feet to the board
 SWITCH_H = 1.6  # B3U-1000P, +0.15 / -0.10
@@ -77,7 +83,7 @@ WALL, WALL_SLANT, GAP_WALL = (13.8, 1.8, 2.6, 16.0), 0.1, 1.8  # two walls carry
 BEAM_T, BEAM_GAP, BEAM_Y0, BEAM_Y1, SPREAD = 0.8, 3.2, 5.0, 15.8, 0.8  # the flat beam between them that carries the plunger, and a rib along it
 WEB = (2.6, 4.2, 17.3)  # a wall across, in front of the beam: it keeps the lid stiff where a finger lands; y0, y1, lower edge
 LOW_R = 22.3  # nothing under the lid is wider than this
-BEAM_K, BEAM_STRAIN, LID_STRAIN = 4.6, 1.20, 0.049  # from lid_fe.py: N/mm; % strain for each millimetre the beam gives; % strain in the plate for each newton on the lid
+BEAM_K, BEAM_STRAIN, LID_STRAIN = 4.5, 1.18, 0.052  # from lid_fe.py: N/mm; % strain for each millimetre the beam gives; % strain in the plate for each newton on the lid
 TIP = (1.2, 3.2)  # the plunger
 FRONT = [(-7.0, -15.2), (7.0, -15.2)]
 SPRING_T, SPRING_W, SPRING_A, PRELOAD = 0.5, 6.0, 52.0, 0.3  # thickness, width, degrees from upright, how far they are pushed in
@@ -103,13 +109,23 @@ def square(w, r, z0, z1):
 
 
 def turn(profile, a0=0.0, a1=360.0):
-    """A profile of (r, z) points turned about the middle, from a0 to a1 degrees clockwise from the back."""
-    s = cq.Workplane("XZ").polyline(profile).close().revolve(a1 - a0, (0, 0, 0), (0, 1, 0))
+    """A profile of (r, z) points turned about the middle, from a0 to a1 degrees clockwise from the back. A pair of points is an arc: middle, end."""
+    w = cq.Workplane("XZ").moveTo(*profile[0])
+    for p in profile[1:]:
+        w = w.threePointArc(*p) if isinstance(p[0], tuple) else w.lineTo(*p)
+    s = w.close().revolve(a1 - a0, (0, 0, 0), (0, 1, 0))
     return s.rotate((0, 0, 0), (0, 0, 1), 90 - a1)
 
 
 def tube(r0, r1, z0, z1, a0=0.0, a1=360.0):
     return turn([(r0, z0), (r1, z0), (r1, z1), (r0, z1)], a0, a1)
+
+
+def shoulder(z, radius, up):
+    """A round edge of the case that prints without supports: it leaves the printer's bed at 45 degrees and runs into the wall without a corner.
+    The point where it starts at height z, and the arc from there; up is 1 for an edge below, -1 for one above."""
+    p = [(RO - radius * (1 - math.cos(math.radians(b))), z + up * radius * (math.sin(math.pi / 4) - math.sin(math.radians(b)))) for b in (45, 22.5, 0)]
+    return p[0], (p[1], p[2])
 
 
 def at(r, a):
@@ -119,13 +135,28 @@ def at(r, a):
 
 # ---------------------------------------------------------------- the scale
 
-DIGITS = {  # strokes on a field 2 wide and 3 high
-    "0": [[(0.35, 2.2), (0.55, 2.7), (1.0, 2.9), (1.45, 2.7), (1.65, 2.2), (1.65, 0.8), (1.45, 0.3), (1.0, 0.1), (0.55, 0.3), (0.35, 0.8), (0.35, 2.2)]],
+
+def bow(x, y, r, a0, a1, n=6):
+    """Points along an arc, for the letters."""
+    return [(x + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+LETTERS = {  # middle lines of the strokes, 3 mm high; the widths are in WIDE
+    "0": [[*bow(1.0, 2.25, 0.65, 0, 180), *bow(1.0, 0.75, 0.65, 180, 360), (1.65, 2.25)]],
     "1": [[(0.6, 2.35), (1.15, 2.9), (1.15, 0.1)]],
-    "2": [[(0.35, 2.3), (0.55, 2.7), (1.0, 2.9), (1.45, 2.7), (1.65, 2.25), (1.5, 1.75), (0.35, 0.1), (1.7, 0.1)]],
+    "2": [[*bow(1.0, 2.25, 0.65, 170, -35), (0.35, 0.1), (1.7, 0.1)]],
     "4": [[(1.25, 0.1), (1.25, 2.9), (0.25, 0.9), (1.75, 0.9)]],
+    "C": [[*bow(1.0, 2.25, 0.65, 15, 180), *bow(1.0, 0.75, 0.65, 180, 345)]],
+    "O": [[*bow(1.0, 2.15, 0.75, 0, 180), *bow(1.0, 0.85, 0.75, 180, 360), (1.75, 2.15)]],
+    "low 2": [[*bow(0.8, 0.9, 0.5, 170, -35, 5), (0.3, -0.65), (1.35, -0.65)]],
+    "p": [[(0.35, 2.0), (0.35, -0.8)], [(0.35, 1.05), *bow(1.0, 1.35, 0.65, 180, 0), *bow(1.0, 0.75, 0.65, 0, -180), (0.35, 1.05)]],
+    "m": [[(0.35, 2.0), (0.35, 0.1)], [*bow(0.875, 1.475, 0.525, 180, 0), (1.4, 0.1)], [*bow(1.925, 1.475, 0.525, 180, 0), (2.45, 0.1)]],
 }
+WIDE = {"low 2": 1.6, "m": 2.8, " ": 1.0}  # the others are 2 wide
 STROKE, DEEP = 0.55, 0.4
+STEP = 2.4  # from figure to figure: a wall as wide as the nozzle stays between two of them
+TEXT_R = 21.35  # the middle of the letters
+TICK = (23.78, 24.6, 0.55)  # from, to, width: clear of the number below and of the slot for the light ring
 # a light covers 100 ppm: the arc passes a mark when the air passes that number
 MARKS = {400: -132.6, 1000: -58.05, 2000: 70.95, 2400: 122.55}
 
@@ -141,22 +172,44 @@ def stroke(points, width, z0, z1):
 
 
 def scale(grow=0.0):
-    """Marks and numbers, as the tool that cuts them into the rim (grow 0) or as the ink in them (grow < 0)."""
-    z0, z1, all_ = TOP - DEEP, TOP + (1 if grow == 0 else -0.1), None
-    for ppm, a in MARKS.items():
-        over = abs(a) > 90  # in front the numbers stand on their heads, so that you can read them from there
-        s = stroke([at(23.55, a), at(24.7, a)], 0.7 + 2 * grow, z0, z1)
-        middle = max(-126.5, min(126.5, a))  # the first number is wider than the space beside its mark
-        for i, d in enumerate(str(ppm)):
-            k = (i - (len(str(ppm)) - 1) / 2) * 5.75  # degrees from digit to digit
+    """Marks, numbers and the unit, as the tool that cuts them into the rim (grow 0) or as the ink in them (grow < 0)."""
+    z0, z1, done, pieces = TOP - DEEP, TOP + (1 if grow == 0 else -0.1), {}, []
+
+    def letter(ch):
+        if ch not in done:
+            q = None
+            for line in LETTERS[ch]:
+                k = stroke(line, STROKE + 2 * grow, z0, z1)
+                q = k if q is None else q.union(k)
+            done[ch] = q
+        return done[ch]
+
+    def write(text, middle, step=None):
+        over = abs(middle) > 90  # in front the words stand on their heads, so that you can read them from there
+        wide = [step or WIDE.get(ch, 2.0) + 0.35 for ch in text]
+        for i, ch in enumerate(text):
+            k = math.degrees((sum(wide[:i]) + wide[i] / 2 - sum(wide) / 2) / TEXT_R)
             b = middle + (-k if over else k)
-            for line in DIGITS[d]:
-                q = stroke([(x - 1.0, y - 1.5) for x, y in line], STROKE + 2 * grow, z0, z1)
-                x, y = at(21.45, b)
-                q = q.rotate((0, 0, 0), (0, 0, 1), -b + (180 if over else 0)).translate((x, y, 0))
-                s = s.union(q)
-        all_ = s if all_ is None else all_.union(s)
-    return all_
+            if ch != " ":
+                x, y = at(TEXT_R, b)
+                q = letter(ch).translate((-WIDE.get(ch, 2.0) / 2, -1.5, 0))
+                pieces.append(q.rotate((0, 0, 0), (0, 0, 1), -b + (180 if over else 0)).translate((x, y, 0)))
+
+    for ppm, a in MARKS.items():
+        pieces.append(stroke([at(TICK[0], a), at(TICK[1], a)], TICK[2] + 2 * grow, z0, z1))
+        write(str(ppm), a, STEP)
+    write(["C", "O", "low 2", " ", "p", "p", "m"], 180.0)  # what the numbers are
+    return cq.Workplane(obj=cq.Compound.makeCompound([v for p in pieces for v in p.solids().vals()]))
+
+
+# ---------------------------------------------------------------- the maker's mark
+
+
+def mark():
+    """The SheetsData mark, 10 mm, as the tool that presses it into the underside of the base: the frame sinks and its S stays.
+    Mirrored, because it is read from below; its top points to the USB socket. The outline is sheetsdata-mark-mono.dxf."""
+    face = cq.importers.importDXF(os.path.join(HERE, "sheetsdata-mark-mono.dxf")).faces().val().mirror("YZ")
+    return cq.Workplane(obj=cq.Solid.extrudeLinear(face, cq.Vector(0, 0, MARK_DEEP + 1)).translate(cq.Vector(*MARK, FLOOR - 1)))
 
 
 # ---------------------------------------------------------------- the parts
@@ -196,7 +249,7 @@ def arm(a):
 
 
 def make_base(arms=True):
-    b = turn([(0, FLOOR), (RO - 1.6, FLOOR), (RO, FLOOR + 1.6), (RO, SEAM - 0.4), (RO - 0.4, SEAM), (WALL0 + 0.3, SEAM), (WALL0, SEAM - 0.3), (WALL0, 4.9), (0, 4.9)])
+    b = turn([(0, FLOOR), *shoulder(FLOOR, EDGE_BELOW, 1), (RO, SEAM - 0.4), (RO - 0.4, SEAM), (WALL0 + 0.3, SEAM), (WALL0, SEAM - 0.3), (WALL0, 4.9), (0, 4.9)])
     # the collar round the sensor's square cap: 0.4 mm of air, bevelled above so that it slides over the cap, flared below
     b = b.union(square(11.9, 2.9, 4, 11.2)).cut(square(9.5, 1.9, 2, 12))
     b = b.cut(cq.Workplane("XY", origin=(0, 0, FLOOR)).rect(13.5, 13.5).workplane(offset=2).rect(9.5, 9.5).loft())
@@ -216,12 +269,14 @@ def make_base(arms=True):
             b = b.union(solid.cut(slit).union(hook))
         else:  # without the arms' free ends, for the checks
             b = b.union(solid.cut(slit).intersect(cyl(29.0, 0, 20)))
-    return b.cut(usb()).cut(coin())
+    return b.cut(usb()).cut(coin()).cut(mark())
 
 
 def make_body(ribs=True):
     skirt = [(SK0 + 0.4, SKZ), (SK1 - 0.4, SKZ), (SK1, SKZ + 0.4), (SK1, SEAM)]
-    b = turn([*skirt, (RO - 0.4, SEAM), (RO, SEAM + 0.4), (RO, TOP - 0.8), (RO - 0.8, TOP), (RI, TOP), (RI, 15.0), (SK0, 14.4), (SK0, SKZ + 0.4)])
+    (r0, z0), (half, (r1, z1)) = shoulder(TOP, EDGE_ABOVE, -1)
+    edge = (r1, z1), (half, (r0, z0))
+    b = turn([*skirt, (RO - 0.4, SEAM), (RO, SEAM + 0.4), *edge, (RI, TOP), (RI, 15.0), (SK0, 14.4), (SK0, SKZ + 0.4)])
     for a in HOOK_A:  # the windows for the hooks
         w = math.degrees((HOOK_W / 2 + 0.6) / SK0)
         b = b.cut(sector(30, SK1 + 0.1, BAR, 10.1, a - w, a + w))
@@ -243,9 +298,8 @@ def make_body(ribs=True):
         d = math.hypot(x, y)
         web = cq.Workplane("XY", origin=(x + x / d * 1.5, y + y / d * 1.5, ZT))
         web = web.transformed(rotate=(0, 0, math.degrees(math.atan2(y, x)))).rect(3.0, 5.0).extrude(TOP - 1 - ZT)
-        p = cyl(2.5, ZT, TOP - 1, x, y).union(web).intersect(cyl(CH0 + 0.4, ZT, 30).cut(cyl(HOLE, ZT - 1, 30)))
-        slope = turn([(HOLE - 1, SLOPE - HOLE + 1), (HOLE - 1, 12), (HOLE, 12), (HOLE, SLOPE - HOLE)])
-        b = b.union(p.cut(slope)).cut(cyl(0.85, ZT - 1, ZB + SCREW + 1.0, x, y)).cut(cone(1.25, 0.85, ZT, ZT + 0.4, x, y))
+        p = cyl(2.5, ZT, TOP - 1, x, y).union(web).intersect(cyl(CH0 + 0.4, ZT, 30).cut(cyl(POST_IN, ZT - 1, 30)))
+        b = b.union(p).cut(cyl(0.85, ZT - 1, ZB + SCREW + 1.0, x, y)).cut(cone(1.25, 0.85, ZT, ZT + 0.4, x, y))
     return b.cut(usb()).cut(coin()).cut(scale())
 
 
@@ -262,6 +316,8 @@ def make_ring(ribs=True):
     for a in (-122.55, -83.85, -32.25, 32.25, 83.85, 122.55):  # legs down to 0.2 mm above the board, between the capacitors; thicker above them
         r = r.union(tube(w0, w0 + 0.9, ZT + 0.2, low + 0.1, a - 2.6, a + 2.6))
         r = r.union(turn([(w0, 15.6), (w0 + 0.9, 15.6), (w0 + 1.5, 16.2), (w0 + 1.5, low + 0.1), (w0, low + 0.1)], a - 3.6, a + 3.6))
+    # the opening for the plug ends 0.4 mm above the board; without this curtain the lights would shine straight out through that gap
+    r = r.union(tube(SHADE[0], SHADE[1], ZT + 0.2, low + 0.1, -SHADE[2], SHADE[2]))
     for a in RIBS if ribs else ():  # thin ribs on the inside that give way when the ring is pushed in, and hold it
         r = r.union(turn([(w0 + 0.2, TOP - 1.5), (w0 - 0.1, TOP - 1.5), (CH1 - 0.1, TOP - 1.65), (CH1 - 0.1, low), (w0 + 0.2, low)], a - 0.6, a + 0.6))
     return r
@@ -304,19 +360,25 @@ def stops():
 def make_lid(preload=PRELOAD, springs=True):
     under = LID_TOP - PLATE
     s = SLOPE - 0.1  # 0.1 mm of air in the slope as drawn: printed parts come out a little fat
-    l = turn([(0, under), (RIM, under), (RIM, s - RIM), (LID, s - LID), (LID, LID_TOP - 0.3), (LID - 0.3, LID_TOP), (0, LID_TOP)])
+    l = turn([(0, under), (RIM - 1.2, under), (RIM - 1.2, under - RIM_DEEP), (RIM, under - RIM_DEEP), (RIM, s - RIM), (LID, s - LID), (LID, LID_TOP - 0.3), (LID - 0.3, LID_TOP), (0, LID_TOP)])
     l = l.union(stops())
     for x, y in FRONT:
         l = l.union(cyl(1.5, ZT + GAP_FRONT, under, x, y)).union(cone(1.5, 2.3, under - 0.8, under, x, y))
     for x, y in SPRINGS if springs else ():
         l = l.union(spring(x, y, preload))
-    for x, y in g.HOLES:  # the rim makes room for the four posts, so the lid fits in one way only and can't turn
-        l = l.cut(cyl(2.9, ZT, TOP, x, y).cut(cyl(LID, ZT - 1, TOP + 1)))
+    for x, y in g.HOLES:  # the rim makes room for the posts, so the lid fits in one way only and can't turn
+        l = l.cut(cyl(NOTCH, ZT, TOP, x, y).cut(cyl(HOLE, ZT - 1, TOP + 1)))
     return l.cut(cyl(1.2, LID_TOP - DEEP, TOP, *DOT))
 
 
 def parts():
     return {"base": make_base(), "body": make_body(), "light ring": make_ring(), "lid": make_lid()}
+
+
+def board_at(shape):
+    """Where a board file has to go. Its origin may be anywhere, so the round edge of the bare board says it: middle of the circle to 0, 0."""
+    b = max(shape.Solids(), key=lambda s: s.Volume()).BoundingBox()
+    return cq.Vector(-(b.xmin + b.xmax) / 2, g.R_BOARD - b.ymax, ZB - b.zmin)
 
 
 def as_printed(name, part):
@@ -335,4 +397,6 @@ if __name__ == "__main__":
     else:
         import case_fit
 
-        sys.exit(case_fit.main(sys.argv[1]))
+        if "--faults" in sys.argv:
+            sys.exit(case_fit.faults(sys.argv[1]))
+        sys.exit(case_fit.main(sys.argv[1], *sys.argv[3:4]))  # with --fault NAME: one of the wrong cases

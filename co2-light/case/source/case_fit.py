@@ -1,7 +1,10 @@
 """Does the case fit, hold and click? Run by `python case.py board.step`. Every line that says ok was worked out from the solids."""
 
+import heapq
 import itertools
 import math
+import os
+import subprocess
 import sys
 from collections import deque
 
@@ -111,7 +114,7 @@ def lid_springs():
 
 def press(where, force, click, k_beam, k_bias, of=1.5):
     """Where the rigid lid comes to rest under a force: height and two tilts. Contacts push, they never pull."""
-    ring = [(19.2 * math.sin(a), 19.2 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 36, False)]
+    ring = [((c.RIM - 0.4) * math.sin(a), (c.RIM - 0.4) * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 36, False)]
     x0, t, y0, y1 = c.WALL
     walls = [(s * (x0 + 0.8 + (y1 - y) * c.WALL_SLANT), y) for s in (-1, 1) for y in (y0, 6.0, 11.0, y1 - 0.3)]
     stop = [(c.STOP[0] + d, c.STOP[1]) for d in (-c.STOP_X / 2, c.STOP_X / 2)]
@@ -143,7 +146,7 @@ def outline_way_out():
         P = s[:, None, None] * v + t[None, :, None] * u
         inside = np.hypot(P[..., 0], P[..., 1]) <= c.RIM
         for x, y in g.HOLES:
-            inside &= (np.hypot(P[..., 0] - x, P[..., 1] - y) > 2.9) | (np.hypot(P[..., 0], P[..., 1]) < c.LID)
+            inside &= (np.hypot(P[..., 0] - x, P[..., 1] - y) > c.NOTCH) | (np.hypot(P[..., 0], P[..., 1]) < c.HOLE)
         any_ = inside.any(1)
         length = np.where(any_, t[inside.shape[1] - 1 - inside[:, ::-1].argmax(1)] - t[inside.argmax(1)], 0)
         free[i] = length <= 2 * c.HOLE
@@ -163,7 +166,7 @@ def search_way_out(body):
     """The same with the solids: from its place of rest the lid tries to rise, shift, turn and tilt in small steps, without the board."""
     lid = solid(c.make_lid(springs=False), 0.05) ^ m3.Manifold.cylinder(2.2, 25, 25, 90).translate((0, 0, c.LID_TOP - 2.0))
     rim = body ^ (m3.Manifold.cylinder(12, 24, 24, 90) - m3.Manifold.cylinder(12, 17, 17, 90)).translate((0, 0, 14.2))
-    free, seen, todo, top = {}, set(), deque([(0, 0, 0, 0, 0)]), 0.0
+    free, seen, todo, top = {}, set(), [(0, (0, 0, 0, 0, 0))], 0.0  # the highest place first
     step = (0.25, 0.2, 0.2, 3.0, 3.0)
 
     def fits(q):
@@ -172,8 +175,8 @@ def search_way_out(body):
             free[q] = common(lid.translate((0, 0, -23)).rotate((a, b, 0)).translate((x, y, z + 23 - 0.02)), rim) < 0.02
         return free[q]
 
-    while todo:
-        q = todo.popleft()
+    while todo and top < 2.5:  # by then it is on its way out
+        q = heapq.heappop(todo)[1]
         if q in seen or not fits(q):
             continue
         seen.add(q)
@@ -181,14 +184,121 @@ def search_way_out(body):
         for i, d in itertools.product(range(5), (-1, 1)):
             n = tuple(v + (d if i == k else 0) for k, v in enumerate(q))
             if -4 <= n[0] <= 12 and max(map(abs, n[1:3])) <= 6 and max(map(abs, n[3:])) <= 8 and n not in seen:
-                todo.append(n)
+                heapq.heappush(todo, (-n[0], n))
     return len(free), len(seen), top
+
+
+# ---------------------------------------------------------------- light, lettering, mark
+
+
+def leaks(things, pieces):
+    """Straight lines from every light into all directions: do any get out of the case past the light ring? A point that no wall hides is a leak."""
+    bulbs = []
+    for x, y, _ in map(g.led, range(g.N_LED)):
+        boxes = [b for b in (p.bounding_box() for p in pieces) if b[2] > c.ZT - 0.1 and math.hypot((b[0] + b[3]) / 2 - x, (b[1] + b[4]) / 2 - y) < 0.3 and b[3] - b[0] > 1.8]
+        bulbs += [(x, y, max(b[5] for b in boxes) + 0.02)] if boxes else []
+    say(len(bulbs) == g.N_LED, f"{len(bulbs)} lights found in the board's file")
+    wall = both(things)
+    spin, out, back, sides = math.pi * (3 - math.sqrt(5)), 0, 0, ((0, 0), (0.8, 0), (-0.8, 0), (0, 0.8), (0, -0.8))  # the middle of a light and its four edges
+    for name, n, low, high in (("in all directions", 2500, -1, 1), ("close to the board, where the gaps are", 4000, -0.25, 0.05)):
+        out = back = 0
+        for (x, y, z), (dx, dy), i in itertools.product(bulbs, sides, range(n)):
+            h = low + (high - low) * (i + 0.5) / n
+            r = math.sqrt(1 - h * h)
+            d = np.array((r * math.cos(i * spin), r * math.sin(i * spin), h)) * 100
+            o = np.array((x + dx, y + dy, z))
+            if not wall.ray_cast(o, o + d):
+                out += 1
+                back += d[1] > 0
+        many = n * len(sides) * len(bulbs)
+        say(out <= many * 2e-5, f"light: of {many} straight lines from the lights {name}, {out} leave the case without meeting the light ring or a wall" + (f", {back} of them at the back" if out else ""))
+
+
+def narrow(cut, wide):
+    """Places of an outline that are narrower than `wide`, leaving out the tips of sharp corners. Returns their number."""
+    rest = cut - cut.offset(-wide / 2, m3.JoinType.Round, 2, 64).offset(wide / 2 + 0.01, m3.JoinType.Round, 2, 64)
+    return sum(q.area() > 0.1 for q in rest.decompose())
+
+
+def lettering(body, base):
+    face = body.slice(c.TOP - c.DEEP / 2)
+    words = m3.CrossSection.circle(24.95, 360) - m3.CrossSection.circle(19.3, 360)
+    grooves = words - face
+    say(len(grooves.decompose()) >= 21 and narrow(grooves, 0.5) == 0, f"scale: {len(grooves.decompose())} marks, figures and letters, no groove narrower than 0.5 mm")
+    say(narrow(face, 0.4) == 0, "scale: no wall between the grooves, or from a groove to an edge, is thinner than 0.4 mm, one line of the nozzle")
+
+    x, y = c.MARK
+    spot = m3.CrossSection.square((11, 11), True).translate((x, y))
+    sunk = (spot - base.slice(c.FLOOR + c.MARK_DEEP / 2)).simplify(0.001)
+    say(abs(sunk.area() - 70.24) < 0.5, f"mark: sunk over {sunk.area():.1f} mm2, as its drawing says (70.2)")
+    b = sunk.bounds()
+    say(abs(b[2] - b[0] - 10) < 0.05 and abs(b[3] - b[1] - 10) < 0.05, f"mark: {b[2] - b[0]:.1f} x {b[3] - b[1]:.1f} mm")
+    zs = np.arange(c.FLOOR + 0.01, 4.9, 0.05)
+    shut = [z for z in zs if (spot - base.slice(float(z))).area() < 0.001]
+    left = 4.9 - min(shut) if shut else 0
+    say(left >= 1.2, f"mark: {left:.1f} mm of floor is left above it (1.2 mm at least)")
+    others = (m3.CrossSection.circle(33.0, 180) - spot) - base.slice(c.FLOOR + 0.1)  # the other openings and grooves of the underside
+    near = m3.Manifold.extrude(sunk, 1).min_gap(m3.Manifold.extrude(others, 1), 20)
+    say(near >= 1.2, f"mark: {near:.1f} mm to the nearest other edge in the underside")
+    feet = min(math.hypot(max(abs(u - x) - 5, 0), max(abs(v - y) - 5, 0)) for u, v in c.PADS) - c.PAD_R - 0.8
+    say(feet >= 0.5, f"mark: no support stands on the thin floor above it; the nearest is {feet:.1f} mm away")
+
+
+def plug_leans(clear):
+    """A stiff cable pulls the plug to one side. How far can the plug lean in its socket before it touches the case?"""
+    plug = m3.Manifold.cube((12.35, 20, 6.5), True).translate((0, 10 + 32 - 27.8, 0))
+    found = {}
+    for name, axis in (("sideways", 2), ("up or down", 0)):
+        for k in np.arange(0, 20, 0.5):
+            turn = [0, 0, 0]
+            turn[axis] = k
+            if any(common(plug.rotate([q * t for t in turn]).translate((0, 27.8, 10.77)), clear) > 0.01 for q in (-1, 1)):
+                break
+            found[name] = k
+    say(found["sideways"] >= 5 and found["up or down"] >= 3, f"a stiff cable: the largest plug can lean {found['sideways']:.1f} degrees sideways and {found['up or down']:.1f} degrees up or down before it touches the case")
 
 
 # ---------------------------------------------------------------- everything
 
 
-def main(board_file):
+# what is wrong, and a few words of the check that has to notice it
+FAULTS = {
+    "board 1 mm too far to the right": "body and board overlap",
+    "rim of the lid 1.3 mm too small": "the lid rises",
+    "mark deeper than the floor": "of floor is left above it",
+    "no curtain above the USB socket": "straight lines from the lights",
+    "figures too close together": "is thinner than 0.4 mm",
+}
+
+
+def plant(name):
+    kinds = list(FAULTS)
+    if name == kinds[1]:
+        c.RIM -= 1.3
+    elif name == kinds[2]:
+        c.MARK_DEEP = 2.1
+    elif name == kinds[3]:
+        c.SHADE = (30.2, 31.1, 0.5)
+    elif name == kinds[4]:
+        c.STEP = 2.15
+    return 1.0 if name == kinds[0] else 0.0
+
+
+def faults(board_file):
+    """Every wrong case goes through the same checks. Each has to fail, and at the check that is there for it."""
+    runs = {n: subprocess.Popen([sys.executable, os.path.join(c.HERE, "case.py"), board_file, "--fault", n], stdout=subprocess.PIPE, text=True) for n in FAULTS}
+    missed = 0
+    print("\n-- planted faults: does the program notice? --")
+    for n, r in runs.items():
+        lines = [k[6:].strip() for k in r.communicate()[0].splitlines() if k.startswith("FAIL")]
+        hit = [k for k in lines if FAULTS[n] in k]
+        missed += not (hit and r.returncode == 1)
+        print(f"{'caught' if hit and r.returncode == 1 else 'MISSED'}  {n}: " + (hit[0] if hit else f"{len(lines)} other checks failed"), flush=True)
+    return 1 if missed else 0
+
+
+def main(board_file, fault=None):
+    shift = plant(fault) if fault else 0.0
     parts = {"base": c.make_base(), "body": c.make_body(ribs=False), "light ring": c.make_ring(ribs=False), "lid": c.make_lid(preload=0)}
     full = {**c.parts()}
     for n, p in full.items():
@@ -197,11 +307,17 @@ def main(board_file):
         good = v.isValid() and len(p.solids().vals()) == 1 and m.status() == m3.Error.NoError and abs(m.volume() - v.Volume()) < 0.01 * v.Volume()
         say(good and len(m.decompose()) == 1, f"{n}: one valid, watertight solid, {v.Volume() / 1000:.1f} cm3, about {v.Volume() * 1.27e-3:.0f} g of PETG")
     S = {n: solid(p) for n, p in parts.items()}
-    board_cq = cq.importers.importStep(board_file).translate((0, 0, c.ZB))
+    board_cq = cq.Workplane(obj=cq.Compound.makeCompound(cq.importers.importStep(board_file).solids().vals()))
+    board_cq = board_cq.translate(c.board_at(board_cq.val())).translate((shift, 0, 0))
     pieces = [solid(s, 0.03, True) for s in board_cq.solids().vals()]
     board = both(pieces)
     whole = sum(s.Volume() for s in board_cq.solids().vals())
     say(board.volume() > 0.97 * whole, f"board: {len(pieces)} solids read, {board.volume() / 1000:.2f} cm3")
+    bare = max(pieces, key=lambda p: p.volume()).bounding_box()  # a board that lies somewhere else would collide with nothing
+    want = (-g.R_BOARD, g.ANT_LINE, c.ZB, g.R_BOARD, g.R_BOARD)
+    say(max(abs(a - b) for a, b in zip(bare, want)) < 0.02, f"board: lies in the case, {bare[3] - bare[0]:.1f} x {bare[4] - bare[1]:.1f} mm, as geometry.py says")
+    drill = both(m3.Manifold.cylinder(10, 1.0, 1.0, 40).translate((x + shift, y, c.ZB - 5)) for x, y in g.HOLES)
+    say(common(drill, board) < 0.05, "board: its four screw holes are where the posts are")
     screws = both(m3.Manifold.cylinder(1.55, 1.9, 1.9, 40).translate((x, y, c.ZB - 1.55)) + m3.Manifold.cylinder(c.SCREW, 0.85, 0.85, 40).translate((x, y, c.ZB)) for x, y in g.HOLES)
     feet = both(m3.Manifold.cylinder(c.FEET, 5, 5, 60).translate((*c.at(26.2, a), c.FLOOR - c.FEET)) for a in (0, 90, 180, 270))
     everything = {**S, "board": board, "screws": screws, "feet": feet}
@@ -237,6 +353,12 @@ def main(board_file):
         for dz in np.arange(-16, 0.01, 0.25):
             worst = max(worst, common(everything[n].translate((0, 0, dz)), others))
         say(worst < 0.01, f"{n} goes in straight from below, past {' and '.join(there)}: touches nothing")
+    room, plate, wrong = S["body"], S["lid"].trim_by_plane((0, 0, 1), c.LID_TOP - c.PLATE - c.RIM_DEEP), []
+    for a in range(10, 360, 5):  # the lid turned the wrong way: does it slip past the posts if somebody pushes it sideways?
+        q = plate.rotate((0, 0, a)).translate((0, 0, -5.0))
+        if min(common(q.translate((*c.at(r, b), 0)), room) for r, n in ((0, 1), (0.25, 8), (0.5, 12)) for b in np.arange(n) * 360 / n) < 0.01:
+            wrong.append(a)
+    say(not wrong, "the lid goes in one way round only: turned by 10 to 355 degrees, and pushed 0.5 mm to any side, it stops at the posts" if not wrong else f"the lid also goes in turned by {wrong} degrees")
     driver = both(m3.Manifold.cylinder(30, 2.2, 2.2, 40).translate((x, y, c.ZB - 31.6)) for x, y in g.HOLES)
     say(common(driver, both([board, S["body"], S["light ring"], S["lid"]])) < 0.01, "a screwdriver 4.4 mm wide reaches the four screws from below")
     stiff, inside, worst, hit = solid(c.make_base(arms=False)), both([S["body"], S["light ring"], S["lid"], board, screws]), 0, 0
@@ -253,12 +375,22 @@ def main(board_file):
     clear = both([S["base"], S["body"]])
     ways = ((-0.9, 0), (0.9, 0), (0, -0.4), (0, 0.4), (-0.6, -0.3), (0.6, -0.3), (-0.6, 0.3), (0.6, 0.3))
     say(all(common(plug.translate((x, -y, z)), clear) < 0.01 for x, z in ways for y in np.arange(0, 0.51, 0.1)), "the largest USB-C plug (12.35 x 6.5 mm) goes in with 0.9 mm to spare at its sides, 0.4 mm above and below")
+    plug_leans(clear)
+    gap = min(math.radians(c.SLOT[0]) * c.RO - c.USB_W / 2 - 0.6, 99)
+    say(gap >= 2.0, f"between the slot for the coin and the opening for the plug {gap:.1f} mm of wall are left")
+
+    print("\n-- light, lettering, mark --")
+    leaks([S["body"], S["base"], S["light ring"], S["lid"], board], pieces)
+    lettering(S["body"], S["base"])
     print("\n-- base: snaps --")
     snap(S["body"])
     ring_up = min(common(S["light ring"].translate((*c.at(r, a), 0.6)), S["body"]) for r in (0, 0.25) for a in range(0, 360, 30))
     say(ring_up > 0.5, "light ring: can't leave upwards, whichever way it is pushed")
 
     print("\n-- lid --")
+    ring = m3.CrossSection.circle(c.HOLE + 0.3, 360) - m3.CrossSection.circle(c.LID - 0.3, 360)
+    hole = ring - both([S["body"], S["lid"]]).project()
+    say(hole.area() < 0.05, "looking straight down into the gap round the lid, you see the lid's rim everywhere: no way down for dust or light" if hole.area() < 0.05 else f"the gap round the lid is open down to the board over {hole.area():.1f} mm2")
     shut, reach = outline_way_out()
     say(shut, f"no way out for the lid's disc through the hole on edge: at most {reach + c.RIM:.1f} of its {2 * c.RIM:.1f} mm get through")
     tried, reached, top = search_way_out(S["body"])
@@ -281,7 +413,7 @@ def main(board_file):
     for y in (15, 12, 8, 4, 0, -4, -8, -12, -16):
         row = []
         for x in (-16, -12, -6, 0, 6, 12, 16):
-            if math.hypot(x, y) > 17.6:
+            if math.hypot(x, y) > c.LID - 0.8:
                 row.append("   . ")
                 continue
             n += y >= -6
