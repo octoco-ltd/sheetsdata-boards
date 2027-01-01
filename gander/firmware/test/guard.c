@@ -522,9 +522,12 @@ int main(int argc,char **argv){
             assert(!view.testing&&view.small==(k<2)&&journal.pack_test==(k==1?UNTESTED:PASSED));
             supply.status=9;supply.bat=8000;run_ms(7000);
         }
-        // A siren that never sounded is no test passed.
-        supply.status=0;run_ms(1000);assert(begin_test());run_ms(20);supply.fault[0]=8;run_ms(3500);
-        assert(!view.testing&&!view.small&&journal.pack_test==FAILED);supply.fault[0]=0;
+        // A siren that stayed silent over another fault is no test at all, whatever was known before.
+        for(int k=0;k<2;k++){
+            journal.pack_test=k?FAILED:PASSED;supply.status=0;supply.bat=8000;supply.ibat=-60;run_ms(1000);
+            assert(begin_test());run_ms(20);supply.fault[0]=8;run_ms(3500);
+            assert(!view.testing&&view.small==2&&journal.pack_test==(k?FAILED:PASSED));supply.fault[0]=0;run_ms(1000);
+        }
         supply.status=9;supply.bat=2500;run_ms(200);assert(journal.pack_test==UNTESTED);
         supply.bat=8000;run_ms(6000);assert(power.budget.charge&&power.budget.slow&&!view.ready);break;}
     case 60:
@@ -606,7 +609,10 @@ int main(int argc,char **argv){
         supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(6000);arm();
         supply.bat=0;run_ms(1000);assert(view.aux&&view.trouble&&view.mode==AWAY);
         input.mv[0]=1800;supply.bell=12000;run_ms(400);assert(view.bell&&!view.aux&&view.mode==ALARM);
-        input.mv[0]=1200;request(DISARM);run_ms(300);assert(!view.bell&&view.aux);
+        // When the siren is done the detectors come back, and one of them counts. Nobody has disarmed yet.
+        supply.bell=2000;input.mv[0]=1200;run_ms(905000);assert(!view.bell&&view.aux&&view.mode==ALARM);
+        run_ms(700000);input.mv[2]=1800;run_ms(400);assert(view.bell&&!view.aux&&view.trigger==3);input.mv[2]=1200;
+        request(DISARM);run_ms(300);assert(!view.bell&&view.aux);
         supply.pd0=0;supply.pd1=0x44;supply.bus=5000;run_ms(1000);assert(!view.aux);break;
     case 75:
         // Asked to charge and nothing happens for a minute: trouble, until it does.

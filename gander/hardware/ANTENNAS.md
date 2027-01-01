@@ -32,4 +32,4 @@ The two branch lands have centres 0.97 apart and a copper gap of about 0.38. The
 
 Keep metal hardware, the pack and harness at least 15 from either radiator. Keep converter loops, relays and the siren switch at least 30 away. Use unfilled insulating plastic.
 
-The installed targets are at least 10 dB return loss across 2400–2483.5 MHz and 868.0–869.65 MHz, and 25 dB isolation in both bands. The reference planes are the selectors. Allow at most 3 dB of receiver sensitivity loss. Schedule transmissions separately and silence Wi-Fi and BLE during LoRa receive windows.
+The installed targets are at least 10 dB return loss across 2400–2483.5 MHz and 868.0–869.65 MHz, and 25 dB isolation in both bands. The reference planes are the selectors. Allow at most 3 dB of receiver sensitivity loss. Schedule transmissions separately. The firmware leaves Wi-Fi up during LoRa receive windows, so measure the sensitivity with Wi-Fi running.

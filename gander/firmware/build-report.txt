@@ -48,7 +48,7 @@ Choice of the supply. test/rules.c and test/guard.c gave the firmware a
 good adapter, 9 V, 15 V and 16 V AC, with and without USB. Every wrong
 supply was refused and named. test/supplies.py put the guard, the supply
 task and a model of the board's switches, the charger and the pack
-together, in 28 runs: a supply that ripples, one that cuts out under
+together, in 30 runs: a supply that ripples, one that cuts out under
 load, a weak one, one held at its current limit, a good one after a
 transformer, USB plugged in and out, nothing behind the switch and a
 measuring chip that stays silent. A bad adapter got three tries and then
@@ -56,6 +56,10 @@ an hour of rest. The good one was never let go. Without a battery the
 board kept its voltage in every change of supply, also with the siren
 on. With a 9 V charger and no battery the message went out before the
 siren began.
+
+After the siren. An alarm lasts until somebody disarms. In the model the
+battery charged again once the siren was silent, a tripped one was woken,
+and the detectors came back and counted.
 
 Is there a battery? In the same model the line to the battery stays up
 while the charger runs, as TI describes it. A pulled pack was reported
@@ -89,7 +93,7 @@ outbox. HTTP checks covered setup access, request markers, idle expiry
 and public state. The authentication model counted 61 checks in
 3,840 simulated seconds of rotating addresses.
 
-test/mutants.py put 369 faults into the C code, one at a time. An
+test/mutants.py put 374 faults into the C code, one at a time. An
 assertion of the tests caught every one.
 
 Radio and simulated day
@@ -100,13 +104,16 @@ the broker online and nine with it offline in separate simulated days.
 Emergency retries were 10 to 20 seconds apart. Missing ACKs produced
 no delivery receipt. Checks included channel and power limits, disarm
 codes, replay, failed storage and a different zone after repeat traffic.
+With the broker away the radio checked in every two minutes while the
+siren sounded and every half hour after that, and each time a command
+could arrive. With the broker online it stayed quiet.
 
 The server saw frame counter 0 before a reset in the receive window and
 confirmed counter 1 after it. In separate runs after an acknowledged
 frame, twelve warm restores led to counter 1 and twelve cold restores
 to counter 97. A valid RTC airtime copy survived warm restarts. With a
 bad checksum, the model observed the flash allowance charged to airtime.
-test/radio_mutants.py caught 9 of 9 faults in the radio code.
+test/radio_mutants.py caught 13 of 13 faults in the radio code.
 
 test/day.py ran 24 simulated hours with an armed guard, input jitter,
 glitches, hourly supply interruptions and openings every 18 minutes.

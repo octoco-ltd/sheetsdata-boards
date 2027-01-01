@@ -39,7 +39,7 @@ Use a finished protected 2S pack with independent cell and short-circuit protect
 |Charge voltage|8.30 V|
 |Current|Up to 0.60 A from surplus. 0.12 A for an untested or nearly empty pack, and from a USB charger that gives only 9 V, or 5 V at 3 A|
 |Temperature|About 10–42 °C at the bead. The chip's own limits lie outside of that|
-|Stops|On an alarm, droop or temperature trouble, after 12 h (24 h at 0.12 A), and when the firmware stops|
+|Stops|While the siren sounds, and on droop or temperature trouble, after 12 h (24 h at 0.12 A), and when the firmware stops|
 
 CE is high until the firmware pulls it low. Before that, and when it has gone, nothing charges, as long as the 3.3 V is there. Without it, for some milliseconds at every start or if U3 fails, the charger follows its own settings: at most 0.55 A from the supply, and up to 8.4 V and 1 A into the pack. A sound 3 Ah pack stands that. Should the firmware fail with the charger on, the charger's own watchdog stops it. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
 
@@ -61,7 +61,7 @@ Each of these ran in the emulator with the firmware of this package (`test/qemu.
 |The pack|What happens with a supply|What happens without one|
 |---|---|---|
 |Good, tested|Charges with 0.6 A. When it is full it rests until it is down at 8.1 V. Arming works.|The panel, the siren and the detectors run on it.|
-|Missing, or its plug out|Gander notices it within seconds, or within a quarter of an hour if the charger holds the line up without a word. The panel works, also in an alarm: then the siren sounds and the detectors pause, because one supply cannot carry both. It reports trouble and low battery and refuses new arming (reason 3).|Everything stops. The armed state is kept in flash and comes back with the supply.|
+|Missing, or its plug out|Gander notices it within seconds, or within a quarter of an hour if the charger holds the line up without a word. The panel works, also in an alarm: while the siren sounds the detectors pause, because one supply cannot carry both. It reports trouble and low battery and refuses new arming (reason 3).|Everything stops. The armed state is kept in flash and comes back with the supply.|
 |Protection tripped|As missing at first. After half a minute the charger offers it 0.12 A for five seconds, and again every quarter of an hour. When the pack takes it, the charge goes on. It then counts as flat and untested.|Everything stops.|
 |Flat, 6.1 V|Charges with 0.12 A. Arming is refused.|The detectors are switched off below 6.6 V. Zones with contacts go on. The siren stops when SYS falls below 5.8 V.|
 |Cold, 1 °C at the bead|Does not charge. Arming works.|Runs.|

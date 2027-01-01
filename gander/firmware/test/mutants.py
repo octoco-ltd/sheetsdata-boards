@@ -203,17 +203,17 @@ with tempfile.TemporaryDirectory() as tmp:
             ("journal.pack_test = FAILED;", "(void)0;",59),
             ("baseline - view.bat > settings.sag_mv", "false",59),
             ("baseline - view.bat <= settings.recovery_mv", "true",59),
-            ("loaded &&", "",59),
+            ("now - start >= 3000 && !loaded", "false",59),
             ("settings.port ? now + 600000 : UINT64_MAX", "now + 600000",60),
             ("!view.floor && !wait", "!view.floor && view.pack && !wait",15),
             ("!power.budget.qualified && now < 3000", "!power.budget.qualified && now < 300000",81), ("!power.budget.qualified && now < 3000", "false",81),
             ("cold && !met && now < 3000", "false",83), ("cold && !met && now < 3000", "!met && now < 30000",83),
             ("power.budget.weak && !rung", "false && !rung",82), ("&& !rung && view.pending", "&& view.pending",84), ("&& view.pending && now - start", "&& now - start",84),
             ("now - start < 30000", "now - start < 300000",82),
-            ("view.ibat <= -250", "view.ibat <= -500",59), ("view.ibat <= -250", "view.ibat <= -240",59), ("            view.small = true;\n", "",59),
-            ("rang = view.small = false", "rang = false",59),
+            ("view.ibat <= -250", "view.ibat <= -500",59), ("view.ibat <= -250", "view.ibat <= -240",59), ("view.small = rang ? 1 : 2;", "view.small = 1;",59), ("view.small = rang ? 1 : 2;", "view.small = 2;",59), ("now - start >= 3000 && !loaded", "now - start >= 3000 && rang && !loaded",59),
+            ("        view.small = 0;\n", "",59),
             ("s.valid && s.bat < 6000;", "s.bat < 6000;",76), ("if (!view.bell) view.cut = false;", "view.cut = false;",76),
-            ("b.deficit && machine.panel.mode != ALARM", "b.deficit",77),
+            ("b.deficit && !view.sounding", "b.deficit",77),
             ("!settings.port && machine.panel.mode == ALARM", "false",78), ("!settings.port && machine.panel.mode == ALARM", "machine.panel.mode == ALARM",79),
             ("view.weak == 2 && view.bat < 7900", "false",80), ("view.weak == 2 && view.bat", "view.bat",80),
             ("& 0xffff;", "& 15;",64), ("if (sees && !wall) journal.walled", "if (sees && !(wall & 1)) journal.walled",67), ("view.magnet = journal.walled;", "",64),
@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory() as tmp:
             ("healthy >= 600000","healthy >= 601000",20),
             ("if (a == CLEAR) {", "if (0) {",20),
             ("power.sample.deaf || lazy", "lazy",73), ("power.sample.deaf || lazy", "power.sample.deaf",75),
-            ("250 : 3000", "250 : 250",71), ("machine.panel.mode == ALARM));", "false));",74),
+            ("250 : 3000", "250 : 250",71), ("!b.qualified || view.sounding));", "!b.qualified));",74), ("!b.qualified || view.sounding));", "!b.qualified || machine.panel.mode == ALARM));",74),
             ("if (view.wall && machine.panel.mode == OFF) journal.walled = false;", "",67),
             ("if (!wall || !journal.walled) view.wall = false;", "if (!wall) view.wall = false;",67)]),
         "transport": ("net", [
@@ -274,7 +274,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ("s->bell = bell * 11 * rail", "s->bell = bell * 11 * 3300"), ("b.slow ? 6 : 4", "4"), ("b.slow ? 6 : 4", "6"),
         ("b.slow ? 12 : 60) && field(0x0e", "60) && field(0x0e"), ("sinks ? 0 : 0x40", "0"), ("sinks = !sinks;", ""),
         ("find_pack(&pack, s, &power.budget, alarm, now);", "s->bat = s->raw;"), ("st[4] & 15", "0"), ("st[3] & 14", "1"),
-        ("s->deaf = rev_b;", "s->deaf = false;"), ("if (off == 8 && s->bat < 6600) off = 0;", ""), ("s->wall = pins & 32;", "s->wall = false;")]
+        ("s->deaf = rev_b;", "s->deaf = false;"), ("if (off == 8 && s->bat < 6600) off = 0;", ""), ("s->wall = pins & 32;", "s->wall = false;"), ("v.sounding || v.bell", "v.mode == ALARM || v.bell"), ("v.sounding || v.bell", "v.bell")]
     original = Path('main/charger.c').read_text()
     subprocess.run(['cc','-std=c11','-Imain','-Itest','-w','test/charger.c','main/charger.c','main/power.c','main/source.c','-o',folder/'charge'],check=True)
     subprocess.run([folder/'charge'],stdout=subprocess.DEVNULL,check=True)

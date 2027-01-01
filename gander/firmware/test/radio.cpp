@@ -23,7 +23,7 @@ static bool missing, offline=true, failed;
 static uint8_t nwk[16], app[16];
 static uint64_t finish;
 static unsigned totalAir, peakAir;
-static bool day, urgentTest, dataTest, disarmTest;
+static bool day, urgentTest, dataTest, disarmTest, listenTest;
 static unsigned disarms, authCalls;
 static std::vector<uint64_t> attempts;
 extern "C" {
@@ -52,6 +52,7 @@ void pause_ms(unsigned ms){
 bool fallback(){return day ? us/1000%60000<30000 : offline;}
 bool pending(Event *e){
     if(day)return day_pending(e);
+    if(listenTest&&delivered)return false;
     *e=alarmEvent;
     if(urgentTest && us<40000000)e->reason=LOST;
     return true;
@@ -79,7 +80,7 @@ void silent_radio(bool on){
 #endif
 }
 #ifndef DAY
-View snapshot(){return {};}
+View snapshot(){View v{};v.mode=ALARM;v.sounding=listenTest&&us<900000000;return v;}
 #endif
 bool write_data(const char *k,const void *buf,size_t n){
     if(++writes==failAt || failed) return false;
@@ -161,11 +162,13 @@ static void server(){
     frame.resize(frame.size()-4);
     payload(frame,false);
     int port=8+(frame[5]&15);
-    assert(frame[port]==10 && frame[port+1]==(0x10|alarmEvent.reason) && frame[port+3]==alarmEvent.zone);
+    if(listenTest&&delivered)assert(frame[port]==10 && frame[port+1]==(0x10|ALIVE) && frame[port+3]==0);
+    else assert(frame[port]==10 && frame[port+1]==(0x10|alarmEvent.reason) && frame[port+3]==alarmEvent.zone);
     if(dataTest)return;
     if(missing)return;
     ++downCount;
     reply={0x60,4,3,2,1,0x20,uint8_t(downCount),0,11,0x12,0,0,0,1};
+    if(listenTest)reply[13]=downCount;
     if(disarmTest&&downCount>1){
         reply[9]=0x13;
         reply[13]=downCount==5?4:downCount;
@@ -207,6 +210,22 @@ int main(int argc,char **argv){
             assert(dt>=10000&&dt<=20000);
         }
         printf("%s attempts=%zu, emergency intervals 10..20 s, no false ACK\n",argv[1],attempts.size());
+        return 0;
+    }
+    if(scenario=="listen"||scenario=="quiet"){
+        // An alarm that the gateway confirmed. Nothing else to report, and the owner wants to silence it.
+        listenTest=true;finish=10000000;offline=scenario=="listen";
+        try {radio_task(nullptr);}catch(int){}
+        if(!offline){assert(!packets);puts("With the broker online the radio stays quiet");return 0;}
+        assert(delivered==1&&commands==packets);
+        unsigned two=0,thirty=0;
+        for(unsigned i=2;i<attempts.size();++i){
+            auto dt=attempts[i]-attempts[i-1];
+            if(attempts[i]<=900000){assert(dt>=120000&&dt<125000);++two;}
+            else if(attempts[i-1]>=900000){assert(dt>=1800000&&dt<1805000);++thirty;}
+        }
+        assert(two==7&&thirty>=4);
+        printf("An open ear every 2 minutes while the siren sounds, then every 30: %u and %u\n",two,thirty);
         return 0;
     }
     if(scenario=="day"||scenario=="online"||scenario=="offline"){

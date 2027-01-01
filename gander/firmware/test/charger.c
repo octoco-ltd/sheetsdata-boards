@@ -23,7 +23,7 @@ void service_error(void) { assert(scenario == UNGUARDED || scenario >= SILENT); 
 void post_power(Power p) { report = p; }
 View snapshot(void)
 {
-    return (View){.rail = (now >= 1020 && now < 1100) || (now >= 6500 && now < 6920) ? 3450 : 0, .tested = scenario==FLAT ? UNTESTED : PASSED, .mode = now == 11000 && scenario != GONE ? ALARM : OFF};
+    return (View){.rail = (now >= 1020 && now < 1100) || (now >= 6500 && now < 6920) ? 3450 : 0, .tested = scenario==FLAT ? UNTESTED : PASSED, .mode = now >= 10000 ? ALARM : OFF, .sounding = now == 11000 && scenario != GONE};
 }
 
 void bus_init(void)

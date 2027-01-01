@@ -33,7 +33,8 @@ WHAT TO BUY
             with a relay contact that is closed when all is quiet. Alarm cable to each of them
   Resistors for each zone one of 2.2 kOhm and one of 6.8 kOhm, for the siren two of 1 kOhm, all 1 %,
             0.25 W, with wires
-  Siren     12 V DC, one that draws 0.15 to 1 A, without a battery of its own. With a smaller one the
+  Siren     an electronic one (piezo) for 12 V DC that draws 0.15 to 1 A, without a battery of its own
+            and without a motor or a coil: Gander would take that for a short. With a smaller one the
             battery test fails, and Gander refuses to arm
   Screws    for the board: 4 x M3 x 6 with a pan head, flat underneath and not countersunk, two of
             steel and two of nylon
@@ -53,7 +54,7 @@ WHAT TO BUY
   Network   For Home Assistant you need an MQTT broker. For LoRa you need a LoRaWAN gateway for
             868 MHz in reach. Give router, broker and gateway a backup supply too. In a power cut
             their messages stop, and without your Wi-Fi you cannot disarm Gander or silence its
-            siren.
+            siren. Over LoRa that takes up to half an hour, or two minutes while the siren sounds.
 
 
 PRINT the files in print/ the way they lie, 0.2 mm layers, 3 walls, 25 % infill, no supports
@@ -128,7 +129,7 @@ BUILD
 
 
 OPEN
-  Put a flat screwdriver into the slot in the lower edge, under the small arrow. Push gently until
+  Disarm Gander first. Put a flat screwdriver into the slot in the lower edge, under the small arrow. Push gently until
   the latch gives, about 1.5 mm, and lift the lower edge. A stop behind the latch keeps it from
   bending too far. The lid switch notices when the lower edge is 5 to 6 mm open.
   If children or guests should not open it, turn one M3 x 10 into the hole at the right end of the

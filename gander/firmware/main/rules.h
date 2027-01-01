@@ -132,7 +132,8 @@ typedef struct {
     bool rescue;
     bool usb, chirp, power_led, arm_led, limited, cut, testing, pack, floor;
     bool wall, magnet, wrong_supply, rev_b;
-    bool small; // the siren drew too little for the battery test
+    uint8_t small; // the battery test said nothing: the siren drew too little (1) or kept silent (2)
+    bool sounding; // the siren's own 15 minutes of an alarm. The alarm itself lasts until somebody disarms
     uint8_t weak, ill; // ill: the charger (1), U13 (2) do not answer, the charger does not start (3),
                        // the LoRa radio (4) or the network (5) did not start
     bool online; // the MQTT broker is there

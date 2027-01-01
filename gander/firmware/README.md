@@ -16,7 +16,7 @@ Gander watches eight normally closed circuits, the lid and both field outputs. I
 * **The battery waits for the firmware.** It isn't charged before the firmware runs, or after it has stopped. A charger that does not start is reported.
 * **A missing battery is noticed while the charger runs**, and one whose protection has tripped is woken.
 * **A 9 V USB charger fills the battery too**, slowly. One that can't is named.
-* **Without a battery Gander keeps going**, also when one supply replaces the other. In an alarm it then switches the detectors off, so that the siren has enough.
+* **Without a battery Gander keeps going**, also when one supply replaces the other. While the siren sounds it then switches the detectors off, so that the siren has enough.
 
 This needs board revision B. On revision A the same file works as version 1.1 did.
 
@@ -117,6 +117,7 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 3. Let the battery charge. Hold PAIR again for five seconds and open the page: it shows the voltage in mV. Wait for 7600 or more. A new battery charges slowly until it has passed its test, so that can take a day.
 4. Now test the battery. Warn everyone and protect your ears. Unplug the power, so that Gander runs from its battery, wait ten seconds and press **Test the battery with the siren**. The siren sounds for one second, and two seconds later the page says **Battery test passed**. Plug the power in again.
    * **The siren drew too little**: it draws less than 0.15 A. Take another one.
+   * **The siren stayed silent**: Gander found another fault and didn't sound it. The page names it. Nothing is known about the battery yet.
    * **Battery test failed**: the battery gave way too far. Gander charges it slowly up to 7800 mV. Test again above 7600. Replace the battery if it fails again.
 5. Find the panel in your home network: most routers list it as **Gander-xxxx**. Let the router always give it the same address, and keep that address as a bookmark on every phone that should arm and disarm. Then practise, with the siren covered: arm, come in, disarm, and open each door and window once.
 
@@ -128,6 +129,7 @@ Open the page at the panel's address. Anybody in your network sees whether it is
 
 * **Arm away** watches all zones in use. **Arm home** watches the zones that you ticked for it, and the ones that are always on. Close the doors and windows first that have no time to disarm. While you leave you can pass the motion detectors and use the door you come in by. Three chirps mean that a zone was open. It isn't watched until it closes. After one long chirp Gander refused, and **Show details** says why.
 * **Disarm** ends every delay and silences the siren. If you open a zone without time to disarm while you come in, the siren sounds at once.
+* An alarm lasts until somebody disarms, also when the siren has long stopped. Gander goes on watching, charges its battery and reports new openings.
 * **Tamper**: while armed, the lid, the box leaving the wall, a cut or shorted cable, and a fault of the detector supply or the siren's wire raise an alarm too.
 * In a power cut, motion detectors lose their power after 15 minutes, to save the battery. You can still arm: Gander leaves them out, says so and watches the doors.
 * If Gander restarts while you leave, it is armed at once. If it restarts while you come in, the siren sounds.
@@ -146,7 +148,7 @@ The siren sounds for up to 15 minutes. Ten minutes after it ends, a new opening 
 
 ## Home Assistant
 
-Give the router, access point and broker backup power. **Without your Wi-Fi you can't disarm Gander or silence its siren**, except over LoRaWAN, and a mains cut stops the MQTT message. LoRaWAN can still work with an independently powered gateway and backhaul.
+Give the router, access point and broker backup power. **Without your Wi-Fi you can't disarm Gander or silence its siren**, and a mains cut stops the MQTT message. Over LoRaWAN you can, but it takes a while: see below. LoRaWAN can still work with an independently powered gateway and backhaul.
 
 Enable [MQTT discovery](https://www.home-assistant.io/integrations/mqtt/). Discovery adds the alarm panel, zone and system sensors, relay states and last trigger. Enter your panel code in the [MQTT text](https://www.home-assistant.io/integrations/text.mqtt/) field **Clear faults with code** to clear repaired faults.
 
@@ -158,7 +160,7 @@ Check `gander/ID/availability` before trusting retained `gander/ID/state`. Event
 
 Enable radio only after checking antenna selection and local approval. Use private Class A OTAA, LoRaWAN 1.0.x, EU868, 868.1, 868.3 and 868.5 MHz only, with a +10 dBm conducted ceiling. Enter JoinEUI and DevEUI as 16 hexadecimal digits each, most significant first, and AppKey as 32. Install [the decoder](lorawan-decoder.js) on FPort 10. Provide independent power and backhaul for the gateway.
 
-Gander tries radio when MQTT disconnects or a message goes five seconds without acknowledgement. Alarms and tamper bypass ordinary delays and retry about every 15 seconds while airtime remains. Other joins slow to once a day. Gander also checks in daily. Only an uplink opens receive windows. [BENCH.md](BENCH.md) gives the message formats.
+Gander tries radio when MQTT disconnects or a message goes five seconds without acknowledgement. Alarms and tamper bypass ordinary delays and retry about every 15 seconds while airtime remains. Other joins slow to once a day. A command from you can reach Gander only in the two seconds after Gander has sent something. So, while the broker is away, it also sends a short check-in every two minutes as long as the siren sounds, and every half hour otherwise. Expect to wait that long to arm, disarm or silence it by radio. Where you can't accept that, you need Wi-Fi at the panel. With the broker online Gander checks in by radio once a day. [BENCH.md](BENCH.md) gives the message formats.
 
 ## When something is wrong
 

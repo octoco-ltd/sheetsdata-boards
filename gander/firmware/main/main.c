@@ -92,7 +92,8 @@ static void pack_check(uint64_t now)
     if (atomic_exchange(&test_start, false) && view.setup && !view.mains && view.pack) {
         start = now;
         baseline = view.bat;
-        loaded = rang = view.small = false;
+        loaded = rang = false;
+        view.small = 0;
         // Failed until proven, in case the panel goes down with a bad battery.
         before = journal.pack_test;
         journal.pack_test = FAILED;
@@ -102,15 +103,15 @@ static void pack_check(uint64_t now)
         if (view.mains || !view.setup) {
             journal.pack_test = before; // broken off, so it says nothing
             start = 0;
-        } else if (now - start >= 3000 && rang && !loaded) {
-            // A small siren says nothing about the battery.
+        } else if (now - start >= 3000 && !loaded) {
+            // A small siren, or one that stayed silent over another fault, says nothing about the battery.
             journal.pack_test = before;
-            view.small = true;
+            view.small = rang ? 1 : 2;
             start = 0;
         } else if (!view.pack || view.low || view.cut || bell_fault ||
                    baseline - view.bat > settings.sag_mv) start = 0;
         else if (now - start >= 3000) {
-            if (loaded && baseline - view.bat <= settings.recovery_mv) {
+            if (baseline - view.bat <= settings.recovery_mv) {
                 journal.pack_test = PASSED;
                 journal.due = origin + now + 30*day;
                 journal.reminded = 0;
@@ -191,7 +192,7 @@ static void observe_power(uint64_t now, Inputs in)
     previous_fault = s.fault[0] | s.fault[1];
     memcpy(view.flags, journal.faults, sizeof view.flags);
     // In an alarm the battery may help the supply out. That is no power cut.
-    bool gone = !b.mains || !b.qualified || (b.deficit && machine.panel.mode != ALARM);
+    bool gone = !b.mains || !b.qualified || (b.deficit && !view.sounding);
     if (s.valid && (!gone || !b.mains || now > 6000)) {
         if (gone) {
             stable = 0;
@@ -220,7 +221,7 @@ static void observe_power(uint64_t now, Inputs in)
                ((b.qualified && !b.deficit) || reserve || machine.panel.mode != OFF ||
                 (view.aux && !s.valid)) &&
                // Without a pack the supply carries the siren or the detectors, not both.
-               !(bare && (!b.qualified || machine.panel.mode == ALARM));
+               !(bare && (!b.qualified || view.sounding));
     if (!aux || !view.aux) {
         aux_start = now;
         bad_aux = 0;
@@ -517,6 +518,7 @@ static void cycle(uint64_t now, Inputs in)
         (view.mains && !view.limited && !view.aux);
     lines(now, in);
     bool alarm = control(now);
+    view.sounding = alarm;
     // Give the network task a scheduling opportunity before the first
     // rising edge. Never wait on a socket, storage, or a successful send.
     static uint64_t start;
@@ -624,7 +626,7 @@ void app_main(void)
     uint64_t resumed = resume_clock(&journal, rtc, esp_reset_reason() != ESP_RST_POWERON);
     origin = resumed > time_ms() ? resumed - time_ms() : 0;
     machine.panel = journal.panel;
-    view.bell = machine.panel.mode == ALARM && journal.until > resumed;
+    view.bell = view.sounding = machine.panel.mode == ALARM && journal.until > resumed;
     view.tamper = journal.tamper;
     view.mode = machine.panel.mode;
     step(&machine, &settings, RESET, 0, false, time_ms());

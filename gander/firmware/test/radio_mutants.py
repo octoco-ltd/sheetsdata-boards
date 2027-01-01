@@ -15,6 +15,10 @@ faults = [
     ('!urgent && last == e.seq', 'last == e.seq', 'lost'),
     ('remember(reserved);', '', 'rx-reset'),
     ('warm && usageCrc == checksum(usage)', 'warm', 'air-crc'),
+    ('snapshot().sounding ? 120000u : 1800000u', '1800000u', 'listen'),
+    ('snapshot().sounding ? 120000u : 1800000u', '120000u', 'listen'),
+    ('|| (fallback() && node.isActivated()', '|| (node.isActivated()', 'quiet'),
+    ('sent = time_ms();\n            if', 'if', 'listen'),
 ]
 for before, after, case in faults:
     assert before in original

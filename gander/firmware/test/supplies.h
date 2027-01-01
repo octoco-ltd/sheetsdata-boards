@@ -31,6 +31,9 @@ static void scenario(const char *n){
     if(!strcmp(n,"tripped")||!strcmp(n,"trippedlow")){ kind=GOOD; tripped=true; bat=n[7]?4.9:6.1; boot(); journal.pack_test=UNTESTED; quiet_log=1; run(25); printf("before %d\n",view.bat); run(20); printf("after %d mA %d charge %d tripped %d\n",view.bat,power.sample.ibat,power.budget.charge,tripped); bat+=0; run(60); printf("later %d mA %d charge %d tripped %d\n",view.bat,power.sample.ibat,power.budget.charge,tripped); bat=6.5; run(5); printf("end %d mA %d charge %d\n",view.bat,power.sample.ibat,power.budget.charge); }
     // the supply changes while the siren sounds and there is no pack
     if(!strcmp(n,"sirenout")||!strcmp(n,"sirenin")){ bool out=n[5]=='o'; kind=out?GOOD:NONE; usb_on(); pack=false; boot(); journal.pack_test=UNTESTED; run(12); machine.panel.mode=ALARM; journal.until=0; run(5); printf("bell %d\n",view.bell); note(out?"adapter pulled":"adapter plugged in"); kind=out?NONE:GOOD; run(5); printf("bell %d\n",view.bell); }
+    // nobody comes home to disarm: the battery charges all the same, and a tripped one is woken
+    if(!strcmp(n,"holiday")||!strcmp(n,"holidaytripped")){ kind=GOOD; bat=7.9; boot(); quiet_log=1; run(12); arm_(); input.mv[0]=1800; run(2); printf("siren %d charge %d\n",view.bell,power.budget.charge); input.mv[0]=1200;
+        if(n[7]){tripped=true;bat=6.1;} run(1000); printf("later %s siren %d charge %d tripped %d aux %d\n",mode_name(view.mode),view.bell,power.budget.charge,tripped,view.aux); }
     // a 9 V charger: slow charge, and it is said
     if(!strcmp(n,"nine")||!strcmp(n,"five")){ usb_v=*n=='n'?9:5; pd1_=0x48; pd0_=*n=='n'?0x24:0x14; bat=7.2; boot(); quiet_log=1; run(70); printf("charge %d mA %d weak %d trouble %d\n",power.budget.charge,power.sample.ibat,view.weak,view.trouble); }
     // ... and no pack: first the message, then the siren

@@ -204,7 +204,7 @@ void power_task(void *arg)
             if (rev_b) s->guarded = false;
             s->bell = v.bell ? 12000 : 2000;
         }
-        bool alarm = v.mode == ALARM || v.bell || v.floor;
+        bool alarm = v.sounding || v.bell || v.floor;
         find_pack(&pack, s, &power.budget, alarm, now);
         Budget b = budget(&supply, s, now, alarm, v.tested);
         if (b.limit.ma != power.budget.limit.ma || b.limit.dpm != power.budget.limit.dpm ||

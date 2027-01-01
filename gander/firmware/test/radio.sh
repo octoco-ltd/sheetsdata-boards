@@ -14,7 +14,7 @@ c++ -std=c++20 -DRADIOLIB_STATIC_ONLY=1 -Itest -I"$b" -Imain -I"$src" test/radio
 "$b/radio"
 "$b/radio" online
 "$b/radio" offline
-for scenario in alarm tamper lost limits disarm warm cold reserve rx-reset air-crc; do
+for scenario in listen quiet alarm tamper lost limits disarm warm cold reserve rx-reset air-crc; do
     "$b/radio" "$scenario"
 done
 python3 test/day.py "$b"

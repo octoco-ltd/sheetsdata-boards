@@ -30,6 +30,9 @@ CASES = {
     'deadloop': whole, 'nopack': whole, 'nopackcold': whole, 'nopackarmed': whole, 'nopackswap': whole,
     'nopackalarm': lambda o: whole(o) and 'bell=1' in o,
     'sirenout': lambda o: whole(o) and o.count('bell 1') == 2, 'sirenin': lambda o: whole(o) and o.count('bell 1') == 2,
+    # after the siren the battery charges again, also when nobody disarms
+    'holiday': lambda o: 'siren 1 charge 0' in o and 'later triggered siren 0 charge 1' in o,
+    'holidaytripped': lambda o: 'later triggered siren 0 charge 1 tripped 0 aux 1' in o,
     # BAT that the charger holds up is no pack
     'pulled': lambda o: 'tested 0 ready 0' in o and number(o, 'battery') < 5800,
     'pulledmute': lambda o: 'tested 0 ready 0' in o and number(o, 'battery') < 5800,

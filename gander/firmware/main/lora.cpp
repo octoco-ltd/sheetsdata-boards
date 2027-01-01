@@ -354,7 +354,7 @@ bool run()
     radio.setRfSwitchPins(15, RADIOLIB_NC);
     if (!node.start()) return false;
     uint32_t last = 0;
-    uint64_t retry = 0;
+    uint64_t retry = 0, sent = time_ms();
     for (;;) {
         pause_ms(200);
         if (!can_transmit()) continue;
@@ -367,7 +367,10 @@ bool run()
         firstZone = urgent && !(reported & (1u << source));
         if (time_ms() < fullUntil || (!firstZone && time_ms() < nextTx)) continue;
         if (urgent && now < usage.retry[source]) continue;
-        bool daily = now >= saved.life;
+        // A command can only reach us right after we have sent something. Without the broker that
+        // is the only way in, so ask: every two minutes while the siren sounds, else twice an hour.
+        bool daily = now >= saved.life || (fallback() && node.isActivated() &&
+                     time_ms() - sent >= (snapshot().sounding ? 120000u : 1800000u));
         if (!needed && !daily) continue;
         if (!node.isActivated()) {
             if (!urgent && now < saved.retry) continue;
@@ -389,6 +392,7 @@ bool run()
                 e.flags = v.mains;
             } else if (!urgent && last == e.seq && now < retry) continue;
             saved.life = now + 86400000;
+            sent = time_ms();
             if (!node.send(e)) {
                 if (time_ms() < nextTx) continue;
                 service_error();

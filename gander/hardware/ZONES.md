@@ -32,7 +32,7 @@ Use **3300 × calibrated ADC mV / measured rail mV**. Set U = RZi1, D = RZi2 and
 |Alarm open|8910–9120|1689–2017|1550–2040|
 |Cut|≥1 M|2329–2691|2230–2900|
 
-The smallest predicted separation is 312 mV between alarm and cut. Retain the prior state in a guard band for at most 500 ms, then report resistance trouble. Saturation, ADC failure and persistent instability are trouble. Trigger an alarm on opening when armed. Log shorts and cuts as tamper even when disarmed. Reversed contact sense is a software option. With PIR power shed, indicate those zones unavailable and continue electrical supervision. Suppress spurious motion reports during the detector’s specified restart interval.
+The smallest predicted separation is 312 mV between alarm and cut. Retain the prior state in a guard band for at most 500 ms, then report resistance trouble. Saturation, ADC failure and persistent instability are trouble. Trigger an alarm on opening when armed. Log shorts and cuts as tamper even when disarmed. Use contacts that are closed when all is quiet: the setup has no option for the other kind. With PIR power shed, indicate those zones unavailable and continue electrical supervision. Suppress spurious motion reports during the detector’s specified restart interval.
 
 ## Timing and immunity
 
