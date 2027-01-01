@@ -17,6 +17,7 @@ bool read_cable(void);
 void usb_enable(bool enable);
 Gesture gesture(Cycle *c, bool wake);
 bool key_pending(const Cycle *c);
+bool key_used(void);
 void blink(unsigned count);
 bool restore(Retained *r);
 void sleep_if_idle(Retained *r, Power p, bool fault);

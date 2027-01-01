@@ -86,6 +86,15 @@ bool key_pending(const Cycle *c)
     return pending;
 }
 
+// A press that is going on or that waits for its answer. Letting go after a long hold is neither.
+bool key_used(void)
+{
+    portENTER_CRITICAL(&key_lock);
+    bool used = key.event != NONE || (!key.locked && (key.raw || key.down));
+    portEXIT_CRITICAL(&key_lock);
+    return used;
+}
+
 void finish_setup_key(Cycle *c)
 {
     portENTER_CRITICAL(&key_lock);

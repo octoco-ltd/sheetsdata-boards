@@ -49,12 +49,24 @@ static esp_err_t stop(void)
     return ESP_OK;
 }
 
+// The networks that Fern opens and joins, as the driver would get them.
+static esp_err_t set_config(wifi_interface_t iface, const wifi_config_t *w)
+{
+    bool ok = iface == WIFI_IF_AP ?
+        !strcmp((const char *)w->ap.ssid, "Fern-03AF") && w->ap.authmode == WIFI_AUTH_WPA2_PSK &&
+        !strcmp((const char *)w->ap.password, "setup-key-012345") && w->ap.max_connection == 1 :
+        !strcmp((const char *)w->sta.ssid, "testnet") && !strcmp((const char *)w->sta.password, "testpass") &&
+        w->sta.threshold.authmode == WIFI_AUTH_WPA2_PSK;
+    printf("TEST %s %s\n", iface == WIFI_IF_AP ? "AP" : "station", ok ? "right" : "wrong");
+    return ESP_OK;
+}
+
 #define esp_netif_create_default_wifi_sta() ethernet()
 #define esp_netif_create_default_wifi_ap() ((esp_netif_t *)1)
 #define esp_wifi_init(cfg) ((void)(cfg), ESP_OK)
 #define esp_wifi_set_storage(x) ESP_OK
 #define esp_wifi_set_mode(x) ESP_OK
-#define esp_wifi_set_config(x, y) ((void)(y), ESP_OK)
+#define esp_wifi_set_config(x, y) set_config(x, y)
 #define esp_wifi_start() start()
 #define esp_wifi_connect() connect_eth()
 #define esp_wifi_sta_get_ap_info(x) (*(x) = (wifi_ap_record_t){.primary=1,.rssi=-61}, ESP_OK)
@@ -67,7 +79,7 @@ bool load_settings(Settings *s)
 {
     *s = (Settings){.host="10.0.2.2", .port=TEST_PORT, .user="mock", .password="test",
                     .name="Plant", .ssid="testnet", .pass="testpass"};
-    return true;
+    return start_ap("Fern-03AF", "setup-key-012345");
 }
 void measure(Sample *s, const Settings *cfg, bool ready)
 {
@@ -82,6 +94,7 @@ void pins_init(void) {}
 void watch_key(bool locked) {}
 bool read_cable(void) { return false; }
 bool key_pending(const Cycle *c) { return false; }
+bool key_used(void) { return false; }
 Gesture gesture(Cycle *c, bool wake) { return NONE; }
 bool setup(Cycle *c, Settings *cfg, const char *ap) { return false; }
 void finish_setup_key(Cycle *c) {}

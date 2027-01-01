@@ -91,7 +91,7 @@ CHARGE, about every three months
   Charge it where you would notice if something went wrong, as with anything that has a lithium
   battery.
 
-  Above the port is a small hole. It lets water out, so leave it open.
+  Above the port is a small hole with a gutter under it. Water leaves there, so leave it open.
 
 OPEN
   Unplug USB. Put a coin (up to 2.3 mm thick) or a flat screwdriver into the slot in the right side
@@ -99,6 +99,8 @@ OPEN
   only with USB unplugged, and check the new one's plus with a meter first. If a battery is swollen,
   do not use it any more; hand it in where they take old batteries.
 
-step/ has the parts for CAD. case.py is the source (CadQuery), and fit.py checks that everything
-fits: python case.py --fit (it also needs trimesh, manifold3d and rtree). font/ has Liberation Sans
-Bold, the free font of the name on the front (SIL Open Font License, OFL.txt).
+fern.step is the whole Fern for CAD: case, board, battery and probe. step/ has the printed parts
+one by one, and board.step is the board. case.py is the source (CadQuery), and fit.py checks that
+everything fits: python case.py --fit (it also needs trimesh, manifold3d and rtree).
+python case.py --whole makes fern.step. font/ has Liberation Sans Bold, the free font of the name
+on the front (SIL Open Font License, OFL.txt).

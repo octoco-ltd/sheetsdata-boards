@@ -1,4 +1,4 @@
-#include "fern.h"
+#include "settings.c"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -356,6 +356,44 @@ static void limits(void)
     }
 }
 
+// What comes back from flash is the last complete record, or nothing.
+static void storage(void)
+{
+    Settings old = {.ssid="net", .pass="12345678", .host="broker", .port=1883, .name="Old"};
+    Settings new = old, got;
+    strcpy(new.name, "New");
+    writes = 0;
+    assert(store_settings(&old) && writes == 1 && stored_size == sizeof(Record));
+    full = true;
+    assert(!store_settings(&new));
+    full = false;
+    assert(load_settings(&got) && !strcmp(got.name, "Old"));
+    for (size_t i = 0; i < offsetof(Record, crc) + 4; ++i) {
+        committed[i] ^= 1;
+        assert(!load_settings(&got));
+        committed[i] ^= 1;
+    }
+    Record r = {.version = 2, .data = old};
+    r.crc = checksum(&r);
+    memcpy(committed, &r, sizeof r);
+    assert(!load_settings(&got));
+
+    marks[0] = 3450;
+    marks[1] = 4250;
+    load_settings(&got);
+    assert(corrected_mv(972) == 3500 && corrected_mv(1197) == 4199);
+    char key[17];
+    marks[0] = marks[1] = low = high = 0;
+    assert(!setup_key(key));
+    const char *bad[] = {"", "0123456789abcde", "0123456789abcdefg", "0123456789abcde "};
+    for (int i = 0; i < 4; ++i) {
+        identity = bad[i];
+        assert(!setup_key(key));
+    }
+    identity = "0123456789abcdef";
+    assert(setup_key(key) && !strcmp(key, identity));
+}
+
 static bool broker(void *arg, const Message *m, int qos, bool retain)
 {
     assert(qos == 1 && retain);
@@ -418,6 +456,7 @@ int main(void)
     month();
     forms();
     limits();
+    storage();
     messages();
     return 0;
 }

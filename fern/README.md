@@ -1,6 +1,6 @@
 # Fern, a plant monitor
 
-![Fern in a pot while it charges, with the USB-C cable in its left side](../pictures/fern-charging.webp)
+![Fern in the soil while it charges, with the USB-C cable in its left side](../pictures/fern-charging.webp)
 
 Fern reports soil, light, temperature and humidity to Home Assistant, and lasts about three months on a charge. How it
 was made: https://sheetsdata.com/blog/astra-designs-a-plant-monitor
@@ -12,7 +12,7 @@ use it at your own risk.
 ## New in revision C
 
 - **Fern stays in its pot while it charges.** The USB-C port moved from the bottom to the left side, 5 cm above the soil
-  and under a small brow.
+  and under a small gutter.
 - **The soil probe's own cable fits.** In revision B you had to cut it and put another plug on.
 - **The battery is watched while it charges.** A thermistor on it allows charging only between about 3 and 39 °C.
 - **Any USB port will do.** Fern takes less than 100 mA, so a charge takes about a night.

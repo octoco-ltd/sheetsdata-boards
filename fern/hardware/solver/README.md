@@ -8,6 +8,7 @@ Fern's supply paths, asked again for revision C. Everything here is calculated.
 | [reverse.cir](reverse.cir) | A pack plugged in the wrong way round on USB power, in ngspice | The battery's rail stays above 0 V, and after the first pulse less than 0.1 mA flows. We ran it with 48 combinations of wire length, resistance, capacitors and transistor values. |
 | [limiter.cir](limiter.cir) | The soil probe starts, is shorted and recovers, in ngspice | 37 mA into the short, without swinging. The probe starts within 3 ms. |
 
-When the radio starts to send, the current rises by about 250 mA. The regulator's datasheet shows a dip of 0.1 V
-with 4.7 µF beside it, and here it has 44 µF. The solver for alternating current gives 0.03 ohms at 1 MHz between the module's supply pins,
-and a hand calculation agrees with that.
+When the radio starts to send, the current rises by about 250 mA within a few microseconds. The capacitors give it
+first. The open solver for alternating current gives 0.05 ohms at 100 kHz and 0.03 ohms at 1 MHz between the module's
+supply pins, and a hand calculation agrees with that, so the voltage there moves by about 0.01 V. Then the regulator
+follows. Its datasheet shows a dip of 0.1 V with 4.7 µF beside it, and here it has 44 µF.

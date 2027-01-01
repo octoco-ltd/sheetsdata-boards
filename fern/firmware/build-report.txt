@@ -31,19 +31,19 @@ Offset      Bytes   Contents
 0x000000    13344   bootloader
 0x008000     3072   partition table
 0x009000    28672   erased through 0xffff, including settings
-0x010000   938736   fern.bin, also the complete application-only image
+0x010000   938784   fern.bin, also the complete application-only image
 0x310000    16384   identity, outside both writes
 
-SHA-256 (merged image 1004272 bytes)
-9143cf8430b86ffaae6e427bd5f694efe1065f0c47c8cfa6b021aaebeedaaa53  fern-esp32c3-app.bin
-663a25ad2d68b5e57f8a21d41cc96cc350fb0429aeacbb9b1f78b524d580e5f9  fern-esp32c3.bin
+SHA-256 (merged image 1004320 bytes)
+7b0ab02ec7d100a068b8ec3b18fb1220d15d292c17904ed96018e727ae0ecd91  fern-esp32c3-app.bin
+fa8f1df782538f38be5f969a7544a01d7c9212b1d61971d718233bad5e17ee2f  fern-esp32c3.bin
 
 Checks on the computer
 ======================
 
   test/run.sh
   python -B test/installer.py
-  sed -n '/<script>/,/<\/script>/p' main/setup.html | sed '1d;$d' | node --check -
+  node test/page.js
   python -B test/mutants.py
 
 All passed, with GCC 13.3, -Wall -Wextra -Werror, AddressSanitizer and
@@ -55,18 +55,22 @@ UndefinedBehaviorSanitizer. They cover
 - the cell's divider and its correction, from 2.5 to 4.4 V. On revision B's
   divider every millivolt of that range is invalid, with and without a
   correction
-- sensors.c on a model of the ADC: 6 dB for the cell, 12 dB for the probe,
-  each with its own calibration
+- sensors.c on a model of the ADC, the probe and the two I2C sensors: 6 dB
+  for the cell and 12 dB for the probe, a probe that is unplugged, unsteady
+  or still silent, its 0.25 s limit, and the order of the bytes of light
 - the cable check: 60 ms of waiting, VBUS that empties after 55 ms, and a
   plug that never stops bouncing
-- button timing, resets, pauses, wake pins, setup forms and settings
+- button timing, resets, pauses, wake pins, what stays on in sleep, and the
+  memory that has to survive it
+- the setup page and every button on it, its five minutes, foreign senders,
+  forms, and settings with a damaged or failed record
 - a month of 2880 slots with three outages: 2067 reports, 108 failures and
   705 skips use 172.55 mAh in the energy model
 - the installer, with the real NVS generator and a simulated loader
 
-mutants.py breaks one rule at a time. All 123 faults were caught: messages.c
-30, form.c 14, settings.c 3, rules.c 34, main.c 17, power.c 11, sensors.c 8
-and rules.h 6.
+mutants.py breaks one rule at a time. All 169 faults were caught: messages.c
+30, form.c 14, settings.c 7, rules.c 34, main.c 26, power.c 20, sensors.c 20,
+setup.c 12 and rules.h 6.
 
 Release image in QEMU 9.2.2
 ===========================
@@ -112,13 +116,13 @@ Ethernet in place of Wi-Fi, and a simulated broker. The times depend on the
 computer.
 
 Case                        ms   Joins   CONNECTs   Publishes   DISCONNECTs
-Fine                     769.0       1          1          11             1
-Silent                  4264.3       1          2           0             0
-CONNACK +600 ms         1419.7       1          1          11             1
-CONNACK +1500 ms        2292.2       1          1          11             1
-Login refused            254.2       1          2           0             0
-Closed after CONNECT     261.2       1          2           0             0
-No DHCP                 6074.6       1          0           0             0
+Fine                     746.4       1          1          11             1
+Silent                  4235.6       1          2           0             0
+CONNACK +600 ms         1349.6       1          1          11             1
+CONNACK +1500 ms        2251.6       1          1          11             1
+Login refused            242.9       1          2           0             0
+Closed after CONNECT     235.7       1          2           0             0
+No DHCP                 6102.3       1          0           0             0
 
 All three network faults were caught too.
 

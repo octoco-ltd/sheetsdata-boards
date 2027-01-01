@@ -28,7 +28,7 @@ static void report(int mv, Power p, bool regular, bool manual, bool already_warn
                       .air_inhibit = c->usb || now_ms() < c->air_after};
         sampled(c, regular, esp_random());
         measure(s, &settings, p == READY);
-        if (key_pending(c)) attempt = false;
+        if (key_used()) attempt = false;  // answer the press first
         if (attempt) {
             ack = publish(&rtc, &settings, id);
             reported(c, ack);

@@ -71,7 +71,7 @@ async def run(work, only=None, mutation=None):
         try:
             kind, body = await packet(reader)
             assert kind == 16 and body.startswith(b"\0\4MQTT\4\xc2\0\x0f")
-            assert body.endswith(b"\0\4mock\0\4test")
+            assert re.fullmatch(rb"\0\x11fern-[0-9a-f]{12}\0\x04mock\0\x04test", body[10:])
             attempts += 1
             if case == "gone":
                 return
@@ -147,11 +147,14 @@ async def run(work, only=None, mutation=None):
             if attempts != expected or joins != 1 or not 0 < us <= 7000000:
                 raise RadioMismatch(f"{case}: {attempts} CONNECTs, {joins} joins, {us} us")
             assert not errors, errors
-            assert "testnet" not in uart and "10.0.2.2" not in uart and "mock" not in uart
+            for private in ("test", "10.0.2.2", "mock", "setup-key"):
+                assert private not in uart, private
+            assert "TEST AP right" in uart and "TEST station right" in uart
             if expected == 1:
                 assert len(records) == 11 and clean == 1 and "failures=0 error=None." in uart
                 assert all(cfg["expire_after"] == 9000 for _, cfg in records[:10])
                 assert records[-1][0].endswith("/state") and records[-1][1]["bat_mv"] == 3850
+                assert records[-1][1]["ts"] is None  # no clock in this network
                 assert us >= delay * 1000
             else:
                 assert not records and "failures=1" in uart

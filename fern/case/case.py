@@ -273,10 +273,21 @@ def down(s): return s.translate((0,0,-s.val().BoundingBox().zmin))
 P={'back':back,'plate':plate,'front':front,'leaf':leaf,'window':window,'button':button}
 PRINT={'back':lambda:down(back),'plate':lambda:down(plate),'front':lambda:flip(front),'leaf':lambda:flip(leaf,front),'window':lambda:flip(window),'button':lambda:flip(button)}
 COL={'back':(.36,.47,.36),'plate':(.83,.84,.80),'front':(.95,.94,.90),'leaf':(.20,.42,.24),'window':(.86,.95,.95),'button':(.20,.42,.24)}
+def whole():
+    """fern.step: the closed case with the board, a 5.5 mm cell and the SEN0193 in it."""
+    t,x0,x1,n=21.5,40.5,63.5,1.75; a=cq.Assembly(name='Fern'); C=cq.Color
+    for k in P: a.add(P[k],name=k,color=C(*COL[k]))
+    blade=[(x0,t-.6),(x0,t-16.2),(x0+n,t-18),(x0+n,t-22.1),(x0,t-24),(x0,t-86.8),(52,t-98),(x1,t-86.8),(x1,t-24),(x1-n,t-22.1),(x1-n,t-18),(x1,t-16.2),(x1,t-.6),(x1-.6,t),(x0+.6,t)]
+    a.add(cq.Workplane('XY',origin=(0,0,-3.2)).polyline(blade).close().extrude(1.6).union(box(50.9,61.0,t-7.9,t-.4,-1.6,4.0).cut(box(51.9,60.0,t-6.5,t,-0.6,3.0))),name='probe',color=C(.05,.05,.06))
+    a.add(rbox(1,54.2,1.2,35.8,-12.2,-6.7,1.5),name='cell',color=C(.6,.62,.65))
+    s=sorted(cq.importers.importStep('board.step').translate((0,0,-1.6)).solids().vals(),key=lambda q:-q.BoundingBox().xlen*q.BoundingBox().ylen)
+    a.add(s[0],name='board',color=C(.05,.05,.06)); a.add(cq.Compound.makeCompound(s[1:]),name='board_parts',color=C(.55,.55,.57))
+    a.export('fern.step',write_pcurves=False)
 if __name__=='__main__':
     import sys
     for n,s in P.items():
         b=s.val().BoundingBox(); print(n,'solids',s.solids().size(),'valid',s.val().isValid(),'size',[round(v,1) for v in (b.xlen,b.ylen,b.zlen)],'cm3',round(s.val().Volume()/1000,1))
         a=cq.Assembly(name=n); a.add(s,name=n+'_part',color=cq.Color(*COL[n])); a.export(n+'.step')
         cq.exporters.export(PRINT[n](),n+'.stl',tolerance=0.04,angularTolerance=0.15)
+    if '--whole' in sys.argv: whole()
     if '--fit' in sys.argv: import fit; sys.exit(fit.main(P,guide,bare,noses))

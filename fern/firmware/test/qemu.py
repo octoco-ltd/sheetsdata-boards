@@ -1,5 +1,6 @@
 """Run the release image with external inputs for QEMU's missing C3 peripherals."""
 from pathlib import Path
+import json
 import os
 import re
 import subprocess
@@ -24,6 +25,11 @@ transient = mode == ["--transient"]
 print("Case:", mode[0] if mode else "missing sensors")
 elf = build / "fern.elf"
 image = Path(__file__).resolve().parents[1] / "release/fern-esp32c3.bin"
+config = json.loads((build / "config/sdkconfig.json").read_text())
+# A hung or browned-out Fern must reset, and nothing may pull at the pins while it sleeps.
+for option, value in {"ESP_BROWNOUT_DET": True, "ESP_TASK_WDT_PANIC": True, "ESP_TASK_WDT_TIMEOUT_S": 10,
+                      "ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS": False}.items():
+    assert config.get(option, False) == value, option
 dis = subprocess.check_output(["riscv32-esp-elf-objdump", "-d", elf], text=True)
 
 
@@ -126,7 +132,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert "light unavailable" in uart
         assert "air unavailable" not in uart  # a cold start leaves the air sensor alone
         if mode == ["--usb"]:  # a minute of USB with a battery check every five seconds
-            assert uart.count("BAT 3845 mV, USB 1") == 2 and "ADC loads 256\n" in gdb.stdout
+            assert uart.count("BAT 3845 mV, USB 1") == 2 and re.search(
+                "ADC loads (240|256)\n", gdb.stdout)  # 11 checks, or 12 if the last one is just in time
             assert "timer 60000 ms, GPIO mask 0x10" in uart
         elif mode == ["--hold"]:  # no setup password is stored here, so setup stays closed
             assert "Setup could not start" in uart and "timer 30000 ms, GPIO mask 0x20" in uart
