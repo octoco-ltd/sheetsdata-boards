@@ -3,7 +3,8 @@
 ![Fern in the soil while it charges, with the USB-C cable in its left side](../pictures/fern-charging.webp)
 
 Fern reports soil, light, temperature and humidity to Home Assistant, and lasts about three months on a charge. How it
-was made: https://sheetsdata.com/blog/astra-designs-a-plant-monitor
+was made: https://sheetsdata.com/blog/astra-designs-a-plant-monitor (if that page still shows an older revision, build from
+the files here)
 
 GPT-6.3 Astra designed the board and wrote the firmware. Claude designed the case, reviewed the rest and made
 revision C. **It hasn't been built yet**, and the firmware has run in an emulator, not on a board. AI can make mistakes:

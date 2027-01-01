@@ -1,6 +1,6 @@
 # Fern · Rev C firmware contract
 
-This contract describes firmware 2.0 and its release in the firmware package for ESP32-C3-WROOM-02-N4, 4 MB flash, target `esp32c3`, ESP-IDF v5.5.7. See the [schematic](Fern.pdf) and [design](DESIGN.md). Board timing, electrical margins and energy use await bench measurements. Defaults below assume a local MQTT broker, the default Home Assistant discovery prefix, a protected pack always fitted and a SEN0193 probe.
+This contract describes firmware 2.0 and its release in [firmware/](../firmware) for ESP32-C3-WROOM-02-N4, 4 MB flash, target `esp32c3`, ESP-IDF v5.5.7. See the [schematic](Fern.pdf) and [design](DESIGN.md). Board timing, electrical margins and energy use await bench measurements. Defaults below assume a local MQTT broker, the default Home Assistant discovery prefix, a protected pack always fitted and a SEN0193 probe.
 
 ## Board bindings
 

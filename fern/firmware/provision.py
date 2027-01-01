@@ -42,4 +42,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError:
+        raise SystemExit("That didn't work, and there is no password yet. The reason is a few lines above. Is the "
+                         "port right, and is Fern in the loader? If the next try finds the identity area in use, "
+                         "follow 'Lost password' in README.md.") from None
