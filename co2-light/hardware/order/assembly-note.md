@@ -24,6 +24,6 @@
 10. **Place of the plug J1.** Our file puts it 1.31 mm from the middle of KiCad's footprint, worked out for the library part of its sister USB4105-GF-A (C3020560). Please check in the preview that every contact lies on its pad; if not, the pads are right.
 11. No glue and no coating anywhere on the board.
 12. Leave the boards in their frame. We cut them out, all four tabs with cutters: lights sit close to two of them.
-13. **U2 comes from our parts library at JLCPCB.** If it isn't there, please ask us and wait. Don't solder the boards without it, and don't put another part in its place, also not the SCD40.
+13. **U2 comes from our parts library at JLCPCB.** If it isn't there, please ask us and wait. Don't solder the boards without it, and don't put another part in its place, also not the SCD40. If BOM.csv names the SCD43-D-R2, that one is right.
 
 Sources: Sensirion SCD4x datasheet v1.7 p.26 and Handling Instructions v2.0 p.4–5; Espressif ESP32-C6-MINI-1 datasheet v1.5 p.46–47; SK6805-EC20 datasheet p.3.

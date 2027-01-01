@@ -23,7 +23,8 @@ To order it (JLCPCB, Standard PCBA, both sides)
   1. FIRST THE CO2 SENSOR. U2 (SCD41-D-R2, C3659294) is often sold out at JLCPCB, and was on 1 January 2027.
      Without it the light is no use. Get one for each board that gets its parts into your JLCPCB parts
      library first (their global sourcing, or bought elsewhere and sent in), and order the boards only
-     when it is there. The SCD43-D-R2 (C50182965) fits as well; the SCD40 doesn't.
+     when it is there. The SCD43-D-R2 (C50182965) fits as well: then change the line of U2 in BOM.csv
+     and say so in the note. The SCD40 doesn't fit the firmware.
 
   2. THE BOARD
      Base material FR-4, 4 layers, 76.1 x 76.1 mm. Delivery format: Panel by Customer, 1 x 1
