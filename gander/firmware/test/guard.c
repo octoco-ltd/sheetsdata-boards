@@ -646,7 +646,7 @@ int main(int argc,char **argv){
         supply.bat=6599;run_ms(40);assert(!view.aux&&journal.shed&&view.mode==AWAY);break;
     case 88:
         // USB data and the siren button belong to setup.
-        request(USB_ON);run_ms(100);assert(!view.usb);request(TEST_BELL);for(int i=0;i<60;i++){run_ms(20);assert(!view.bell);}
+        request(USB_ON);run_ms(100);assert(!view.usb);request(TEST_BELL);for(int i=0;i<60;i++){run_ms(20);assert(!view.bell&&!machine.test);}
         input.key=true;run_ms(5100);input.key=false;assert(view.setup);
         request(USB_ON);run_ms(100);assert(view.usb);request(TEST_BELL);run_ms(200);assert(view.bell);break;
     case 89:case 90:arm();request(DISARM);run_ms(31000);assert(saved.rtc);reboot(argv);break;
