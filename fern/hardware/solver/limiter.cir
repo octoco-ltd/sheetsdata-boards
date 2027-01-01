@@ -28,7 +28,6 @@ alterparam vb = $v
 reset
 run
 meas tran vrun find v(tip) at=50m
-meas tran vse find v(bat,s) at=50m
 meas tran ishort avg i(Vb) from=70m to=100m
 meas tran ipk min i(Vb) from=60m to=60.5m
 meas tran irip pp i(Vb) from=80m to=100m
