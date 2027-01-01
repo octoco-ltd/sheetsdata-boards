@@ -60,7 +60,7 @@ static bool charging(bool on)
 
 static bool inhibit(void)
 {
-    bool off = field(0x0f, 0x61, 0);
+    bool off = field(0x0f, 0x65, 0); // EN_HIZ too: the charger sets it after an overcurrent
     off = charging(false) && off;
     bool low = field(0x06, 511, 35);
     return field(0x14, 0x26, 0x26) && off && low;

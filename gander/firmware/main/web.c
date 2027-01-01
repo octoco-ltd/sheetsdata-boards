@@ -176,7 +176,7 @@ static esp_err_t post(httpd_req_t *r)
     }
     if (!ok) httpd_resp_set_status(r, "403 Forbidden");
     esp_err_t result = httpd_resp_sendstr(r, !ok && test ? "Not now. The battery test needs saved settings, "
-        "the power unplugged, a battery above 7.2 V and the siren connected. Wait ten seconds after unplugging." :
+        "the power unplugged, a battery above 7.6 V and the siren connected. Wait ten seconds after unplugging." :
         !ok ? "Refused. Check what you typed, or wait a minute." :
         saved ? "Saved. Gander will restart." : "Sent. Check the state above.");
     if (saved) {

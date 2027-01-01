@@ -258,7 +258,7 @@ static void supplies(void)
         assert(b.charge == (i >= 5800 && i <= 8455));
         assert(!b.charge || b.slow == (i < 7000));
         Budget flat=budget(&p,&s,1000,false,FAILED);
-        assert(flat.charge==(i>=5800 && i<7200));
+        assert(flat.charge==(i>=5800 && i<7800));
         assert(!flat.charge || flat.slow);
     }
     s.bat = 7900;
@@ -669,8 +669,8 @@ static void both_inputs(void)
     assert(g.ok && g.falls == 1 && g.fell == 1000);
     choose(&g, good, 15000, true, 600980); assert(g.falls == 1);
     choose(&g, good, 15000, true, 601000); assert(!g.falls);
-    char body[832]; View v = {.wall = true, .magnet = true, .feed = ADAPTER, .weak = 1, .small = true, .ill = 2};
-    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"magnet\":1,\"feed\":2,\"weak\":1,\"small\":1,\"ill\":2,"));
+    char body[832]; View v = {.wall = true, .magnet = true, .feed = ADAPTER, .weak = 1, .small = true, .ill = 2, .online = true};
+    assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":1,\"magnet\":1,\"feed\":2,\"weak\":1,\"small\":1,\"ill\":2,\"online\":1,"));
     v.wall = false; v.wrong_supply = true;
     assert(state_json(body, sizeof body, &v) > 0 && strstr(body, "\"wall\":0,\"magnet\":1,\"feed\":3"));
 }

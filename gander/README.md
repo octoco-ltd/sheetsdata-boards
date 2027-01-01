@@ -17,7 +17,8 @@ at your own risk.
 - **It picks its own supply.** 12 V, USB-C or both: there is nothing to choose. If one goes, it takes the other.
 - **It notices when somebody takes it off the wall.** A magnet sits behind the case, and a sensor on the board looks
   for it.
-- **The siren stops by itself** after about 25 minutes, 31 at the latest, even if the processor hangs.
+- **The siren always stops.** The firmware ends it after 15 minutes. If the processor hangs, a timer on the board does it
+  after about 25, 31 at the latest.
 - **It knows whether the siren is there**, and whether it got any voltage.
 - **The battery waits for the firmware** before it is charged. A missing battery is noticed, and one that has switched
   itself off is woken.

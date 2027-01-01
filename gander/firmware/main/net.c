@@ -26,6 +26,7 @@ static Reporter reporter;
 
 bool fallback(void) { return !atomic_load(&online) || atomic_load(&degraded) || snapshot().rescue; }
 int signal_dbm(void) { return atomic_load(&rssi); }
+bool broker_online(void) { return atomic_load(&online); }
 bool radio_quiet(void) { return atomic_load(&quiet); }
 bool can_transmit(void)
 {
@@ -203,6 +204,10 @@ static void network(void *arg)
     esp_netif_t *station = esp_netif_new(&sta_cfg), *access = esp_netif_new(&ap_cfg);
     if (!station || !access || esp_netif_attach_wifi_station(station) || esp_netif_attach_wifi_ap(access) ||
         esp_wifi_set_default_wifi_sta_handlers() || esp_wifi_set_default_wifi_ap_handlers()) goto failed;
+    // The name under which the router lists it.
+    char host[13];
+    snprintf(host, sizeof host, "Gander-%.4s", device+8);
+    esp_netif_set_hostname(station, host);
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     init.nvs_enable = false;
     if (esp_wifi_init(&init) || esp_wifi_set_storage(WIFI_STORAGE_RAM)) goto failed;
@@ -235,7 +240,8 @@ static void network(void *arg)
             else if (time_ms() >= join) {
                 atomic_store(&online, false);
                 esp_wifi_connect();
-                join = time_ms() + 10000;
+                // Each try searches all channels and disturbs the phone on the setup network.
+                join = time_ms() + (active == 2 ? 60000 : 10000);
             }
         }
 #endif
@@ -246,12 +252,12 @@ static void network(void *arg)
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
     }
 failed:
-    service_error();
+    part_error(5);
     worker = NULL;
     vTaskDelete(NULL);
 }
 
 void start_network(void)
 {
-    if (xTaskCreate(network, "net", 8192, NULL, 3, &worker) != pdPASS) service_error();
+    if (xTaskCreate(network, "net", 8192, NULL, 3, &worker) != pdPASS) part_error(5);
 }

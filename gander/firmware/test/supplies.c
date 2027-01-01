@@ -42,7 +42,7 @@ int esp_read_mac(uint8_t *m,int w){memset(m,0,6);return 0;}
 #define xTaskCreate(...) pdPASS
 bool store_init(Journal *j){return true;} void board_init(void){} void start_network(void){} void key_release(void){}
 static Inputs input={.rail=3300,.aux_ok=true}; Inputs scan(void){return input;}
-bool radio_quiet(void){return false;} int signal_dbm(void){return -60;} void usb_data(bool on){} void notify_network(void){}
+bool radio_quiet(void){return false;} int signal_dbm(void){return -60;} bool broker_online(void){return true;} void usb_data(bool on){} void notify_network(void){}
 static unsigned restarts; void hold_bell(void){} void esp_restart(void){restarts++;}
 void retain_journal(Journal *j){} 
 Settings settings; char unit_key[17]="test";

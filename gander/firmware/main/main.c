@@ -29,6 +29,8 @@ uint64_t time_ms(void) { return esp_timer_get_time() / 1000; }
 uint64_t logical_ms(void) { return origin + time_ms(); }
 void pause_ms(unsigned ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
 void service_error(void) { atomic_store(&service, true); }
+static atomic_uchar part;
+void part_error(uint8_t which) { atomic_store(&part, which); service_error(); }
 bool loop_alive(void) { return (uint32_t)time_ms() - atomic_load(&heartbeat) < 200; }
 bool request(Action a)
 {
@@ -76,7 +78,7 @@ bool begin_test(void)
 {
     View v = snapshot();
     if (!v.setup || v.mode != OFF || !settings.port || !v.pack || v.mains ||
-        v.low || v.testing || v.bell || v.cut) return false;
+        v.bat < 7600 || v.low || v.testing || v.bell || v.cut) return false;
     atomic_store(&test_start, true);
     return true;
 }
@@ -105,7 +107,7 @@ static void pack_check(uint64_t now)
             journal.pack_test = before;
             view.small = true;
             start = 0;
-        } else if (!view.pack || view.low || view.cut || journal.bell_failed ||
+        } else if (!view.pack || view.low || view.cut || bell_fault ||
                    baseline - view.bat > settings.sag_mv) start = 0;
         else if (now - start >= 3000) {
             if (loaded && baseline - view.bat <= settings.recovery_mv) {
@@ -166,7 +168,7 @@ static void observe_power(uint64_t now, Inputs in)
     bare = s.valid && s.bat < 6000;
     if (!s.valid || !b.charge || s.phase || s.bat >= 7900) asked = now;
     lazy = now - asked >= 60000;
-    view.ill = !s.valid ? 1 : s.deaf ? 2 : lazy ? 3 : 0;
+    view.ill = !s.valid ? 1 : s.deaf ? 2 : lazy ? 3 : atomic_load(&part);
     view.mains = b.mains;
     view.pack = b.pack;
     view.low = s.valid ? s.bat < (journal.low ? 7150 : 7000) : journal.low;
@@ -321,6 +323,12 @@ static unsigned refusal(bool home)
 {
     if (machine.panel.mode != OFF) return 1;
     if (!settings.port || !storage_ok) return 2;
+    bool watches = false;
+    for (int i = 0; i < NZONE; ++i) {
+        Zone z = settings.zones[i];
+        watches |= z.kind && (!home || z.home || z.kind == ALWAYS);
+    }
+    if (!watches) return 9; // armed, and every door open to anyone
     if (view.warmth && view.warmth != IDLE) return 8;
     if (!view.proof || view.low || !view.pack) return 3;
     if (view.tamper) return 4;
@@ -496,7 +504,7 @@ static void cycle(uint64_t now, Inputs in)
     supervise_bell(now, siren_wire(&power.sample, view.bell, in.bell_fault, view.cut));
     bool live = view.floor || view.cut || aux_fault || bell_fault || bus_fault ||
                 power.sample.fault[0] || power.sample.fault[1] || !storage_ok ||
-                power.sample.deaf || lazy;
+                power.sample.deaf || lazy || atomic_load(&part);
     if (live || committed() != journal.revision || journal.count >= 40 ||
         (!before.overflow && journal.overflow) || journal.faults[0]!=before.faults[0] ||
         journal.faults[1]!=before.faults[1]) healthy = now;
@@ -557,6 +565,7 @@ static void cycle(uint64_t now, Inputs in)
     view.seq = journal.sequence;
     view.pending = journal.count;
     view.rssi = signal_dbm();
+    view.online = broker_online();
     indications(&view, now, now < confirm_end);
     if (now < triple) view.chirp = (triple-now)%250 > 150;
     view.tx = settings.port || view.mode != OFF || view.pending || view.setup ||
@@ -638,5 +647,5 @@ void app_main(void)
     if (!storage_ok && !settings.port) return;
     start_network();
     if (settings.radio && xTaskCreate(radio_task, "lora", 12288, NULL, 4, NULL) != pdPASS)
-        service_error();
+        part_error(4);
 }

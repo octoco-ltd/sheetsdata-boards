@@ -174,11 +174,11 @@ Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t test
     int power = s->bus * b.limit.ma;
     b.weak = !b.qualified || power >= 15000000 ? 0 : power >= 8000000 ? 1 : 2;
     b.slow = tested != PASSED || b.low || b.weak;
-    // A pack that failed its test only gets back out of deep discharge.
+    // A pack that failed its test gets so far that a second test means something.
     b.charge = b.qualified && !b.deficit && !alarm && !droop && temperature && s->guarded &&
                !s->fault[0] && !s->fault[1] &&
                (s->look == WAKE || (s->look == REST && s->bat >= 5800 && s->bat <= 8455)) &&
-               (tested != FAILED || s->bat < 7200) &&
+               (tested != FAILED || s->bat < 7800) &&
                b.weak < 2 && s->ibus >= 0 && s->ibus < b.limit.ma;
     return b;
 }

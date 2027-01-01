@@ -22,6 +22,9 @@ void pause_ms(unsigned ms);
 View snapshot(void);
 bool request(Action action);
 void service_error(void);
+// A part that will not come back by itself: 4 the LoRa radio, 5 the network.
+void part_error(uint8_t which);
+bool broker_online(void);
 void delivery(uint32_t id);
 bool pending(Event *e);
 bool fallback(void);

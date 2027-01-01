@@ -59,6 +59,7 @@ void key_release(void){}
 Inputs scan(void){return input;}
 bool radio_quiet(void){return false;}
 int signal_dbm(void){return -61;}
+bool broker_online(void){return true;}
 void usb_data(bool on){usb=on;}
 void notify_network(void){}
 static unsigned resets,held_bell;
@@ -650,6 +651,24 @@ int main(int argc,char **argv){
         input.key=true;run_ms(5100);input.key=false;assert(view.setup);
         request(USB_ON);run_ms(100);assert(view.usb);request(TEST_BELL);run_ms(200);assert(view.bell);break;
     case 89:case 90:arm();request(DISARM);run_ms(31000);assert(saved.rtc);reboot(argv);break;
+    case 91:
+        // A radio that does not answer stays on the page. Other faults of the past clear by themselves.
+        part_error(4);run_ms(1300000);assert(view.trouble&&view.ill==4);
+        atomic_store(&part,0);run_ms(601000);assert(!view.trouble&&!view.ill);arm();break;
+    case 92:
+        // "Arm home" that watches no door is no alarm.
+        for(int i=0;i<NZONE;i++)settings.zones[i].home=false;
+        request(ARM_HOME);run_ms(40);assert(view.mode==OFF&&view.refusal==9);
+        settings.zones[7].kind=ALWAYS;request(ARM_HOME);run_ms(1200);assert(view.mode==HOME);request(DISARM);run_ms(100);
+        settings.zones[7].kind=CONTACT;settings.zones[3].home=true;settings.zones[3].kind=UNUSED;request(ARM_HOME);run_ms(40);assert(view.mode==OFF&&view.refusal==9);
+        settings.zones[3].kind=CONTACT;request(ARM_HOME);run_ms(1200);assert(view.mode==HOME);request(DISARM);run_ms(100);
+        settings.zones[3].home=false;arm();break;
+    case 93:
+        // Below 7.6 V a good battery can fail its test, so that waits. An old fault of the siren does not count.
+        settings.sag_mv=500;settings.recovery_mv=100;input.key=true;run_ms(5100);input.key=false;
+        supply.status=0;supply.bat=7599;run_ms(1000);assert(!begin_test());supply.bat=7600;run_ms(100);
+        journal.bell_failed=true;assert(begin_test());supply.ibat=-900;supply.bat=7200;run_ms(1000);
+        supply.ibat=-60;supply.bat=7590;run_ms(2500);assert(journal.pack_test==PASSED);break;
     case 85:supply.rev_b=true;supply.feed=USB;supply.bell=2000;run_ms(2000);supply.wall=true;run_ms(31000);assert(saved.tamper==256&&saved.walled);reboot(argv);break;
     case 81:case 82:case 83:case 84:arm();trip();run_ms(200);assert(saved.panel.mode==ALARM);reboot(argv);break;
     case 61:

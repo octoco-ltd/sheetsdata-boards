@@ -67,7 +67,7 @@ Each of these ran in the emulator with the firmware of this package (`test/qemu.
 |Cold, 1 °C at the bead|Does not charge. Arming works.|Runs.|
 |Below 0 or above 49 °C|Does not charge, reports trouble, refuses new arming (reason 8).|Runs.|
 |Bead missing or shorted|As too cold or too hot.|Runs.|
-|Old: gives way by more than 0.5 V under the siren|The test fails and arming is refused until the pack is replaced and tested.|The test fails.|
+|Old: gives way by more than 0.5 V under the siren|The test fails. It charges with 0.12 A up to 7.8 V for another test. Arming is refused until a pack has passed.|The test fails.|
 |Reversed|D2 conducts and F3 blows. The plug can go in one way only, so this needs wires crimped the wrong way round. Afterwards as missing.|Nothing runs.|
 
 ## Load model

@@ -28,20 +28,20 @@ function show(v){
     }
     const zones=mask=>Array.from({length:8},(_,i)=>mask&(1<<i)?i+1:'').filter(Boolean).join(', ');
     const off=Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unavailable'?i+1:'').filter(Boolean).join(', ');
-    const why=['','it is already armed','settings or storage','the battery is low, missing or has not passed its test','tamper','a test is running','power or a zone is not ready','a door or window is open','the battery is too hot, too cold or its sensor is broken'];
+    const why=['','it is already armed','settings or storage','the battery is low, missing or has not passed its test','tamper','a test is running','power or a zone is not ready','a door or window is open','the battery is too hot, too cold or its sensor is broken','no zone is ticked for Arm home'];
     const where=n=>n<9?'zone '+n:['the lid or the wall','detector power','the siren'][n-9];
     $('panel').textContent=v.panel.replaceAll('_',' ') + (v.ready?' · ready':'') +
       (v.tamper?' · TAMPER':'')+(v.trouble?' · trouble':'')+(v.siren?' · siren on':'');
     $('summary').textContent=[
       v.refusal?'Arming was refused: '+why[v.refusal]:'',
       ['','The battery is too cold','The battery is too hot','The battery’s temperature sensor is missing or broken','Too warm or too cold to charge the battery for hours'][v.warmth],
-      ['','The charger does not answer','The chip that measures the supplies does not answer','The charger does not start'][v.ill],
+      ['','The charger does not answer','The chip that measures the supplies does not answer','The charger does not start','The LoRa radio does not answer','The network did not start, switch Gander off and on'][v.ill],
       v.ill!==1&&v.battery<5800?'No battery, or its protection has switched it off':'',
       v.small?'The siren drew too little for the battery test. It has to draw at least 0.15 A':'',
-      v.testing?'Testing the battery':v.tested===2?'Battery test failed':!v.proof?'Battery test needed':
+      v.testing?'Testing the battery':v.tested===2?'Battery test failed. Let it charge above 7600 mV and test again, and replace it if it fails again':!v.proof?'Battery test needed':
         v.due>7?'Battery test passed':v.due?'Battery test due in '+v.due+(v.due>1?' days':' day'):'Battery test overdue',
       v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply, too weak to charge the battery':'',['','This USB charger fills the battery slowly, one with 15 V at 1.5 A is faster','This USB charger cannot charge the battery. It has to offer 15 V at 1.5 A'][v.weak],['','Runs from USB','Runs from the 12 V adapter','The supply at 12 V IN is wrong or too weak: it has to be 12 V DC for 2 A, no alarm transformer'][v.feed],
-      v.wall?'The box is off the wall':!v.rev?'':v.magnet?'Watches the wall':'Has not seen its wall magnet','Board revision '+(v.rev?'B':'A'),
+      v.wall?'The box is off the wall':!v.rev?'':v.magnet?'Watches the wall':'Has not seen its wall magnet','Firmware 1.2 on board revision '+(v.rev?'B':'A'),v.online?'Connected to the MQTT broker':'Not connected to the MQTT broker',
       v.bypass?'Not watched until closed: '+zones(v.bypass):'',off?'Detectors off or warming up: '+off:'',
       v.cut?'Check the siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'',v.last?'Last trigger: '+where(v.last):'',
       ...Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unknown'?'':(i+1)+' '+v['z'+(i+1)])].filter(Boolean).join(' · ');
@@ -77,9 +77,9 @@ The first setup stays open until you save. After that it closes ten minutes afte
 <label>MQTT password<input type="password" maxlength="64"></label>
 <label>Panel code, 6 to 8 digits<input type="password" pattern="[0-9]{6,8}" required></label>
 <label>Country, two capital letters<input pattern="[A-Z]{2}" maxlength="2" placeholder="GB, DE, ZA" required></label>
-<label>Exit seconds<input type="number" min="0" max="300" value="30" required></label>
-<label>Entry seconds<input type="number" min="0" max="300" value="20" required></label>
-<label>Gate milliseconds<input type="number" min="100" max="5000" value="500" required></label>
+<label>Seconds to leave after arming<input type="number" min="0" max="300" value="60" required></label>
+<label>Seconds to disarm after coming in<input type="number" min="0" max="300" value="60" required></label>
+<label>Gate pulse in milliseconds<input type="number" min="100" max="5000" value="500" required></label>
 <label>Power supply<select><option value="0">USB only</option><option value="1">12 V adapter, with or without USB</option></select> Board revision B finds this out by itself.</label>
 <label>Battery test: largest dip in mV<input type="number" min="50" max="800" value="500" required></label>
 <label>Battery test: largest drop left after 2 s in mV<input type="number" min="10" max="300" value="100" required></label>
@@ -97,8 +97,8 @@ for(let i=1;i<=8;i++) $('zones').insertAdjacentHTML('beforeend',
   '<fieldset><legend>Zone '+i+'</legend><label>Name<input maxlength="24"></label>'+
   '<label>Type<select><option value="0">Unused</option><option value="1">Door or window</option>'+
   '<option value="2">Motion</option><option value="3">Always on</option></select></label>'+
-  '<label>Entry delay<input type="checkbox"></label><label>Home<input type="checkbox"></label>'+
-  '<label>Warm-up seconds<input type="number" min="0" max="240" value="60" required></label></fieldset>');
+  '<label>You come in here: gives time to disarm<input type="checkbox"></label><label>Also watched in Arm home<input type="checkbox"></label>'+
+  '<label>Motion detector ready after, in seconds<input type="number" min="0" max="240" value="60" required></label></fieldset>');
 const all=()=>[...$('form').querySelectorAll('input,select')];
 async function load(){
   try{

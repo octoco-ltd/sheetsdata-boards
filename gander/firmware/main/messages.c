@@ -108,13 +108,13 @@ int state_json(char *dst, size_t cap, const View *v)
         "\"proof\":%d,\"testing\":%d,\"ibat\":%d,\"rail\":%d,\"aux\":%d,"
         "\"cut\":%d,\"limited\":%d,\"phase\":%u,\"f0\":%u,\"f1\":%u,\"bypass\":%u,\"refusal\":%u,\"usb\":%u,"
         "\"tested\":%u,\"due\":%u,\"warmth\":%u,\"wall\":%d,\"magnet\":%d,\"feed\":%u,"
-        "\"weak\":%u,\"small\":%d,\"ill\":%u,\"rev\":%d%s}",
+        "\"weak\":%u,\"small\":%d,\"ill\":%u,\"online\":%d,\"rev\":%d%s}",
         mode_name(v->mode), !!v->tamper, v->bell, v->mains, v->low, v->bat,
         v->trouble, v->gate, v->light, v->rssi, v->trigger, v->tamper, v->ready,
         (unsigned long)v->seq, v->pending, v->proof, v->testing, v->ibat, v->rail,
         v->aux, v->cut, v->limited, v->phase, v->flags[0], v->flags[1], v->bypass, v->refusal, v->usb,
         v->tested, v->days, v->warmth, v->wall, v->magnet, v->wrong_supply ? 3 : v->feed,
-        v->weak, v->small, v->ill, v->rev_b, zones);
+        v->weak, v->small, v->ill, v->online, v->rev_b, zones);
     return n >= 0 && (size_t)n < cap ? n : -1;
 }
 

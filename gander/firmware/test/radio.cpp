@@ -71,6 +71,7 @@ Action authenticate(char *body,uint32_t id){
 bool request(Action a){assert(a==ARM_HOME);++commands;return true;}
 void delivery(uint32_t id){assert(id==1);++delivered;}
 void service_error(){assert(failed);}
+void part_error(uint8_t which){assert(failed&&which==4);}
 #endif
 void silent_radio(bool on){
 #ifndef OLD

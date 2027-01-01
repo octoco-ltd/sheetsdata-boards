@@ -52,6 +52,8 @@ void sim_network(void){abort();}
 void start_web(void){}
 void expire_web(void){}
 void service_error(void){++failed;}
+static int lost_part;
+void part_error(uint8_t which){++failed;lost_part=which;}
 void *heap_caps_malloc(size_t len,int flags){return NULL;}
 View snapshot(void){return (View){.mode=ALARM,.tx=true,.rescue=rescue,.chirp=true,.bell=true};}
 void delivery(uint32_t seq){acked=seq;}
@@ -110,7 +112,7 @@ static void setup_always_opens(void){
 int main(void){
     setup_always_opens();
     network(NULL);
-    assert(failed==1);
+    assert(failed==1&&lost_part==5);
     connect_broker();
     Message m={.data="DISARM 041290",.data_len=13,.total_data_len=13,.topic=commands,
                .topic_len=(int)strlen(commands),.retain=1};
@@ -130,7 +132,7 @@ int main(void){
     assert(ha_calls==1&&calls==1);
     mqtt(NULL,NULL,MQTT_EVENT_CONNECTED,&m);
     send_updates(snapshot());
-    assert(ha_subscriptions==1);
+    assert(ha_subscriptions==1&&broker_online());
     assert(attempts==1&&!fallback()&&can_transmit());
     rescue=true;assert(fallback());rescue=false;
     now=4999;
@@ -149,6 +151,6 @@ int main(void){
     full=false;now+=1000;send_updates(snapshot());assert(attempts==3);
     empty=true;send_updates(snapshot());assert(!fallback());
     mqtt(NULL,NULL,MQTT_EVENT_DISCONNECTED,&m);
-    assert(fallback());
+    assert(fallback()&&!broker_online());
     puts("MQTT callback, valid retained and duplicate DISARM, startup error, slow ACK, outbox failure, retry");
 }

@@ -33,10 +33,10 @@ Do this with the bare board on the table, before it goes into the case and befor
    . ~/gander-tools/bin/activate
    ```
 
-   Then, on every computer (esptool 5.7.0 and esp-idf-nvs-partition-gen 0.4.0 are known to fit):
+   Then, on every computer:
 
    ```sh
-   python -m pip install esptool esp-idf-nvs-partition-gen
+   python -m pip install esptool==5.7.0 esp-idf-nvs-partition-gen==0.4.0
    ```
 
 2. Check that the files arrived whole. Compare the two long numbers with `release/SHA256SUMS`. Stop if one differs.
@@ -64,6 +64,7 @@ Do this with the bare board on the table, before it goes into the case and befor
 If it doesn't go as planned:
 
 * **No port appears.** Try another cable. Many only charge. Then repeat step 3.
+* **`python3 -m venv` is refused** on Linux. Install the package `python3-venv` first. **`python` is not found** on Windows: type `py` instead.
 * **The port is refused** on Linux. Type `sudo usermod -a -G dialout $USER`, log out and in again, and repeat step 3.
 * **"This Gander already has a setup password."** Somebody has done step 5 before. If you know the password, leave the first command out. If it is lost, and only then, erase it with `python -m esptool --chip esp32s3 --port PORT erase_region 0x310000 0x4000` and run both commands again.
 * **PAIR does nothing later.** The password is missing. Do steps 3 to 6 again.
@@ -85,25 +86,54 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 * Use an isolated, regulated 12.0–13.8 V DC adapter rated for at least 2 A on J5, or a USB-C charger that offers 15 V at 1.5 A or more on J10. Both together are fine too. The transformer of your old panel usually gives 16 V AC. Gander does not run from it. On a revision A board it destroys the input: never connect it there.
 * Connect a finished, independently protected 2S pack rated for at least 3 Ah and 4 A continuous to J13. Check polarity with a meter. Fix the insulated 10 kΩ NTCLE100E3103JB0 bead to the cells and connect it to J14. The pack must accept 8.30 V and 0.6 A. On a revision A board the charger can start before the firmware runs, and the pack must then accept 8.40 V nominal, up to 8.455 V with tolerance, and 1 A. Read the board power notes and [bench checks](BENCH.md) first.
 
-## Set up and check the pack
+## Set up and test the battery
 
-1. While disarmed, release PAIR and hold it for five seconds. Join **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). The first setup stays open until you save. After that, setup closes after ten minutes. Arming closes it too.
-2. Enter your 2.4 GHz WPA2 network, MQTT host and port, country and a six to eight digit panel code. The country is its two capital letters, such as GB, DE or ZA. If the Wi-Fi chip doesn't know it, Gander keeps to what is allowed everywhere. Choose eight unpredictable digits. The optional MQTT login lets Gander use its own broker account. Without a broker, enter the address of your router. The page shows what is stored. Leave a password or key empty to keep it. If you change the network, the broker or the radio identity, enter its secret again. Saving restarts Gander. Only on a revision A board: under **Power supply** choose **USB only**, or **12 V adapter, with or without USB** when an adapter is wired to J5.
+1. Hold the **PAIR** button on the left side for five seconds. On your phone, join the Wi-Fi **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). The first setup stays open until you save. Later ones close ten minutes after you held PAIR, or when you arm. If the phone says that this Wi-Fi has no internet, stay on it.
+2. Fill in the form and press **Save and restart**. The page shows later what is stored, except for passwords and codes. Leave those empty to keep them, and type them again if you change the network, the broker or the radio they belong to.
 
-   Gander takes plain English letters, digits and signs only. Letters with accents don't work, also not in the name of the Wi-Fi. Enter the MQTT host without `mqtt://`. At least one zone needs a type and a name.
-3. For the first battery test keep the suggested limits: **largest dip** 500 mV and **largest drop left after 2 s** 100 mV. This allows a brief dip but requires most of it to recover. Verify both limits with your pack supplier before relying on them. Name and select each loop type. Tick Home for night protection. Set entry, exit and detector warm-up times. Always-on contacts ignore Home and entry delay. Unused zones get no supervision.
-4. Let the battery charge first. The setup page shows its voltage in mV: go on from about 7600. A new battery charges slowly until it has passed its test, at 120 mA, so that can take a day.
-5. With the settings saved, warn everyone and protect hearing. Unplug the power, so that Gander runs from its battery. Hold PAIR for five seconds again, open the page and press **Test the battery with the siren**. It sounds for one second, and two seconds later the page says **Battery test passed**. Plug the power in again. If the page says that the siren drew too little, it draws less than 0.15 A: take another one. Repeat after complete power loss and every 30 days. Gander sends a reminder seven days before the test is due and again on the day. If you miss it, it shows trouble and goes on working. Until a test has passed, Gander runs from the supply, reports trouble and refuses to arm. Test reserve life separately.
+   |Field|What it means|
+   |---|---|
+   |Wi-Fi name, Wi-Fi password|Your home network, 2.4 GHz with WPA2. The chip doesn't see 5 GHz networks.|
+   |MQTT host, port, user, password|The broker of your Home Assistant. Only the name or address, without `mqtt://`. Without a broker, enter the address of your router.|
+   |Panel code|Six to eight digits to arm and disarm. Choose ones that nobody would guess.|
+   |Country|Its two capital letters, such as GB, DE or ZA. If the chip doesn't know it, Gander keeps to what is allowed everywhere.|
+   |Seconds to leave after arming|Time to get out before Gander watches.|
+   |Seconds to disarm after coming in|Time to open the page on your phone and type the code. Try it, and don't make it too short.|
+   |Gate pulse|How long the GATE contact closes.|
+   |Power supply|Only for a revision A board. Revision B finds out by itself.|
+   |Largest dip, largest drop left after 2 s|Limits for the battery test. Keep 500 and 100 mV, unless the maker of your battery says otherwise.|
+   |LoRaWAN radio|See [below](#lorawan). Leave it off if you don't have a gateway.|
+
+   For each zone that has a cable, give a name and a type:
+
+   |Field|What it means|
+   |---|---|
+   |Type|**Door or window** and **Motion** are watched while armed. **Always on** raises an alarm at any time, such as a panic button. **Unused** has no cable.|
+   |You come in here|Tick it for the front door, and for a motion detector that sees you on your way to the phone. All other zones sound the siren at once.|
+   |Also watched in Arm home|Tick it for the doors and windows that should be watched while you sleep. Gander refuses **Arm home** as long as nothing is ticked.|
+   |Motion detector ready after|How long a motion detector needs after it gets power. 60 seconds suit most.|
+
+   Use plain English letters, digits and signs only. Letters with accents don't work, also not in the name of the Wi-Fi.
+3. Let the battery charge. Hold PAIR again for five seconds and open the page: it shows the voltage in mV. Wait for 7600 or more. A new battery charges slowly until it has passed its test, so that can take a day.
+4. Now test the battery. Warn everyone and protect your ears. Unplug the power, so that Gander runs from its battery, wait ten seconds and press **Test the battery with the siren**. The siren sounds for one second, and two seconds later the page says **Battery test passed**. Plug the power in again.
+   * **The siren drew too little**: it draws less than 0.15 A. Take another one.
+   * **Battery test failed**: the battery gave way too far. Gander charges it slowly up to 7800 mV. Test again above 7600. Replace the battery if it fails again.
+5. Find the panel in your home network: most routers list it as **Gander-xxxx**. Let the router always give it the same address, and keep that address as a bookmark on every phone that should arm and disarm. Then practise, with the siren covered: arm, come in, disarm, and open each door and window once.
+
+Until the test has passed, Gander runs from the supply, reports trouble and refuses to arm. Repeat the test every 30 days, and after the battery was unplugged or ran empty. Gander sends a reminder seven days before it is due and again on the day. If you miss it, it shows trouble and goes on working. How long your battery really lasts only a trial can tell.
 
 ## Arm and disarm
 
-Open the numeric IPv4 address from your router’s DHCP list. The public page shows panel state. Each action needs the code. **Show details** lists zones, battery, faults and recent events. Check that each command took effect.
+Open the page at the panel's address. Anybody in your network sees whether it is armed. Everything else needs the code. **Show details** lists zones, battery, faults and the last events. Look at the page after each command: it shows what Gander did.
 
-**Arm away** covers all used zones. **Arm home** includes the zones you ticked and always-on contacts. Close immediate and always-on contacts first. On reserve, motion detectors lose their power 15 minutes after the outage began. You can still arm: Gander bypasses them, reports it and watches the doors. You can pass motion detectors and use the entry door during exit. Three chirps mean an open zone is bypassed until it closes. For a long refusal chirp, see **Show details**.
+* **Arm away** watches all zones in use. **Arm home** watches the zones that you ticked for it, and the ones that are always on. Close the doors and windows first that have no time to disarm. While you leave you can pass the motion detectors and use the door you come in by. Three chirps mean that a zone was open. It isn't watched until it closes. After one long chirp Gander refused, and **Show details** says why.
+* **Disarm** ends every delay and silences the siren. If you open a zone without time to disarm while you come in, the siren sounds at once.
+* **Tamper**: while armed, the lid, the box leaving the wall, a cut or shorted cable, and a fault of the detector supply or the siren's wire raise an alarm too.
+* In a power cut, motion detectors lose their power after 15 minutes, to save the battery. You can still arm: Gander leaves them out, says so and watches the doors.
+* If Gander restarts while you leave, it is armed at once. If it restarts while you come in, the siren sounds.
+* If you get a new router while you are away or armed, give it the name and password of the old one.
 
-**Disarm** cancels the delays or silences the siren. An immediate contact during entry triggers at once. The lid, a box taken off the wall, damaged loops, failed detector supply and siren wire raise tamper while armed. An always-on contact can trigger even while disarmed. If a reset interrupts exit, Gander arms immediately. If it interrupts entry, the alarm sounds.
-
-The first siren period lasts up to 15 minutes. Ten minutes after it ends, a new opening can sound it for five minutes. Gander allows four repeats in a rolling day and one alarm event per zone every ten seconds. Below 5.8 V on SYS the siren stops, so that the radio can go on sending. It may sound again only after Gander has read 6.1 V or more. Losing the reading keeps it off.
+The siren sounds for up to 15 minutes. Ten minutes after it ends, a new opening can sound it for five minutes, four times in 24 hours. Each zone reports at most once in ten seconds. When the battery is nearly empty (below 5.8 V) the siren stops, so that the radio can go on sending. It may sound again once Gander has read 6.1 V or more.
 
 ## Lights and sounds
 
@@ -138,9 +168,10 @@ Gander tries radio when MQTT disconnects or a message goes five seconds without 
 * If the battery is pulled out or its protection has tripped, Gander notices within a minute or so, at the latest after a quarter of an hour, and reports trouble. It gives a pack whose protection has tripped a small current for a few seconds, and again every quarter of an hour. That brings most of them back.
 * With a wrong supply at 12 V IN and neither USB nor a battery, the board gets no power at all. It stays dark and can't say why.
 * If Gander can't read its own memory when it starts, it sounds the alarm, because it can't know whether it was armed. Hold PAIR for five seconds to silence it. It needs repair.
-* **Show details** ends with the recent events. After *refused* it says why arming was refused.
-* Detector power retries after 30 seconds. On reserve it turns off about 15 minutes after the outage began or below 6.6 V, also when the readings stop. An automatic restart keeps that timer running. After complete power loss during a recorded outage, detector power stays off until the supply recovers. Relays drop on supply failure.
-* A suitable supply allows slow recovery at 120 mA from 5.8 V to below 7.2 V without a pack check. After a check Gander can request up to 600 mA at 8.30 V. An untested pack above that charges at 120 mA until it is full or passes the check, for 24 hours at most. A sound pack of 3 Ah is usually full by then. If not, Gander reports trouble, and the next battery test starts the charge again. So does any pack on a USB charger that offers only 9 V, or 5 V at 3 A. A charger with less than that runs Gander but never fills the battery. The page says so (or **Weak supply**, if it gives less than 1.5 A at 5 V), and it becomes trouble once the battery is no longer full. Charging runs between about 10 and 42 °C at the bead. Above about 37 °C the charger lowers voltage and current by itself. **Show details** says when the pack is too cold, too hot or its bead is missing. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
+* **Show details** also says whether the MQTT broker is connected, and ends with the recent events. After *refused* it says why arming was refused.
+* The gate and the light wait until stored trouble is cleared.
+* If a detector's supply is overloaded, Gander tries again after 30 seconds. On battery it turns off about 15 minutes after the outage began or below 6.6 V, also when the readings stop. An automatic restart keeps that timer running. After complete power loss during a recorded outage, detector power stays off until the supply recovers. Relays drop on supply failure.
+* A tested battery charges with up to 600 mA to 8.30 V. An untested one charges with 120 mA until it is full or passes its test, for 24 hours at most. One that failed its test charges with 120 mA up to 7.8 V. A sound pack of 3 Ah is usually full by then. If not, Gander reports trouble, and the next battery test starts the charge again. So does any pack on a USB charger that offers only 9 V, or 5 V at 3 A. A charger with less than that runs Gander but never fills the battery. The page says so (or **Weak supply**, if it gives less than 1.5 A at 5 V), and it becomes trouble once the battery is no longer full. Charging runs between about 10 and 42 °C at the bead. Above about 37 °C the charger lowers voltage and current by itself. **Show details** says when the pack is too cold, too hot or its bead is missing. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
 * Once configured, Gander restarts if neither route confirms an alarm or tamper within one minute. It can restart again after another 5, 15 and 60 minutes. The siren timer keeps running. Automatic restarts wait until setup and USB data are off and any exit or entry delay has ended. Without a broker or gateway these restarts are normal.
 * A wrong code delays that address or MQTT topic for 2 to 32 seconds. After repeated failures all unknown addresses share one attempt a minute. Someone who keeps guessing can hold you up for hours. Then use Home Assistant or a phone that got in during the last 30 days, and take the guest off your network.
 * If you forget the code while disarmed, replace the settings in setup. While armed, PAIR cannot help. Arrange alternate protection and have the installer isolate the loads and recommission with fresh radio credentials. A lost setup password also requires installer recovery.

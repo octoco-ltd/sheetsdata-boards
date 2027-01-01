@@ -405,6 +405,6 @@ bool run()
 extern "C" void radio_task(void *)
 {
     while (!can_transmit()) pause_ms(500);
-    if (!run()) service_error();
+    if (!run()) part_error(4);
     for (;;) pause_ms(60000);
 }
