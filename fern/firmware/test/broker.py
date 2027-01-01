@@ -29,7 +29,7 @@ entities = {
     "low": ("Battery low", "battery", None),
     "usb": ("USB power", "plug", None),
 }
-assert len(records) == 16
+assert len(records) == 17
 state = "fern/aabbccdd03af/state"
 device = "fern_aabbccdd03af"
 for (key, (name, kind, unit)), (topic, cfg) in zip(entities.items(), records):
@@ -59,11 +59,14 @@ bright = dict(quarter, lux=None, als_raw=50000, als_gain=.125,
 usb = dict(normal, ts=1800000000, soil_pct=None, soil_mv=250, temp_c=None, rh_pct=None,
            lux=None, als_raw=65535, bat_mv=4100, bat_pct=None, usb=True, rssi_dbm=None,
            flags=["uncalibrated", "probe_unstable", "air_inhibit", "light_sat"])
+# Fern is out of the pot while it charges, so a calibrated probe gives no percentage.
+charging = dict(normal, ts=1800000900, soil_pct=None, soil_mv=1450, temp_c=None, rh_pct=None,
+                bat_mv=4150, bat_pct=None, usb=True, flags=["air_inhibit"])
 failed = dict(normal, soil_pct=None, soil_mv=None, temp_c=None, rh_pct=None, lux=None,
               als_raw=None, als_gain=None, bat_mv=None, bat_pct=None, rssi_dbm=None,
               flags=["no_time", "probe_error", "air_error", "light_error"])
-for (topic, sample), expected in zip(records[10:], [normal, quarter, full, bright, usb, failed]):
+for (topic, sample), expected in zip(records[10:], [normal, quarter, full, bright, usb, charging, failed]):
     assert topic == state and sample == expected, sample
     for key, value in expected.items():
         assert type(sample[key]) is type(value), key
-print("Checked all fields of 10 discovery messages and 6 states.")
+print("Checked all fields of 10 discovery messages and 7 states.")

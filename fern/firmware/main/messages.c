@@ -25,8 +25,9 @@ bool state_message(Message *m, const char *id, const Cycle *c, const Sample *s)
     bool light = s->raw >= 0 && s->range >= 0 && s->range < 3;
     bool air = !s->air_inhibit && isfinite(s->temp) && isfinite(s->rh);
     bool bat = s->bat >= 2500 && s->bat <= 4400;
+    // Fern comes out of the pot to charge: a probe in the air is not a dry plant.
     const struct { const char *key; double value; int digits; } fields[] = {
-        {"soil_pct", s->probe == GOOD && !s->uncalibrated ? s->pct : NAN, 0},
+        {"soil_pct", s->probe == GOOD && !s->uncalibrated && !c->usb ? s->pct : NAN, 0},
         {"soil_mv", s->soil >= 0 && s->probe != FAILED ? s->soil : NAN, 0},
         {"temp_c", air ? s->temp : NAN, 1}, {"rh_pct", air ? s->rh : NAN, 1},
         {"lux", light && s->raw != UINT16_MAX && s->light <= 100000 ? s->light : NAN, 2},

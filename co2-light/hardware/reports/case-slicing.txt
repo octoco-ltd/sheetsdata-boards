@@ -1,5 +1,5 @@
-base: 15.47 g, 1h 1m 5s, slicer's warnings: none
-body: 9.87 g, 43m 22s, slicer's warnings: none
-light-ring: 1.56 g, 9m 13s, slicer's warnings: none
-lid: 3.88 g, 12m 56s, slicer's warnings: none
-whole plate (air-dial-case.3mf): 30.75 g, 2h 6m 22s, slicer's warnings: none
+base: 13.57 g, 55m 6s, slicer's warnings: none
+body: 15.07 g, 1h 1m 52s, slicer's warnings: none
+light-ring: 1.51 g, 9m 50s, slicer's warnings: none
+lid: 3.60 g, 16m 13s, slicer's warnings: print warning: Detected print stability issues: lid.stl Thin fragile part, Long bridging extrusions Consider enabling supports. 
+whole plate (co2-light-rev-0.6-case.3mf): 33.72 g, 2h 23m 47s, slicer's warnings: print warning: Detected print stability issues: lid Thin fragile part, Long bridging extrusions Consider enabling supports. 

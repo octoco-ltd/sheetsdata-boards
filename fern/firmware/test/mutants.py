@@ -21,6 +21,7 @@ edits = {
         ('.125, .25, 1', '.125, .5, 1'),
         ('bat ? s->bat :', 'bat ? s->bat*2 :'),
         ('bat && !c->usb', 'bat && c->usb'),
+        (' && !c->usb ? s->pct', ' ? s->pct'),
         ('? s->rssi :', '? -s->rssi :'),
         ('c->low ?', 'c->usb ?'),
         ('"light_sat"', '"light_error"'),
@@ -76,6 +77,9 @@ edits = {
         ('(double)soil/bat', '(double)soil/(2*bat)'),
     ],
     "main.c": [
+        ('if (!retained) c->air_after = c->next + PERIOD;', ''),
+        ('if (!retained) c->air_after', 'c->air_after'),
+        ('c->next + PERIOD;', 'c->next + PERIOD + 1;'),
         ('if (c->air_after > now + PERIOD) c->air_after = now + PERIOD;', ''),
         ('if (c->air_after > now + PERIOD) ', ''),
         ('c->air_after = now + PERIOD;', 'c->air_after = now + PERIOD - 1;'),

@@ -70,7 +70,7 @@ static esp_err_t details(httpd_req_t *r, char *body, size_t cap)
     bool comma = false;
     for (unsigned i = 0; i < 16; ++i) {
         Event e = events[i];
-        if (!e.seq || e.reason > ALIVE) continue;
+        if (!e.seq || e.reason > DUE) continue;
         int len = snprintf(body+used, cap-used, "%s[%lu,\"%s\",%u]",
             comma ? "," : "", (unsigned long)e.seq, reason_name(e.reason), e.zone);
         if (len < 0 || (size_t)len+3 >= cap-used) return ESP_FAIL;
@@ -123,7 +123,7 @@ bool setup_save(char *body)
 {
     Settings next;
     char code[9] = {0};
-    bool ok = parse_settings(body, &next, code) && hash_code(&next, code);
+    bool ok = parse_settings(body, &settings, &next, code) && (!*code || hash_code(&next, code));
     View v = snapshot();
     ok = ok && setup_network() && v.setup && v.mode == OFF && !v.testing && !v.bell && committed() &&
          write_data("settings1", &next, sizeof next);
@@ -147,7 +147,7 @@ static esp_err_t post(httpd_req_t *r)
         n += got;
     }
     body[n] = 0;
-    bool ok = false, saved = false, show = false;
+    bool ok = false, saved = false, show = false, form = false;
     if (!memchr(body, 0, n)) {
         if (!setup && n < 32) {
             uint32_t sender = peer(r);
@@ -156,6 +156,7 @@ static esp_err_t post(httpd_req_t *r)
             ok = a != DENIED;
         } else if (setup && snapshot().setup && snapshot().mode == OFF) {
             if (!strcmp(body, "details")) show = ok = true;
+            else if (!strcmp(body, "settings")) form = ok = true;
             else if (!strcmp(body, "usb-on")) ok = request(USB_ON);
             else if (!strcmp(body, "usb-off")) ok = request(USB_OFF);
             else if (!strcmp(body, "bell")) ok = request(TEST_BELL);
@@ -169,9 +170,13 @@ static esp_err_t post(httpd_req_t *r)
     mbedtls_platform_zeroize(body, sizeof body);
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     if (show) return details(r, body, sizeof body);
+    if (form && settings_json(body, sizeof body, &settings) > 0) {
+        httpd_resp_set_type(r, "application/json");
+        return httpd_resp_sendstr(r, body);
+    }
     if (!ok) httpd_resp_set_status(r, "403 Forbidden");
-    esp_err_t result = httpd_resp_sendstr(r, !ok ? "Request refused. Check settings or wait." :
-        saved ? "Saved. Gander will restart." : "Requested. Check the state below.");
+    esp_err_t result = httpd_resp_sendstr(r, !ok ? "Refused. Check what you typed, or wait a minute." :
+        saved ? "Saved. Gander will restart." : "Sent. Check the state above.");
     if (saved) {
         pause_ms(300);
         esp_restart();

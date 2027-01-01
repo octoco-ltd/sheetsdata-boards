@@ -20,7 +20,7 @@ U4 negotiates power on CC1 and CC2. This leaves D+ and D− available to the pro
 |C19 100 nF, C54 and C69 4.7 µF each|C19 bypasses IN locally. C54 stores charge on UC. C69 holds up OUT at the switch. TPS25947 pp61–63.|
 |F1 and F2 3 A, F3 7 A|The adapter and USB fuses are rated 32 V DC. The pack fuse is rated 24 V DC. All have a 50 A interrupt rating. Bourns SF-1206F p1.|
 
-TV1 stands off 15 V on the adapter side. TV4 stands off 22 V on USB. Both divert transient current to ground. Their specified clamps are 24.4 V at 24.6 A and 41 V at 35 A respectively (SMBJ15CA p3 and ESDA25P35 p2). The latter exceeds U10's 28 V absolute limit. The design relies on source impedance and transient energy limits. D1 and D2 use 60 V Schottky diodes. The loss allowance uses 0.70 V at 5 A and 25 °C (B560C p2).
+TV1 stands off 15 V on the adapter side. TV4 stands off 22 V on USB. Both divert transient current to ground. Their specified clamps are 24.4 V at 24.6 A and 41 V at 35 A respectively (SMBJ15CA p3 and ESDA25P35 p2). The latter exceeds U10's 28 V absolute limit. The design relies on source impedance and transient energy limits. The last section names a clamp that stays lower. D1 and D2 use 60 V Schottky diodes. The loss allowance uses 0.70 V at 5 A and 25 °C (B560C p2).
 
 ### Charger · sheet 3
 
@@ -82,3 +82,16 @@ A 2.2 kΩ end resistor remains in circuit when the detector is closed. Opening t
 GPIO3 measures a scaled copy of the logic rail. The 2.2 kΩ and 10 kΩ divider also keeps the boot strap above 0.75 VDD (PICO-1 pp14–18). Each line clamp returns at the connector. SMF15A pp1–3 specify 15 V stand-off and 1 µA leakage.
 
 Q1 and Q2 drive the 12 V relay coils. Each 1315 Ω coil draws about 9 mA nominally. D4 and D5 carry turn-off current (G6K p3 and BAT54H p2). Q3 drives the magnetic buzzer at 2700 Hz and 50% duty (MLT-8530 p2). The lid closes SW2. PAIR shares the state LED through an open-drain pin. [FIRMWARE](FIRMWARE.md) defines the sampling interval and the power and alarm states.
+
+## For the next revision
+
+These points need new copper. Rev A works around them with its firmware or with a line in the instructions.
+
+- **Two supplies that know each other.** USB and the 12 V adapter meet in two diodes, and the board cannot measure which of them carries the load. The next board should measure both and choose one.
+- **An input that survives the wrong supply.** The 12 V terminals take regulated direct current only. An old alarm transformer gives about 16 V AC, which is up to 24 V at its peaks, and the clamp TV1 would burn. The next input should accept AC or block it.
+- **Stronger clamps at USB.** TV4 can let 41 V through at 35 A, while U10 survives 28 V. ESDA20P50-1U1M stands off 18 V, limits to at most 31 V at 40 A and has the same package and land pattern (ST DS14419 rev 4, table 2 and pp9–10). It can take TV4's place on Rev A. JLCPCB had none in stock on 27 December 2026, so the parts list keeps the original. TV5 on the CC pins starts to conduct at 25 to 30 V, but the CC pins of U4 are rated 25 V. They need a clamp that starts lower.
+- **A siren timer in hardware.** Today the processor ends the siren after 15 minutes. A small timer of its own should do that even when the processor hangs.
+- **Clamps at the zone inputs of the processor.** They would protect it from a wrong voltage on a zone terminal, also when the board is off.
+- **Plugs that fit in one place only.** The five two-way plugs can be swapped. The next board should code the supply, the siren, the detectors and the two relays differently.
+- **A contact towards the wall.** The lid switch notices an open cover. It does not notice when somebody pulls the whole box off the wall.
+- **Fuses for the relays.** The gate and light contacts are not fused on the board.

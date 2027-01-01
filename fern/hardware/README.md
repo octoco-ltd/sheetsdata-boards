@@ -1,18 +1,28 @@
 # Fern · Rev B
 
-Fern monitors soil moisture, temperature, humidity and light indoors. Open `Fern.kicad_pro` in KiCad 10 with the adjacent libraries and tables. The folder includes the [schematic](Fern.pdf), [design](DESIGN.md), [case dimensions](CASE-INTERFACE.md), [top](build/top.png) and [bottom](build/bottom.png) views, [ERC](build/erc.txt) and [DRC](build/drc.txt). [FIRMWARE.md](FIRMWARE.md) describes the firmware, which is a package of its own.
+Fern measures how wet the soil in a pot is, and the light, temperature and humidity right at the plant. Open `Fern.kicad_pro` in KiCad 10 with the adjacent libraries and tables. The folder includes the [schematic](Fern.pdf), [design](DESIGN.md), [inputs for the case](CASE-INTERFACE.md), [top](build/top.png) and [bottom](build/bottom.png) views, [ERC](build/erc.txt) and [DRC](build/drc.txt). [FIRMWARE.md](FIRMWARE.md) describes the firmware, which is a package of its own.
 
 ## Order and assemble
 
 1. Zip the contents of `gerbers/` including both drill files. Order 39 × 55 mm, two-layer 1.6 mm FR-4, 1 oz copper, ENIG, black mask and white silk. Keep 6 mm clear beyond the antenna edge. Request top assembly and soldering of J1’s plated shield slots.
 2. Upload [BOM.csv](BOM.csv) and [CPL.csv](CPL.csv) together. Check 25 part numbers and 58 placements in the preview. J1 opens down with its stakes centred in the slots. U5’s four pads sit along the bottom. U1’s antenna points up, J2 and J3 face right, and the cathode bands face left on D1 and down on D3.
-3. Obtain the [protected pack](DESIGN.md), a SEN0193 with a three-wire JST PH lead, three M2 screws, case and USB-C data cable separately. Verify polarity before fitting the pack. With USB down, CELL is positive below and negative above. SOIL runs ground, supply, signal from bottom to top. Keep the pouch behind the insulating divider, the air vent open and the sensor window clear.
-4. Check with a meter that plus is on the side marked + before you plug in the pack. Charge indoors at 5–40 °C within the pack's limits, and stay near for the first charge. Fern cannot stop charging by cell temperature.
+3. Get the other parts yourself: the [protected pack](DESIGN.md), a DFRobot SEN0193 soil probe, a JST PH plug with three wires, one M2 × 6 screw, a USB-C data cable and the printed parts from the case package. Its HOWTO.txt has the full list and the steps.
+4. **Make the probe's cable. The one that comes with the probe does not fit**, because one end is a socket for Arduino pins. Cut that end off and join the wires to a JST PH plug (three pins, 2.0 mm). SOIL runs G, V, S from bottom to top with USB down:
+
+   | Probe | Wire of DFRobot's cable | Pin on Fern's SOIL socket |
+   |---|---|---|
+   | − | black | G (pin 1) |
+   | + | red | V (pin 2) |
+   | A | blue | S (pin 3) |
+
+   A ready-made cable with the same plug on both ends usually swaps G and S. Check with a meter that − reaches G, + reaches V and A reaches S before you connect a battery.
+5. Seal the probe's cut edges and the small parts above its white line with varnish, because the bare edges soak up water.
+6. With USB unplugged, check with a meter that the pack's plus is on the side of CELL marked +, then plug it in. With USB down, plus is the lower pin. Charge indoors at 5–40 °C with a USB charger you trust, and stay in the room, because Fern can't measure the battery's temperature.
 
 ## Flash and set up
 
-The firmware package has a ready image and the steps: hold WAKE while connecting the charged cell, plug in USB, and load it with one command. It also makes the setup key of your Fern. Keep that key.
+**Do this before you close the case**, because you need the button and the battery's plug. The firmware package has a ready image and the steps: hold WAKE while you connect the charged battery, plug in USB, make the setup password of your Fern with one command and load the image with another. Write the password down.
 
-On a running Fern, hold WAKE for **5 seconds**. Join `Fern-XXXX` using the setup key. XXXX is the last four hexadecimal digits of the station MAC. Within five minutes open `http://192.168.4.1/`, enter Wi-Fi, broker, credentials and name, then save. Capture Dry at the chosen soil depth and Wet after watering and draining. Reopen setup later to finish if needed. Enable MQTT discovery in Home Assistant on the same broker. Fern reports every 15 minutes. A tap requests a report. One red flash on battery confirms receipt.
+On a running Fern, hold WAKE for **5 seconds**. Join `Fern-XXXX` with that password. XXXX is the last four hexadecimal digits of the station MAC. Within five minutes open `http://192.168.4.1/`, enter your 2.4 GHz Wi-Fi, the address of your MQTT broker with its login, and a name, then save. Take Dry with the probe in dry soil, and Wet after you have watered and the pot has drained, both at the depth where the probe will stay. You can do the second one later. Enable MQTT discovery in Home Assistant on the same broker. Fern reports every 15 minutes. A tap requests a report. One red flash on battery means that the broker has the report.
 
 Licence and credits: [LICENSE.txt](LICENSE.txt)

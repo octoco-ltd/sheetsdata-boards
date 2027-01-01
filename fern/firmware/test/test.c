@@ -361,6 +361,9 @@ static void messages(void)
     s=(Sample){.ts=1800000000,.bat=4100,.raw=65535,.air_inhibit=true,
                .probe=UNSTABLE,.soil=250,.uncalibrated=true};
     assert(send_report(broker,NULL,&c,&s,id,name));
+    s=(Sample){.ts=1800000900,.bat=4150,.raw=805,.light=432.8,.air_inhibit=true,
+               .probe=GOOD,.soil=1450,.pct=3,.rssi=-61};
+    assert(send_report(broker,NULL,&c,&s,id,name));
     c.usb=false;
     s=(Sample){.bat=-1,.raw=-1,.rh=NAN,.temp=NAN,.probe=FAILED};
     assert(send_report(broker,NULL,&c,&s,id,name));

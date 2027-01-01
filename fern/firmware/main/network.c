@@ -250,7 +250,8 @@ bool publish(Retained *r, const Settings *cfg, const char *id)
     xEventGroupClearBits(events, STOP | STOPPED);
     if (xTaskCreate(radio_guard, "radio stop", 3072, NULL, 6, NULL) != pdPASS) goto failed;
     if (!esp_wifi_set_mode(WIFI_MODE_STA) && !esp_wifi_start()) {
-        for (int i = 0; i < ATTEMPTS && !ok && remaining(); ++i) {
+        // A wait can end a tick early. That tick is no second attempt, and its error would hide the real one.
+        for (int i = 0; i < ATTEMPTS && !ok && remaining() > pdMS_TO_TICKS(500); ++i) {
             printf("Fern: network attempt %d\n", i+1);
             if (!linked || (xEventGroupGetBits(events) & DOWN))
                 linked = associate(r, cfg, !i && r->channel);

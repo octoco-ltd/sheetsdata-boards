@@ -7,19 +7,20 @@
 
 Settings settings;
 static jmp_buf end;
-static unsigned now, done, kicks, reset_count;
+static unsigned now, done, kicks, reset_count, service;
 static uint8_t reg[0x50];
 static Power report;
-static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT } scenario;
+static enum { NORMAL, WRONG_CELLS, STALE, BAD_WRITE, LOST_BUS, STALLED, FLAT, UNGUARDED } scenario;
 
 uint64_t time_ms(void) { return now; }
 TickType_t xTaskGetTickCount(void) { return now; }
 bool loop_alive(void) { return scenario != STALLED; }
 void bus_reset(void) { ++reset_count; }
+void service_error(void) { assert(scenario == UNGUARDED); ++service; }
 void post_power(Power p) { report = p; }
 View snapshot(void)
 {
-    return (View){.proof = scenario!=FLAT, .mode = now == 11000 ? ALARM : OFF};
+    return (View){.tested = scenario==FLAT ? UNTESTED : PASSED, .mode = now == 11000 ? ALARM : OFF};
 }
 
 void bus_init(void)
@@ -28,6 +29,8 @@ void bus_init(void)
     reg[1] = 0xf8;
     reg[6] = 1;
     reg[7] = 44;
+    reg[9] = 5;
+    reg[0x17] = 0x7a;
     reg[10] = scenario == WRONG_CELLS ? 0x80 : 0x40;
     reg[15] = 0x20;
     reg[17] = 0x40;
@@ -68,6 +71,9 @@ bool bq_write(uint8_t *buf, size_t len)
     unsigned r = buf[0];
     assert(len == (r == 1 || r == 3 || r == 6 ? 3u : 2u));
     if (scenario == BAD_WRITE && r == 1) return true;
+    if (scenario == UNGUARDED && r == 9) return true;
+    // Never charge before the charger would stop by itself.
+    if (r == 15 && (buf[1] & 32)) assert((reg[9]&0x7f) == 0x25 && reg[0x17] == 0xd2);
     if (r == 0x14 && !(buf[1] & 2)) assert(reg[7] == 35 && (buf[1] & 4));
     if (r == 6 && buf[2] > 35) assert(!(reg[0x14] & 2) && reg[5] == 106);
     memcpy(reg+r, buf+1, len-1);
@@ -80,7 +86,7 @@ bool bq_write(uint8_t *buf, size_t len)
         assert(reg[r] == 0xc0 && !(reg[0x2f] & 0xfc));
         done = now + 144;
     }
-    assert(!(reg[0x12] & 0x40) && !(reg[0x11] & 6));
+    assert(!(reg[0x12] & 0x40) && !(reg[0x11] & 6) && !(reg[9] & 64));
     return true;
 }
 
@@ -97,6 +103,14 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
 {
     assert(ticks == 20 && *wake == now && !report.failed);
     assert(!report.sample.fault[0]);
+    if (scenario == UNGUARDED) {
+        assert(!(reg[15]&32) && !report.budget.charge && !report.sample.guarded);
+        if (now >= 660) assert(report.sample.valid && reg[7] == 145);
+        if (now == 10020) { assert(service == 2 && kicks == 2); longjmp(end, 1); }
+        *wake += ticks;
+        now += ticks;
+        return;
+    }
     if(scenario==FLAT && now>=660) {
         assert(reg[4]==12 && reg[8]==3 && (reg[15]&32));
         if(now==10020) longjmp(end,1);
@@ -127,9 +141,12 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
         reg[0x1b] = 0x29;
         reg[0x11] = 0x40;
         reg[0x18] = 1;
-        reg[15] |= 32;
+        // TI table 7-20: the watchdog resets ITERM and REG17, clears EN_CHG with this bit.
+        reg[15] = reg[9] & 32 ? reg[15] & ~32 : reg[15] | 32;
+        reg[9] = (reg[9] & 0x60) | 5;
+        reg[0x17] = 0x7a;
     } else if (now == 11420) {
-        assert(kicks == 3 && scenario == NORMAL);
+        assert(kicks == 3 && scenario == NORMAL && reg[0x17] == 0xd2 && reg[9] == 0x25);
         longjmp(end, 1);
     }
     *wake += ticks;
@@ -138,9 +155,9 @@ void xTaskDelayUntil(TickType_t *wake, TickType_t ticks)
 
 int main(void)
 {
-    for (scenario = NORMAL; scenario <= FLAT; ++scenario) {
+    for (scenario = NORMAL; scenario <= UNGUARDED; ++scenario) {
         kicks = reset_count = done = now = 0;
         if (!setjmp(end)) power_task(NULL);
     }
-    puts("Charger register model passed, including five injected failures.");
+    puts("Charger register model passed, including six injected failures.");
 }

@@ -140,6 +140,25 @@ static void deadlines(void)
     assert(!rtc.sync_after);
 }
 
+// After a cold start nobody knows whether Fern was charging a moment ago.
+static void cold(void)
+{
+    const esp_reset_reason_t cold_starts[] = {ESP_RST_POWERON, ESP_RST_EXT, ESP_RST_USB, ESP_RST_JTAG};
+    for (unsigned i = 0; i < 4; ++i) {
+        seed((Cycle){.usb=true}, 0);
+        boot(cold_starts[i], 1000, NONE);
+        assert(reports == 1 && rtc.latest.air_inhibit && rtc.cycle.air_after == 1000+PERIOD);
+        boot(ESP_RST_DEEPSLEEP, 1000+PERIOD-1, TAP);
+        assert(reports == 1 && rtc.latest.air_inhibit);
+        boot(ESP_RST_DEEPSLEEP, 1000+PERIOD, NONE);
+        assert(reports == 1 && !rtc.latest.air_inhibit);
+    }
+    // A wake with its history intact measures the air at once.
+    seed((Cycle){.next=5000}, 0);
+    boot(ESP_RST_DEEPSLEEP, 5000, NONE);
+    assert(reports == 1 && !rtc.latest.air_inhibit);
+}
+
 static void button(void)
 {
     seed((Cycle){0}, 0);
@@ -242,6 +261,7 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     if (!strcmp(argv[1], "deadlines")) deadlines();
+    else if (!strcmp(argv[1], "cold")) cold();
     else if (!strcmp(argv[1], "button")) button();
     else if (!strcmp(argv[1], "pause")) pause_tests();
     else abort();

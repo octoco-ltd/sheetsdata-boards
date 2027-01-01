@@ -13,7 +13,7 @@ U4 requests 15 V at 1.5 A. Its 14 kΩ and 4.53 kΩ straps permit lower offers. T
 |5 V advertised 2.4 or 3 A|1.85 A|4.3 V|
 |9 V PD at least 1.5 A|1.45 A|7.6 V|
 |12 or 15 V PD at least 1.5 A|1.45 A|10.6 V|
-|Verified DC alone|1.60 A|10.6 V|
+|12 V adapter alone, 11.0–13.8 V at IN|1.60 A|10.6 V|
 
 Use the lower available budget when sources overlap. Allow for controller current and regulation error. A PC can permit less than the default. For programming, disconnect field loads and use a data cable. U4 leaves legacy charger detection open. A PD host can decline data.
 
@@ -36,22 +36,22 @@ Use a finished protected 2S pack with independent cell and short-circuit protect
 |Setting|Autonomous recovery|Firmware|
 |---|---|---|
 |Charge voltage|8.40 V nominal, up to 8.455 V with tolerance|8.30 V|
-|Current|1.00 A|Up to 0.60 A from surplus|
-|Temperature|Hardware TS limits|10–35 °C within pack limits|
+|Current|1.00 A|Up to 0.60 A from surplus, 0.12 A for an untested or nearly empty pack|
+|Temperature|Hardware TS limits|About 10–42 °C at the bead|
 |Other limits|12 h timer, 120 °C regulation|Pause on alarm, droop or temperature trouble|
 
 CE is grounded, so the pack must accept autonomous recovery before firmware runs. R66 selects two cells, 750 kHz and a 7 V minimum SYS setting on external power. See BQ25798 pp10–15, 25, 40–46, 69 and 81–83.
 
-Strap the insulated Vishay NTCLE100E3103JB0 bead to the cell side. It measures 10 kΩ at 25 °C with 5% tolerance and B25/85 of 3977 K (pp2, 4). In kΩ, P is the parallel combination of the bead and 36.5. TS/REGN equals P/(6.34 + P).
+Tape the insulated Vishay NTCLE100E3103JB0 bead to the rounded side of a cell. It measures 10 kΩ at 25 °C with 5% tolerance and B25/85 of 3977 K (pp2, 4). In kΩ, P is the parallel combination of the bead and 36.5. TS/REGN equals P/(6.34 + P).
 
 |TS/REGN|Approximate temperature|Hardware action|
 |---|---:|---|
 |73.3%|0 °C|Stop charging below this temperature.|
 |68.4%|8 °C|Reduce current in the cool band.|
-|44.8%|37 °C|Reduce charge voltage by 400 mV in the warm band.|
+|44.8%|37 °C|Reduce charge voltage and current in the warm band. The chip starts with 400 mV, the firmware sets 100 mV and 40 % of the current.|
 |34.2%|50 °C|Stop charging above this temperature.|
 
-An open sensor gives 85.2% and a short gives zero. Both suspend charging. Keep TS protection enabled. A full pack entering the warm band can trigger battery overvoltage protection (BQ25798 pp45, 52, 82).
+An open sensor gives 85.2% and a short gives zero. Both suspend charging. Keep TS protection enabled. Overvoltage protection trips at 104 % of the regulated voltage. With 400 mV less, a full pack at 8.30 V would trip it on entering the warm band. With 100 mV less it trips at 8.53 V and does not (BQ25798 pp45, 52, 82). The pack must accept 8.20 V at up to 0.24 A between 37 and 45 °C.
 
 ## Load model
 
@@ -66,8 +66,10 @@ The SYS budget is 12.6 V times field current divided by boost efficiency, plus 3
 
 The step budget is 21.9 W or 3.78 A at the assumed 5.8 V loaded SYS floor. It allows 600 mA of logic current. Serialize transmission and chirps. Suppress transmission at siren start. On reserve drop the relays and shed the detectors by 15 minutes or below 6.6 V loaded BAT.
 
-A 7.2 V, 3 Ah pack gives 11.66 Wh after factors of 80% for ageing, 75% accessible capacity and 90% allocation. The 12-hour budget is 0.25 × (19.23 + 1.72) + 11.75 × (0.416 + 0.01) ≈ 10.24 Wh including assumed battery path losses. Actual runtime depends on the pack, temperature and radio duty.
+A 7.2 V, 3 Ah pack gives 11.66 Wh after factors of 80% for ageing, 75% accessible capacity and 90% allocation. The 12-hour budget is 0.25 × (19.23 + 1.72) + 11.75 × (0.416 + 0.01) ≈ 10.24 Wh including assumed battery path losses. That sum counts one siren period of 15 minutes with the detectors on. A repeat of five minutes without detectors takes about 1.33 Wh. After all four repeats about 1.1 Wh are left, so the reserve lasts about three hours in total. Actual runtime depends on the pack, temperature and radio duty.
 
 ## Heat
 
 At the estimated 63 °C enclosure air temperature, 0.90 W in U7 at an assumed installed 50 K/W gives 108 °C. U5 at 1.4 W and 44.2 K/W would reach 125 °C before thermal regulation. Reduce charging first as thermal headroom falls. At 1.60 A the 0.70 V diode allowance gives 1.12 W in D1. LAYOUT separates conductor heating from these device losses.
+
+On watch about 1.5 W stay in the case, and about 2 W while the pack charges. At the assumed 5.1 K/W the air around the pack is then 8–10 °C warmer than the room. The firmware lowers the charging current above 37 °C at the bead and stops at 39.8–44.5 °C, so charging slows down in a room above about 27 °C and may pause above about 30 °C. Measure this in the first closed case.

@@ -1,5 +1,7 @@
 # Fern · Rev B · enclosure drawing inputs
 
+**These were the inputs for the case, not a description of it.** The case that came out of them is 75 × 75 × 26 mm. It clips together, the board has one screw, and there is no slot for hanging it up. Its source, STEP files, build guide and fit test are in the case package. Where the two differ, the case package is right.
+
 All dimensions in mm. Look into the open front, component side toward you, USB down. Origin is the lower left of the laminate on its front surface. X goes right, Y up, Z toward you. Heights are above Z = 0. [Front](build/top.png) · [Rear](build/bottom.png). The PCB, slot paths and assembly coordinates use the same lower-left datum.
 
 ## Board and attachment

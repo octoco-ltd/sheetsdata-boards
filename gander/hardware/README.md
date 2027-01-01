@@ -2,7 +2,7 @@ Design example, not built yet.
 
 # Gander · Rev A
 
-Gander supervises eight indoor alarm loops. It uses Wi-Fi, BLE and an 868 MHz radio. It runs from USB-C or an isolated 12 V adapter. A protected two-cell pack supplies backup power. Read [the operating limits](REQUIREMENTS.md) before choosing a supply or pack. Keep mains off every terminal.
+Gander supervises eight indoor alarm loops. It uses Wi-Fi and an 868 MHz radio. It runs from USB-C or an isolated 12 V adapter. A protected two-cell pack supplies backup power. Read [the operating limits](REQUIREMENTS.md) before choosing a supply or pack. Keep mains off every terminal, and never connect the transformer of an old panel: it usually gives 16 V AC and destroys the board.
 
 ## Open the design
 
@@ -17,13 +17,13 @@ Open `Gander.kicad_pro` in KiCad 10. Keep the local libraries and models beside 
 1. Zip the contents of `gerbers/` together. Include both drill files. Follow [LAYOUT](LAYOUT.md) for the four-layer stack, impedance, rails and via tenting.
 2. Upload [BOM.csv](BOM.csv) and [CPL.csv](CPL.csv) together. Check polarity and rotation in the assembler’s preview against LAYOUT. Leave CL1, CL2, CW2, CW3, RL2 and RW2 empty.
 3. Use the supplied front paste layer. Reflow J10 and solder its four shell tabs. Fit J1–J9, J13, J14 and SW2 by hand or order through-hole assembly. Seat the headers squarely.
-4. Order the loose parts on sheet 1 of Gander.pdf separately. The table gives quantities for one installation. Supply the pack, isolated adapter and USB data cable separately.
+4. Order the loose parts below separately. The table gives quantities for one installation. The pack, supply, siren, cables and tools are in HOWTO.txt of the case package.
 
 |Use|Part|Quantity|
 |---|---|---:|
 |J1–J4|KF2EDGKN-3.5-4P|4|
 |J5–J9|KF2EDGKN-3.5-2P|5|
-|J13|VHR-2N-BK housing and SVH-21T-P1.1 contacts|1 housing, 2 contacts|
+|J13, 0.33–0.82 mm² wire (22–18 AWG)|VHR-2N-BK housing and SVH-21T-P1.1 contacts|1 housing, 2 contacts|
 |J14|PHR-2 housing and SPH-002T-P0.5S contacts|1 housing, 2 contacts|
 |Pack sensor|NTCLE100E3103JB0|1|
 |Detectors|RC0603FR-072K2L and RC0603FR-076K8L|8 of each|

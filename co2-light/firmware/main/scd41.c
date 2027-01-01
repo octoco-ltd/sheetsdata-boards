@@ -1,4 +1,4 @@
-// Sensirion SCD41. Commands and times: SCD4x datasheet v1.7, p.8 to p.11
+// Sensirion SCD41. Commands and times: SCD4x datasheet v1.7, p.8 to p.14
 #include "scd41.h"
 #include "board.h"
 #include "driver/gpio.h"
@@ -49,6 +49,7 @@ esp_err_t scd41_on(uint16_t altitude_m, float offset) {
     ESP_LOGI(TAG, "serial number %02x%02x%02x%02x%02x%02x", s[0], s[1], s[3], s[4], s[6], s[7]);
     ESP_RETURN_ON_ERROR(write_word(0x241d, scd_offset_word(offset)), TAG, "offset");             // set_temperature_offset
     ESP_RETURN_ON_ERROR(write_word(0x2427, altitude_m > 3000 ? 3000 : altitude_m), TAG, "altitude");
+    ESP_RETURN_ON_ERROR(write_word(0x243a, FRESH_AIR_PPM), TAG, "target");                       // set_automatic_self_calibration_target, p.14; 400 without it
     return write_word(0x2416, 1);                                                                // automatic self-calibration on
 }
 esp_err_t scd41_start(void) { return command(0x21b1); }

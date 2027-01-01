@@ -26,11 +26,18 @@ function show(v){
       $('panel').textContent=v.panel.replaceAll('_',' ');
       return;
     }
+    const zones=mask=>Array.from({length:8},(_,i)=>mask&(1<<i)?i+1:'').filter(Boolean).join(', ');
+    const off=Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unavailable'?i+1:'').filter(Boolean).join(', ');
     $('panel').textContent=v.panel.replaceAll('_',' ') + (v.ready?' · ready':'') +
       (v.tamper?' · TAMPER':'')+(v.trouble?' · trouble':'')+(v.siren?' · siren on':'');
-    $('summary').textContent=[v.battery+' mV',v.usb?'USB enabled':'',v.refusal?'Last refusal: '+['','already armed','settings or storage','battery or pack check','tamper','testing','power or zone unavailable','open contact'][v.refusal]:'',v.bypass?'Bypassed: '+Array.from({length:8},(_,i)=>v.bypass&(1<<i)?i+1:'').filter(Boolean).join(', '):'',v.mains?'Mains':'Reserve',v.limited?'Limited':'',
-      v.testing?'Testing pack':v.proof?'Pack checked':'Pack check required',
-      v.cut?'Check siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
+    $('summary').textContent=[
+      v.refusal?'Arming was refused: '+['','it is already armed','settings or storage','the battery is low, missing or has not passed its test','tamper','a test is running','power or a zone is not ready','a door or window is open','the battery is too hot, too cold or its sensor is broken'][v.refusal]:'',
+      ['','The battery is too cold','The battery is too hot','The battery’s temperature sensor is missing or broken','Too warm or too cold to charge the battery for hours'][v.warmth],
+      v.testing?'Testing the battery':v.tested===2?'Battery test failed':!v.proof?'Battery test needed':
+        v.due>7?'Battery test passed':v.due?'Battery test due in '+v.due+(v.due>1?' days':' day'):'Battery test overdue',
+      v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply':'',
+      v.bypass?'Not watched until closed: '+zones(v.bypass):'',off?'Detectors off or warming up: '+off:'',
+      v.cut?'Check the siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
       ...Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unknown'?'':(i+1)+' '+v['z'+(i+1)])].filter(Boolean).join(' · ');
     if($('usb')) $('usb').checked=!!v.usb;
     if(v.log) $('summary').textContent+=' · Recent events: '+v.log.sort((a,b)=>b[0]-a[0]).map(e=>e.join(' ')).join(', ');
@@ -43,34 +50,35 @@ async function refresh(){
 }
 refresh();
 </script>
-<section><h2>Commissioning</h2>
-Setup closes after two minutes. Tests operate real loads. Warn everyone first.
-<p>For a pack check, save the settings first. Reopen setup on battery alone with the siren connected.</p>
-<label>USB data for ten minutes<input type="checkbox" id="usb" onchange="send(this.checked?'usb-on':'usb-off')"></label>
-<button onclick="send('check')">Check pack with siren</button>
+<section><h2>Tests</h2>
+The first setup stays open until you save. After that it closes ten minutes after you hold PAIR. These buttons work the real siren, gate and light, so warn everyone first.
+<p>Test the battery once the settings are saved and then every month. Connect the siren, unplug the power, open setup again and press “Test the battery with the siren”.</p>
+<label>USB data on for ten minutes<input type="checkbox" id="usb" onchange="send(this.checked?'usb-on':'usb-off')"></label>
+<button onclick="send('check')">Test the battery with the siren</button>
 <button onclick="send('bell')">Sound for 1 s</button>
 <button onclick="send('gate')">Pulse gate</button>
 <button onclick="send('light')">Light on</button>
 <button onclick="send('off')">Light off</button></section>
 <form id="form" autocomplete="off">
-<fieldset><legend>Replace settings</legend>
+<fieldset><legend>Settings</legend>
+<p id="kept" hidden>Leave a password, code or key empty to keep the stored one. Type it again if you change the network, server, user or device it belongs to.</p>
 <label>Wi-Fi name<input maxlength="32" required></label>
 <label>Wi-Fi password<input type="password" minlength="8" maxlength="63" required></label>
 <label>MQTT host<input maxlength="96" required></label>
 <label>Port<input type="number" min="1" max="65535" value="1883" required></label>
 <label>MQTT user<input maxlength="48"></label>
 <label>MQTT password<input type="password" maxlength="64"></label>
-<label>New panel code<input type="password" pattern="[0-9]{6,8}" required></label>
+<label>Panel code, 6 to 8 digits<input type="password" pattern="[0-9]{6,8}" required></label>
 <label>Country<input pattern="[A-Z]{2}" maxlength="2" placeholder="ZA" required></label>
 <label>Exit seconds<input type="number" min="0" max="300" value="30" required></label>
 <label>Entry seconds<input type="number" min="0" max="300" value="20" required></label>
 <label>Gate milliseconds<input type="number" min="100" max="5000" value="500" required></label>
-<label>Supply<select><option value="0">USB or mixed</option><option value="1">DC only, USB isolated</option></select></label>
-<label>Max sag in mV<input type="number" min="50" max="800" required></label>
-<label>Max remaining drop in mV<input type="number" min="10" max="300" required></label>
+<label>Power supply<select><option value="0">USB only</option><option value="1">12 V adapter, with or without USB</option></select></label>
+<label>Battery test: largest dip in mV<input type="number" min="50" max="800" value="500" required></label>
+<label>Battery test: largest drop left after 2 s in mV<input type="number" min="10" max="300" value="100" required></label>
 </fieldset>
-<fieldset><legend>EU868 · OTAA</legend>
-<label>Approved antenna and region<input id="radio" type="checkbox"></label>
+<fieldset><legend>LoRaWAN radio, Europe 868 MHz (OTAA)</legend>
+<label>Use it. Antenna and region are checked<input id="radio" type="checkbox"></label>
 <div id="keys" hidden><label>JoinEUI<input pattern="[a-fA-F0-9]{16}"></label>
 <label>DevEUI<input pattern="[a-fA-F0-9]{16}"></label>
 <label>AppKey<input type="password" pattern="[a-fA-F0-9]{32}"></label></div></fieldset>
@@ -84,9 +92,25 @@ for(let i=1;i<=8;i++) $('zones').insertAdjacentHTML('beforeend',
   '<option value="2">Motion</option><option value="3">Always on</option></select></label>'+
   '<label>Entry delay<input type="checkbox"></label><label>Home<input type="checkbox"></label>'+
   '<label>Warm-up seconds<input type="number" min="0" max="240" value="60" required></label></fieldset>');
+const all=()=>[...$('form').querySelectorAll('input,select')];
+async function load(){
+  try{
+    const res=await fetch('/do',{method:'POST',headers:{'X-Gander':'1'},body:'settings'});
+    if(!res.ok) throw 0;
+    const stored=await res.json();
+    if(!stored.length) return;
+    all().forEach((el,i)=>{
+      if(el.type==='checkbox') el.checked=!!stored[i]; else el.value=stored[i];
+      if(el.type==='password'){el.required=false;el.placeholder='unchanged'}
+    });
+    $('kept').hidden=false;
+    $('radio').onchange();
+  }catch{setTimeout(load,2000)}
+}
+load();
 $('form').onsubmit=e=>{
   e.preventDefault();
-  const fields=[...$('form').querySelectorAll('input,select')].filter(el=>!el.closest('[hidden]'));
+  const fields=all().filter(el=>!el.closest('[hidden]'));
   send(fields.map(el=>el.type==='checkbox'?Number(el.checked):el.value).join('\n')+'\n');
   window.scrollTo(0,0);
 };

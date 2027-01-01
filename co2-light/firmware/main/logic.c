@@ -1,4 +1,8 @@
 #include "logic.h"
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 static uint32_t passed(uint32_t now, uint32_t since) { return now - since; }
 
@@ -16,11 +20,12 @@ int dial_count_calm(int before, int ppm) {
     return n;
 }
 void dial_draw(int count, bright_t b, rgb_t out[LIGHTS]) {
-    // up to 1000 ppm (7 lights) green, up to 2000 (17) amber, above red; the length says the same
+    // below 1000 ppm (6 lights) green, from 1000 amber, from 2000 (17 lights) red, as Germany's environment agency divides indoor air
     const rgb_t green = {0, 255, 30}, amber = {255, 100, 0}, red = {255, 0, 0}, dark = {0, 0, 0};
-    const rgb_t c = count <= 7 ? green : count <= 17 ? amber : red;
+    rgb_t c = count <= 6 ? green : count <= 16 ? amber : red;
+    if (b == BRIGHT_EVENING) c = (rgb_t){c.r * EVENING_PART / 255, c.g * EVENING_PART / 255, c.b * EVENING_PART / 255};
     for (int i = 0; i < LIGHTS; i++) out[i] = b != BRIGHT_OFF && i < count ? c : dark;
-    lights_fit(out, b == BRIGHT_EVENING ? BUDGET_EVENING_UA : BUDGET_DAY_UA);
+    lights_fit(out, lights_budget(b, 0));
 }
 uint32_t lights_current(const rgb_t l[LIGHTS]) {
     uint32_t sum = 0;
@@ -38,6 +43,11 @@ void lights_fit(rgb_t l[LIGHTS], uint32_t limit_ua) {
     }
 }
 
+uint32_t lights_budget(bright_t b, unsigned darker) {
+    const uint32_t idle = LIGHTS * LIGHT_IDLE_UA;
+    return idle + (((b == BRIGHT_EVENING ? BUDGET_EVENING_UA : BUDGET_DAY_UA) - idle) >> darker);
+}
+
 // ---- start
 start_t start_choice(uint32_t held_ms) {
     if (held_ms >= STUCK_AFTER_MS) return START_LID_STUCK;      // nobody holds it that long: run as usual and show it
@@ -45,6 +55,10 @@ start_t start_choice(uint32_t held_ms) {
 }
 
 // ---- lid
+void lid_init(lid_t *l, bool closed, start_t start, uint32_t now) {
+    const bool stuck = closed && start == START_LID_STUCK;
+    *l = (lid_t){.raw = closed, .down = stuck, .stuck = stuck, .raw_since = now, .down_since = now};
+}
 lid_event_t lid_step(lid_t *l, bool closed, uint32_t now) {
     if (closed != l->raw) { l->raw = closed; l->raw_since = now; }
     if (l->raw != l->down && passed(now, l->raw_since) >= 30) {   // 30 ms the same: it means it
@@ -127,6 +141,72 @@ bool health_step(health_t *h, bool measuring, bool new_reading, uint32_t now) {
     if (passed(now, h->last_good) < SENSOR_SILENT_MS) return false;
     h->last_good = now;
     return true;
+}
+
+// ---- value
+value_state_t value_step(value_t *v, bool reading, bool failed, uint32_t now) {
+    if (reading) { v->state = VALUE_GOOD; v->at = now; }
+    else if (failed) v->state = VALUE_FAULT;
+    else if (v->state == VALUE_GOOD && passed(now, v->at) >= VALUE_OLD_MS) v->state = VALUE_NONE;
+    return v->state;
+}
+int values_text(char *to, size_t size, value_state_t state, const reading_t *r, uint32_t age_s) {
+    if (state != VALUE_GOOD) return snprintf(to, size, "{\"state\":\"%s\",\"co2_ppm\":null}\n", state == VALUE_FAULT ? "sensor fault" : "no reading yet");
+    return snprintf(to, size, "{\"state\":\"ok\",\"co2_ppm\":%d,\"temperature_c\":%.1f,\"humidity_percent\":%.0f,\"age_s\":%u}\n", r->ppm, r->celsius, r->humidity, (unsigned)age_s);
+}
+
+// ---- radio
+uint32_t message_us(size_t bytes) {              // 94 bytes round it: Wi-Fi 46, LLC 8, IP and TCP 40. Symbols of 4 us carry 24 bits
+    return 20 + 4 * (uint32_t)((22 + 8 * (bytes + 94) + 23) / 24);
+}
+uint32_t join_pause(uint32_t before, uint32_t online_ms) {
+    if (!before || online_ms >= 4 * 3600000u) return JOIN_PAUSE_MS;
+    return before >= JOIN_PAUSE_MAX / 2 ? JOIN_PAUSE_MAX : 2 * before;
+}
+
+// ---- settings
+bool form_field(const char *body, const char *name, char *to, size_t size) {
+    const size_t w = strlen(name);
+    for (const char *p = body; p; p = strchr(p, '&'), p = p ? p + 1 : NULL) {
+        if (strncmp(p, name, w) || p[w] != '=') continue;
+        size_t n = 0;
+        for (p += w + 1; *p && *p != '&'; p++) {
+            char c = *p == '+' ? ' ' : *p;
+            if (*p == '%') {
+                if (!isxdigit((unsigned char)p[1]) || !isxdigit((unsigned char)p[2])) return false;
+                c = (char)strtol((char[]){p[1], p[2], 0}, NULL, 16); p += 2;
+            }
+            if (!c || n + 1 >= size) return false;
+            to[n++] = c;
+        }
+        to[n] = 0;
+        return true;
+    }
+    return false;
+}
+const char *settings_from_form(const char *body, const settings_t *old, settings_t *to) {
+    char number[16], *end; *to = (settings_t){0};
+    if (!form_field(body, "ssid", to->ssid, sizeof to->ssid)) return "The name of the network can have 32 characters at most.";
+    if (!form_field(body, "password", to->password, sizeof to->password)) return "The password can have 63 characters at most.";
+    const size_t l = strlen(to->password);
+    if ((l && l < 8) || l > 63) return "The password must have 8 to 63 characters.";
+    if (!l && !strcmp(to->ssid, old->ssid)) memcpy(to->password, old->password, sizeof to->password);     // left empty: keep the stored one
+    if (!form_field(body, "altitude", number, sizeof number) || !isdigit((unsigned char)number[0])) return "Please give your height above sea level in metres, 0 to 3000.";
+    const long a = strtol(number, &end, 10);
+    if (*end || a > 3000) return "The height above sea level must be a whole number of metres, 0 to 3000.";
+    to->altitude = (uint16_t)a;
+    if (!form_field(body, "offset", number, sizeof number) || !isdigit((unsigned char)number[0])) return "The temperature correction must be 0 to 20 degrees.";
+    to->offset = strtof(number, &end);
+    return *end || to->offset > 20 ? "The temperature correction must be 0 to 20 degrees." : NULL;
+}
+int setup_text(char *to, size_t size, const char *html, const settings_t *s) {
+    char name[6 * 32 + 1], height[8] = "", *w = name;              // a network can have any name, also one that looks like HTML
+    for (const char *p = s->ssid; *p; p++) {
+        if (strchr("&<>\"'", *p)) w += snprintf(w, sizeof name - (size_t)(w - name), "&#%d;", *p); else *w++ = *p;
+    }
+    *w = 0;
+    if (s->altitude != ALTITUDE_UNKNOWN) snprintf(height, sizeof height, "%u", s->altitude);
+    return snprintf(to, size, html, height, name, s->password[0] ? "stored; leave empty to keep it" : "", s->offset);
 }
 
 // ---- limiter

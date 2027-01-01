@@ -21,7 +21,7 @@ for before, after, case in faults:
     (folder/'lora.cpp').write_text(original.replace(before, after, 1))
     sp.run(['c++','-std=c++20','-DRADIOLIB_STATIC_ONLY=1','-Itest','-I'+str(folder),
             '-Imain','-Icomponents/RadioLib/src','test/radio.cpp',folder/'messages.o',
-            folder/'libradiolib.a','-o',folder/'mutant'],check=True)
+            folder/'libRadioLib.a','-o',folder/'mutant'],check=True)
     (folder/'lora.cpp').unlink()
     result=sp.run([folder/'mutant',case],cwd=folder,capture_output=True,timeout=15)
     assert result.returncode and b'assert' in result.stderr.lower(), (before,result.stderr)

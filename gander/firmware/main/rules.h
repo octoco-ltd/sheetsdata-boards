@@ -11,7 +11,11 @@ typedef enum {
     TICK, ARM_AWAY, ARM_HOME, DISARM, DENIED, DELAYED, INSTANT,
     ROUND_CLOCK, TAMPER, RESET, GATE, LIGHT_ON, LIGHT_OFF, TEST_BELL, CLEAR, DETAILS, USB_ON, USB_OFF
 } Action;
-typedef enum { TRIGGER = 1, SABOTAGE, LOST, LOW, ARMED, UNSET, WRONG, FAULT, RESTORED, BYPASS, REFUSED, CLEARED, ALIVE } Reason;
+typedef enum { TRIGGER = 1, SABOTAGE, LOST, LOW, ARMED, UNSET, WRONG, FAULT, RESTORED, BYPASS, REFUSED, CLEARED, ALIVE, DUE } Reason;
+// The last battery test with the siren. A failed one stops arming, an old one only warns.
+typedef enum { UNTESTED, PASSED, FAILED } Test;
+// The battery at its temperature sensor. IDLE: too long outside the charging range.
+typedef enum { FINE, COLD, HOT, NO_SENSOR, IDLE } Warmth;
 typedef struct {
     char name[25];
     uint8_t kind, delay, home, warm;
@@ -25,7 +29,7 @@ typedef struct {
     uint64_t join_eui, dev_eui;
     char country[3];
     uint16_t sag_mv, recovery_mv;
-    bool radio, dc_only;
+    bool radio, dc_only; // dc_only: a 12 V adapter is fitted, with or without USB
 } Settings;
 typedef struct {
     Line stable, last;
@@ -63,12 +67,16 @@ typedef struct {
     uint8_t restarts;
     uint16_t deferred;
     uint64_t lost; // logical time of the mains failure, 0 if its age is unknown
+    // Added in 1.1. Older journals end here.
+    uint64_t due; // logical time of the next battery test, 0 for now
+    uint8_t pack_test, reminded;
+    bool floor; // SYS was too low for the siren, until a reading says otherwise
 } Journal;
 typedef struct {
     uint16_t ma, dpm;
 } Limit;
 typedef struct {
-    bool valid, usb, dc_only;
+    bool valid, usb, dc_only, guarded; // guarded: charging ends with the charger's watchdog
     uint8_t pd0, pd1, status, phase, ts_status, fault[2];
     int bus, bat, sys, ts, ibus, ibat;
     uint64_t at;
@@ -77,11 +85,14 @@ typedef struct {
     uint64_t since, good_since, dip_since;
     uint32_t source;
     int baseline;
-    bool deficit;
+    bool deficit, held, outside;
+    uint8_t warmth;
 } Supply;
 typedef struct {
     Limit limit;
     bool slow, pack, mains, charge, qualified, deficit, low, floor;
+    uint8_t warmth;
+    bool outside; // too warm or too cold to charge
 } Budget;
 typedef struct {
     Mode mode;
@@ -95,6 +106,7 @@ typedef struct {
     uint8_t refusal;
     bool rescue;
     bool usb, chirp, power_led, arm_led, limited, cut, testing, pack, floor;
+    uint8_t warmth, days, tested; // days until the next battery test
 } View;
 
 int median(int values[9]);
@@ -105,8 +117,8 @@ void step(Machine *m, const Settings *s, Action a, unsigned zone, bool ready, ui
 bool guarded(Mode state);
 bool bell_allowed(const Machine *m, uint64_t now);
 void indications(View *v, uint64_t now, bool confirm);
-Limit contract(const Sample *s);
-Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, bool proven);
+Limit contract(const Sample *s, bool held);
+Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t tested);
 void record(Journal *j, Reason why, unsigned zone, const View *v);
 const Event *priority(const Journal *j);
 bool acknowledge(Journal *j, uint32_t seq);
@@ -129,7 +141,8 @@ const char *reason_name(Reason reason);
 int state_json(char *dst, size_t cap, const View *v);
 int discover(char *topic, size_t cap, char *body, size_t size, const char *id,
              const Settings *s, unsigned index);
-bool parse_settings(char *body, Settings *settings, char code[9]);
+bool parse_settings(char *body, const Settings *stored, Settings *settings, char code[9]);
+int settings_json(char *dst, size_t cap, const Settings *settings);
 Action command(char *body, char code[9]);
 bool digits(const char *code);
 

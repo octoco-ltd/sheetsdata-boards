@@ -43,7 +43,7 @@ def simulate(vport, radio, frame, sensor=SENSOR_PK, lit=17, colours=2, i8=IN_LIM
 if __name__ == "__main__":
     print(f"Radio supply {0.8*(1+69.8/22.1):.3f} V\n")
     print("-- What the port sees (mA) --")
-    print(f"U8 never lets more than {IN_LIMIT[2]:.0f} mA through: {100*(1-IN_LIMIT[2]/PORT):.0f} % below the 500 mA of a USB 2.0 port, whatever the firmware does")
+    print(f"U8 never lets more than {IN_LIMIT[2]:.0f} mA through: {100*(1-IN_LIMIT[2]/PORT):.0f} % below the 500 mA of a USB 2.0 port. That holds for what lasts, not for the short peak at plugging in, which the capacitors before U8 cause")
     print(f"U8 always lets at least {IN_LIMIT[0]:.0f} mA through; what lasts must stay below that\n")
     print(f"{'state that may last (fuse at its worst, 0.29 ohm)':58s} {'4.75 V':>7s} {'4.50 V':>7s}")
     for name, r, s in (("sending without a break at 15 dBm, sensor resting", RADIO, SENSOR_AVG), ("sending without a break at 19 dBm (not allowed)", RADIO_FULL, SENSOR_AVG), ("sensor at its peak, radio listening", RX, SENSOR_PK)):
@@ -52,11 +52,11 @@ if __name__ == "__main__":
         t = [buck(r, rail(v)) + SENSOR_PK + LED_BUDGET for v in (4.75, 4.5)]; print(f"{name:58s} {t[0]:7.0f} {t[1]:7.0f}")
 
     print("\n-- Average at 5 V --")
-    for label, r, led in (("night, dial off", IDLE, 0), ("5 green lights", IDLE, 10.5+5*LED_CH), ("always listening, light budget used up", RX, LED_BUDGET)):
+    for label, r, led in (("night, dial off", IDLE, 0), ("5 green lights (green 255, blue 30 of 255)", IDLE, 10.5+5*LED_CH*285/255), ("always listening, light budget used up", RX, LED_BUDGET)):
         t = buck(r, 4.9)+SENSOR_AVG+led; print(f"{label:44s} {t:5.0f} mA {t*5:5.0f} mW")
 
     print("\n-- The lights pulse: every colour is fully on or off, 1000 times a second (SK6805-EC20 p.6) --")
-    for lit, col, nm in ((6, 1, "900 ppm, 6 green"), (11, 2, "1400 ppm, 11 amber"), (17, 2, "2000 ppm, 17 amber"), (21, 1, "2400 ppm, 21 red")):
+    for lit, col, nm in ((6, 1, "900 ppm, 6 green"), (11, 2, "1400 ppm, 11 amber"), (16, 2, "1950 ppm, 16 amber"), (17, 1, "2000 ppm, 17 red"), (21, 1, "2400 ppm, 21 red")):
         pk = lit*col*LED_CH+N*LED_IDLE; d = min(1, (LED_BUDGET-N*LED_IDLE)/(lit*col*LED_CH)); a = min(LED_BUDGET, pk)
         w = "" if pk <= LED_LIMIT[0] else f"; lowest supply {simulate(4.5, RX, 0, SENSOR_AVG, lit, col, cled=9.9e-6)[1]:.1f} V without C44, {simulate(4.5, RX, 0, SENSOR_AVG, lit, col)[1]:.2f} V with it"
         print(f"{nm:22s} average {a:3.0f} mA, at one instant {pk:3.0f} mA if all pulse in step (on for {d:.0%}){w}")
@@ -80,7 +80,7 @@ if __name__ == "__main__":
         print(f"  {nm}: {R:.0f} k, 500 mA at most, sure to give {A(R*1.01)[0]:.0f} mA, still {need-A(R*1.01)[0]:.0f} short{w}")
     print(f"  a larger reservoir: {miss:.0f} mA for {SENSOR_LASTS:.2f} s out of 0.5 V is {miss*SENSOR_LASTS/0.5:.0f} mF: a supercapacitor, no chip part")
     print(f"  a switching regulator for the sensor too: {buck(SENSOR_PK, rail(4.5)):.0f} instead of {SENSOR_PK} mA, still {need-SENSOR_PK+buck(SENSOR_PK, rail(4.5))-IN_LIMIT[0]:.0f} short, and its ripple beside a sensor that allows 30 mV")
-    print("  so it is a rule for the firmware: stop the sensor (0.5 s, SCD4x p.8) before a page, an update or Wi-Fi setup, start it afterwards")
+    print("  so it is a rule for the firmware: pages leave in pieces of 0.5 ms at most, 25 ms apart; before it joins a network or opens the set-up it stops the sensor (0.5 s, SCD4x p.8) and starts it again afterwards")
 
     print("\n-- Start-up --")
     q = lambda c, v: c*v

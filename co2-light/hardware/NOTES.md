@@ -4,23 +4,25 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 
 ## Requirements
 
-**What it is.** A round light for the desk, 69 mm across and 24 mm high, on a USB-C cable. A dial of 21 lights shows how stale the air is: every light is 100 ppm of CO2, from 400 to 2400. Green up to 1000 ppm, amber up to 2000, red above that: the three bands of the German environment agency (UBA guideline values, 2008). The length of the dial says the same as its colour, so it also works for people who can't tell red from green.
+**What it is.** A round light for the desk, 69 mm across and 24 mm high, on a USB-C cable. A dial of 21 lights shows how stale the air is: every light is 100 ppm of CO2, from 400 to 2400. Green below 1000 ppm, amber from 1000, red from 2000: the three bands of the German environment agency (UBA guideline values, 2008). The length of the dial says the same as its colour, so it also works for people who can't tell red from green.
 
-**What it does.** The firmware compiles and its rules are tested on a computer; it hasn't run on a board yet.
+**What it does.** The firmware's rules are tested on a computer.
 - Works on its own as soon as it has power. No account, no app, no network needed.
-- The lid is the button: press for brightness (day, evening, off), hold to set up Wi-Fi, hold it while plugging in and let go after a few seconds to load firmware. If it jams, the light still works and shows it.
-- On a computer that goes to sleep it goes dark: lights, radio and sensor off, about 0.8 mA by estimate (USB allows 2.5 mA). It can only know this if it has seen the computer awake. **Plugged into a computer that already sleeps, it takes it for a charger and keeps running, which the USB rules don't allow.** Many small USB lights do the same; we say it.
-- With Wi-Fi: a small page on the device itself, and values for a home system. The radio may be off for good.
+- The lid is the button: press for brightness (day, evening, off), hold it for three seconds to set the height above sea level and Wi-Fi, hold it while plugging in and let go after a few seconds to load firmware. If it jams, the light still works and shows it.
+- If the sensor doesn't answer for 20 seconds, the arc goes out and one light blinks. It never keeps an old number.
+- On a computer that goes to sleep it goes dark: lights, radio and sensor off, about 0.8 mA (USB allows 2.5 mA). It can only know this if it has seen the computer awake. **Plugged into a computer that already sleeps, it takes it for a charger and keeps running, which the USB rules don't allow.** So use a phone charger for every day.
+- With Wi-Fi: a small page on the device itself, and values for a home system. The radio may be off for good. Bluetooth isn't used.
 
 **Limits**
 
 | | |
 |---|---|
-| Accuracy (SCD4x v1.7, p.3) | ±(50 ppm + 2.5 %) up to 1000 ppm, so ±75 ppm at 1000: less than one light. ±(50 ppm + 3 %) up to 2000: ±110 ppm, about one light |
+| Accuracy (SCD4x v1.7, p.3) | ±(50 ppm + 2.5 %) up to 1000 ppm, so ±75 ppm at 1000: less than one light. ±(50 ppm + 3 %) up to 2000: ±110 ppm, about one light. ±(40 ppm + 5 %) above: ±160 ppm at 2400 |
 | Speed (p.3) | 63 % of a step in 60 s at best; the case must not make it slower |
-| Calibration (p.4) | corrects itself if it meets fresh air (400 ppm) about once a week. In a room that is never aired it slowly drifts |
-| Surroundings | indoors, 0 to 40 °C, not in the sun. Not a safety device: Sensirion rules that out |
-| Supply | a USB port or charger that gives 500 mA at 4.5 to 5.5 V. **Not a hub without its own supply:** that gives 100 mA. After plugging in it draws 120 to 155 mA for a millisecond, then waits with lights, sensor and radio until it has seen the computer for a second (or two seconds have passed without one). It can't know whether the computer has *accepted* it: the module's USB part doesn't tell the firmware |
+| Calibration (p.4, p.13–14) | corrects itself if it meets fresh air about once a week and measures for at least four hours in one piece. The firmware sets the target to 430 ppm, today's outdoor air. In a room that is never aired it slowly drifts |
+| Height above sea level (p.11–12) | must be set. Without it the light reads about 1 % too low for every 100 m, by the gas law |
+| Surroundings | a dry room, 0 to 40 °C, not in the sun. The case has openings for the air, so no drinks, steam or rain. Not a safety device: Sensirion rules that out |
+| Supply | a phone charger with 5 V and at least 1 A. **Not a hub, and a computer's port only to load firmware:** the light doesn't agree on its current with the computer, so a port may give it only 100 mA. After plugging in it draws 120 to 155 mA for a millisecond, then waits with lights, sensor and radio until it has seen the computer for a second (or two seconds have passed without one). It can't know whether the computer has *accepted* it: the module's USB part doesn't tell the firmware |
 
 **Power budget** (mA from USB, port at 4.5 V, fuse at its worst; `calc/power.py`)
 
@@ -31,14 +33,14 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 | Radio sending without a break, sensor stopped | 284 |
 | Sensor at its peak (up to 0.4 s in every 5), radio listening | 326 |
 | Both at once: allowed for 0.5 ms in every 20, the rest comes from a reservoir on the board | 471 |
-| **What the board takes at most, set by hardware, whatever the firmware does** | **449** |
+| **Where the limiter behind the plug cuts in: 351 at least, 449 at most** | **449** |
 | What a USB 2.0 port gives | 500 |
 
 **What follows from this**
-1. A current limiter right behind the plug (351 to 449 mA). Even with broken firmware the port keeps 10 % in hand.
+1. A current limiter right behind the plug (351 to 449 mA). It holds what lasts, also if the firmware has a fault. It doesn't catch the first millionths of a second: when you plug in, the small capacitors before it charge with a short peak of a few amperes, and a short circuit before the limiter is left to the fuse and the charger.
 2. The radio gets a switching regulator. With a plain one, radio and sensor alone would need 587 mA.
-3. A 330 µF reservoir carries short radio messages while the sensor is at its peak, not a web page: the sensor may draw its 205 mA for 0.4 s. No cheap part changes that (`calc/power.py` tries four), so **the firmware stops the sensor before it serves a page, loads an update or sets up Wi-Fi.** If it ever fails to, a board with the worst parts restarts cleanly; the port sees nothing.
-4. The lights share 50 mA on average. For a moment they draw 180 mA, because each switches fully on and off a thousand times a second; 100 µF beside them covers that: 4.25 V at worst, about 3.7 V while radio and sensor are both busy; they need 3.5 V. All 21 in red give about 0.6 candela, by estimate 300 cd/m² behind white plastic, like a computer screen.
+3. A 330 µF reservoir carries short radio messages while the sensor is at its peak, not a web page: the sensor may draw its 205 mA for 0.4 s. No cheap part changes that (`calc/power.py` tries four), so **the firmware sends its pages in pieces of at most 0.5 ms, 25 ms apart, and stops the sensor before it joins a network or sets up Wi-Fi.** The radio's own short messages can't be held back. If they ever come too close together, the supply dips, and U9 restarts the module.
+4. The lights share 50 mA on average. For a moment they draw 170 mA, because each switches fully on and off a thousand times a second; 100 µF beside them covers that: 4.27 V at worst, about 3.7 V while radio and sensor are both busy; they need 3.5 V. All 21 in red give about 0.6 candela, about 300 cd/m² behind white plastic, like a computer screen.
 5. Firmware switches 802.11b off and limits the transmit power to 15 dBm, for Bluetooth too. The datasheet gives no current for the older modes at that power: **measure this on the first board.**
 
 ## Design rules
@@ -51,23 +53,23 @@ Each rule has its source and the number we use. Page numbers are those of the ma
 |---|---|---|---|
 | P1 | The radio's supply must deliver at least 0.5 A at 3.0–3.6 V | ESP32-C6-MINI-1 p.26 (SD) | 1 A regulator, 3.327 V. With 1 % resistors and ±1.25 % reference: 3.24 to 3.42 V |
 | P2 | Output: 10 µH, 22 µF, 69.8 k over 22.1 k | LMR54410 p.19, Table 8-1 (SD) | the same. V = 0.8 × (1 + 69.8 / 22.1) |
-| P3 | Input: 2.2 µF plus 100 nF directly at VIN and GND | LMR54410 p.22, p.25 (SD) | C2 (100 nF) within 2 mm, C1 within 4 mm, on the same side as U3 |
+| P3 | Input: 2.2 µF plus 100 nF directly at VIN and GND | LMR54410 p.22, p.25 (SD) | C2 (100 nF) 1.8 mm and C1 3.2 mm from VIN, on the same side as U3. C2's ground pad is 4.5 mm from U3's, over the ground plane |
 | P4 | Inductor must saturate above the highest current limit | LMR54410 p.21; limit 1.9 A p.6; inductor 1.95 A p.12 (SD) | margin only 3 %, but our real peak is 0.44 A |
-| P5 | Switch node short; feedback resistors at the FB pin, away from switch node and inductor; ground plane below | LMR54410 p.25–26 (SD) | switch node under 5 mm long, R7 and R8 within 3 mm of pin 3, 7 mm from the switch node |
+| P5 | Switch node short; feedback resistors at the FB pin, away from switch node and inductor; ground plane below | LMR54410 p.25–26 (SD) | switch node under 5 mm long, R7 and R8 within 3 mm of pin 3, 4.7 mm from the switch node |
 | P6 | Module: 22 µF and 100 nF at pin 3 | ESP32-C6-MINI-1 p.40 (SD) | C16, C17 on the top side straight above pin 3, two vias each, within 3 mm |
-| P7 | The sensor's supply must not move more than 30 mV because of other loads; own LDO recommended | SCD4x v1.7 p.4, p.5 (out) | U4 (TPS7A2033) feeds the sensor and its two pull-ups, nothing else. It passes 0.002 to 0.003 % at 1 kHz (95 dB at 20 mA, 92 dB at 300 mA) and at most 0.1 % at 100 kHz (60 dB at 300 mA), typical figures with 1 V of headroom (p.7): a 0.5 V dip on 5V becomes 0.5 mV or less. The step response has no published figure for our case: measure at TP8. |
-| P8 | Sensor peak 205 mA must be available | SCD4x v1.7 p.4 (SD) | 300 mA LDO, limit 360 mA at least; needs 0.145 V at 300 mA (TPS7A20 p.6–7, SD), so it holds 3.3 V down to 3.45 V on 5V. |
-| P9 | VDD and VDDH joined close to the sensor | SCD4x v1.7 p.5 (SD) | on the island, within 5 mm |
+| P7 | The sensor's supply must not move more than 30 mV because of other loads; own LDO recommended | SCD4x v1.7 p.4, p.5 (out) | U4 (TPS7A2033) feeds the sensor and its two pull-ups, nothing else. It passes 0.002 to 0.003 % at 1 kHz (95 dB at 20 mA, 92 dB at 300 mA) and at most 0.1 % at 100 kHz (60 dB at 300 mA), typical figures with 1 V of headroom (p.7), so a 0.5 V dip on 5V becomes about 0.5 mV. While radio and sensor are both busy the headroom is only 0.4 V and more comes through. The datasheet has no figure for that: measure at TP8. |
+| P8 | Sensor peak 205 mA must be available | SCD4x v1.7 p.4 (SD) | 300 mA LDO, limit 360 mA at least; needs 0.145 V at 300 mA (TPS7A20 p.6–7, SD), so it holds 3.3 V down to about 3.5 V on 5V, with full accuracy from 3.6 V. |
+| P9 | VDD and VDDH joined close to the sensor | SCD4x v1.7 p.5 (SD) | on the island. The two pins are 8 mm apart, on opposite sides of the sensor |
 | P10 | The LDO must be made for ceramic capacitors | TPS7A20 p.5: 1 to 200 µF, up to 100 mΩ; p.27: ceramic recommended (SD) | C10, C12 (10 µF each), C11. No bypass capacitor needed (p.23). The SPX3819 of stage 1 names only aluminium and tantalum (its p.7). |
-| P11 | Little current before the computer has accepted the device; at most 10 µF at the plug, otherwise limit the inrush | TPS2553 p.23–24, on the USB rules (SD); USB 2.0 §7.2.4.1 | 4.6 µF before U8. Rail, reservoir (150 Ω) and U3 start together: **120 to 155 mA for about 1 ms**, 21 to 59 µC above 100 mA; USB's yardstick is 50 µC. The version before drew 116. Lights, sensor and radio stay off. |
+| P11 | Little current before the computer has accepted the device; at most 10 µF at the plug, otherwise limit the inrush | TPS2553 p.23–24, on the USB rules (SD); USB 2.0 §7.2.4.1 | 4.6 µF before U8. Rail, reservoir (150 Ω) and U3 start together: **120 to 155 mA for about 1 ms** with the typical ramp times, 21 to 59 µC above 100 mA; USB's yardstick is 50 µC. The version before drew 116. Lights, sensor and radio stay off. |
 | P12 | Plugging in rings: a 1 to 2 µH cable into bare ceramic capacitors reaches 8.4 to 9.0 V | own, `calc/power.py` | F1 (0.09 Ω or more) and the damper 1 Ω + 4.4 µF: 5.7 to 6.2 V; 6.5 V with a cable of 0.05 Ω. U8 may see 7 V (TPS2553 p.5). |
-| P13 | The port must never see more than it gives, whatever the firmware does | own; TPS2553 p.21 Table 9-2 (SD) | U8 with 66.5 kΩ: 351 / 397 / 449 mA, 10 % below 500 mA |
-| P14 | What lasts must stay below the lowest limit of U8 | `calc/power.py` | 326 mA at most, port at 4.5 V, fuse at its worst: as long as the firmware stops the sensor before it sends for longer than 0.5 ms |
-| P15 | Radio and sensor may overlap for a moment only | SCD4x v1.7 p.4, footnote 11: 205 mA is a *sustained* current, by its average up to 0.44 s in 5 s; `calc/power.py`; U3 is specified from 4.0 V and switches off at 3.65 V at the latest (LMR54410 p.4, p.5, SD) | C42 through D22: 0.5 ms of sending every 20 ms, 3.74 V at worst. Longer: the radio restarts cleanly (U9), the port sees nothing. |
+| P13 | What lasts must stay below 500 mA, also if the firmware has a fault | own; TPS2553 p.21 Table 9-2 (SD) | U8 with 66.5 kΩ: 351 / 397 / 449 mA. It limits what comes after it, not the short peak at plugging in |
+| P14 | What lasts must stay below the lowest limit of U8 | `calc/power.py` | 326 mA at most, port at 4.5 V, fuse at its worst: as long as the firmware sends no longer than 0.5 ms at a time while the sensor measures |
+| P15 | Radio and sensor may overlap for a moment only | SCD4x v1.7 p.4, footnote 11: 205 mA is a *sustained* current, by its average up to 0.44 s in 5 s; `calc/power.py`; U3 is specified from 4.0 V and switches off at 3.65 V at the latest (LMR54410 p.4, p.5, SD) | C42 through D22: 0.5 ms of sending every 20 ms, 3.74 V at worst (`calc/power.py`). U3 is specified from 4.0 V, so for that moment its output may sag a little. Longer: U9 restarts the module. |
 | P19 | R19 must survive C42 failing as a short | Yageo RC1206 | 0.20 W, 1206 takes 0.25 W. |
-| P16 | A fault between plug and limiter must not draw 3 A | own | F1: holds 0.75 A, opens at 1.5 A, 16 V, 0.29 Ω at most (1206L p.1, out). |
+| P16 | A fault between plug and limiter must not last | own | F1: holds 0.75 A, opens at 1.5 A, 16 V, 0.29 Ω at most (1206L p.1, out). It is a slow fuse that works by heat, 0.2 s at 8 A: the charger's own protection comes first. |
 | P17 | R1 must survive every plug-in | Vishay 20043 p.5: about 200 W for 10 µs (out) | 12 W, 43 µJ (`calc/power.py`). |
-| P18 | Clean restart after a dip or a quick unplugging | Espressif schematic checklist (out) | U9 at 2.89 to 2.97 V, 140 ms (APX803S p.3, SD). Not the 3.08 V version: our supply may be 3.24 V and dips 46 mV when the radio starts. |
+| P18 | Clean restart after a dip or a quick unplugging | Espressif schematic checklist (out) | U9 at 2.89 to 2.97 V, 140 ms (APX803S p.3, SD). Not the 3.08 V version: our supply may be 3.24 V and dips 46 mV when the radio starts. Between 2.97 and 3.0 V the module is just below its own minimum and U9 doesn't act yet. |
 
 P12 assumes capacitors keep 70 % of their value at 5 V. **Check with an oscilloscope on the first board.**
 
@@ -75,17 +77,17 @@ P12 assumes capacitors keep 70 % of their value at 5 V. **Check with an oscillos
 
 | # | Rule | Source | What we use |
 |---|---|---|---|
-| L1 | Supply 3.5–5.5 V, 5 mA per colour, 0.5 mA idle, **each colour fully on or off 1000 times a second** | SK6805-EC20 p.6 (SD) | 17 amber lights in step: 180 mA for a moment, 50 mA on average. C44 (100 µF) feeds the peaks: 4.25 V at worst, about 3.7 V while radio and sensor are both busy; without it 2.8 V. |
+| L1 | Supply 3.5–5.5 V, 5 mA per colour, 0.5 mA idle, **each colour fully on or off 1000 times a second** | SK6805-EC20 p.6 (SD) | 16 amber lights in step: 170 mA for a moment, 50 mA on average. C44 (100 µF) feeds the peaks: 4.27 V at worst, about 3.7 V while radio and sensor are both busy; without it 2.9 V. |
 | L2 | A "1" on the data line needs 0.6 × VDD | SK6805-EC20 p.6 (SD) | 3.30 V at 5.5 V supply; the C6 guarantees 0.8 × 3.3 = 2.64 V (p.26). So a level shifter |
 | L3 | The shifter must accept 2.64 V | SN74LV1T34 SCLS743E p.6: 2.11 V (out) | 0.53 V margin |
 | L4 | One capacitor at every light; about 500 Ω in the data line | SK6805-EC20 p.9 (SD) | 100 nF each, 470 Ω at the first |
-| L5 | Never more than 150 mA, whatever the firmware does | TPS2553 p.7: 210 kΩ gives 110 / 130 / 150 mA (SD) | R9 within 3 mm of pin 5 (p.25). The 1 % resistor adds about 1 %. C44 fills in 5.4 ms; U5 may report a fault after 3 ms (p.7), so the firmware ignores it for 20 ms |
+| L5 | What lasts stays below about 150 mA, also if the firmware has a fault | TPS2553 p.7: 210 kΩ gives 110 / 130 / 150 mA (SD) | R9 within 3 mm of pin 5 (p.25). The 1 % resistor adds about 1 %. C44 fills in 5.4 ms; U5 may report a fault after 3 ms (p.7), so the firmware ignores it for 20 ms |
 | L6 | Firmware limit well below the switch's lowest limit | own | 50 mA on average (it was 90). |
 | L7 | Off during start-up: the control pin must not be pulled up at reset | Espressif schematic checklist, table of pin states (out) | IO3; IO18 to IO23 *are* pulled up at reset, 45 kΩ (p.26) against 10 kΩ would still be safe, 100 kΩ would not |
 | L8 | Pads 0.8 × 0.7 mm, 0.5 mm apart | SK6805-EC20 p.5 (out) | own footprint |
 | L10 | C44 beside U5; the lights' supply is a band round the whole dial, C14 and C15 at its two ends | own | band 0.5 mm wide at radius 25.4 mm, between the screw posts and the light capacitors |
-| L11 | A black board must not cost light | own, `calc/chamber.py` | black alone would swallow about a quarter of what leaves the ring; white print round the lights brings the loss down to an eighth. The case's inner walls and the ring do the rest: print them in white |
-| L9 | Dots blend when the plastic is at least one light spacing away | own, rule of thumb | 7.0 mm above lights that are 6.3 mm apart |
+| L11 | A black board must not cost light | own, `calc/chamber.py` | black alone would swallow about a quarter of what leaves the ring; white print round the lights brings the loss down to an eighth, so it wins back about half. The case's inner walls and the ring do the rest: print them in white |
+| L9 | Dots blend when the plastic is at least one light spacing away | own, rule of thumb | 8.0 mm above lights that are 6.3 mm apart. The end of the arc fades over about three lights |
 
 ### 3. USB
 
@@ -95,7 +97,7 @@ P12 assumes capacitors keep 70 % of their value at 5 V. **Check with an oscillos
 | U2 | 90 Ω differential ±10 %, parallel, equal length, few vias, unbroken ground below, ground beside it | Espressif PCB layout guide, USB (out) | see below. No vias, all on the underside |
 | U3 | Protection part between plug and chip, tracks run *through* its pins; 100 nF at its supply pin | USBLC6-2 p.5, p.8 (SD) | U7 5 mm behind the plug, C7 1.9 mm from its pin 5, a via to ground at pin 2. Its two channels are used so that D- and D+ never cross |
 | U4 | Series resistors close to the module, 22 or 33 Ω to start with | Espressif schematic checklist, USB (out) | 22 Ω. The optional capacitors are left out: U7 already adds 2.5 pF (p.2) |
-| U5 | Length difference | own | under 2 mm (12 ps) |
+| U5 | Length difference | own | 2.9 mm from one side of the plug, 4.6 mm from the other (17 and 26 ps). At 12 Mbit/s that doesn't matter |
 
 **Impedance.** JLCPCB stack-up **JLC04161H-7628**, 1.6 mm, four layers (jlcpcb.com/impedance, 26 December 2026):
 
@@ -119,7 +121,7 @@ At 12 Mbit/s (ESP32-C6-MINI-1 p.20) a pair of 48 mm would also work at another i
 |---|---|---|---|
 | A1 | Antenna outside the board | Espressif PCB layout guide, "Positioning a Module" (out) | the board ends at the antenna line, y = −25.2 mm |
 | A2 | Feed point at a corner of the board, at most 2 mm of board beside it | same, clearance figure | 1.5 mm. The board steps back 5.5 mm beside the tongue. **A compromise:** a full corner isn't possible on a round board |
-| A3 | At least 15 mm free on the other side, and in all directions inside the case | same | lights 15.7 mm, screws 18.8 mm, USB plug 49 mm. Plastic only within 15 mm; the case wall itself is 0.7 mm away |
+| A3 | At least 15 mm free on the other side, and in all directions inside the case | same | lights 15.7 mm, screws 18.8 mm, USB plug 49 mm. On the board's own side it's closer: C16 and C17 are 3.2 mm from the antenna's line. The case wall is 0.5 mm away |
 | A4 | No copper under the 5.4 mm antenna area, on any layer | ESP32-C6-MINI-1 p.44 (SD) | nothing there, not even board |
 | A5 | Much ground copper and many vias near the antenna | Espressif guide (out) | a row of vias in front of the module and along the tongue; ground on all four layers along its edge |
 | A6 | USB as far from the antenna as possible | Espressif guide (out) | opposite side of the board |
@@ -131,8 +133,8 @@ At 12 Mbit/s (ESP32-C6-MINI-1 p.20) a pair of 48 mm would also work at another i
 | S1 | In the lowest, coolest part of the device | SCD4x design-in guide p.1, p.2 (out) | underside, facing down, 22 mm from the regulator |
 | S2 | A slit in the board against heat | same, p.3 | 1.5 mm slot all round, one bridge 5 mm wide (JLCPCB minimum 1.0 mm). Heat path 70 K/W instead of 0.8 K/W with copper all round (simple one-dimensional estimate) |
 | S3 | Only what must cross the bridge | own | four tracks: ground and supply 0.5 mm, SDA and SCL 0.2 mm. No planes. Drop 2 mV at 205 mA |
-| S4 | Large opening close by, little trapped air, sealed from the inside of the case | same, p.2 | opening 9.5 mm, 1.2 mm in front of the sensor; printed collar 0.5 mm round its cap |
-| S9 | No foam, glue or strongly smelling plastic near the sensor; fit it after everything else has cured | Handling Instructions SCD4x v2.0, p.3–5 (out) | PLA or PETG only, printed parts aired for some days, no glue in the case. |
+| S4 | Large opening close by, little trapped air, sealed from the inside of the case | same, p.2 | opening 9.5 mm; printed collar 0.4 mm round its cap, ending 0.4 mm short of its edge. Four supports in the base end 0.2 mm under the board, so a press on the lid never puts the sensor on the collar |
+| S9 | No foam, glue or strongly smelling plastic near the sensor; fit it after everything else has cured | Handling Instructions SCD4x v2.0, p.3–5 (out) | PETG (body and ring also PLA), printed parts aired for some days, no glue in the case. |
 | S5 | No draught, no direct sun, no vibration from the board | same, p.3–4 | faces the desk, 3 mm feet. The bridge is not soft: a press on the lid reaches the sensor, so the firmware drops the reading during a press. |
 | S6 | Pull-ups to the sensor's supply, 10 kΩ as an example | SCD4x v1.7 p.5 (SD) | 5.1 kΩ: at 30 pF 0.13 µs rise time, 0.3 µs allowed at 400 kHz |
 | S7 | "Do not connect" pads go to pads that lead nowhere | SCD4x v1.7 p.5 (out) | 14 pads |
@@ -145,7 +147,7 @@ At 12 Mbit/s (ESP32-C6-MINI-1 p.20) a pair of 48 mm would also work at another i
 |---|---|---|---|
 | B1 | EN must not float; 10 kΩ and 1 µF | ESP32-C6-MINI-1 p.11, p.40 (SD) | R15, C18 and the reset chip U9 (P18). R21 (470 Ω) keeps C18's current at 7 mA, U9 takes 20 mA (p.2) |
 | B2 | To load firmware: IO9 low **and** IO8 high | p.13, Table 4-3 (SD) | 10 kΩ up on both. IO9 has only a test pad: the module loads over USB by itself, and joining TP4 with TP1 is the way back in |
-| B6 | A jammed lid must not stop the light | own | button on IO14, an ordinary pin; a spring finger of the lid ends 0.1 mm above it and may by estimate sit 0.45 mm too low or 0.5 mm too high (`reports/case-fit.txt`); the firmware shows a held button. |
+| B6 | A jammed lid must not stop the light | own | button on IO14, an ordinary pin; the firmware shows a held button. The lid's plunger ends 0.4 mm above the button. After the click the lid can go 0.45 mm further, then it stands on a foot of its own; until then the plunger's beam gives way (4.6 N/mm, by our finite-element model), so the button gets about 2 N, and about 5 N if somebody leans on the lid with 5 kg. Its maker allows 30 N (B3U p.1). `reports/case-fit.txt` has the tolerances. |
 | B3 | No large capacitor on IO9 | Espressif schematic checklist (out) | none |
 | B4 | IO15, IO4, IO5 also matter at reset, but not for us | p.12, p.15 (SD) | not connected; no eFuse is burnt |
 | B5 | A way in if USB fails, and points to measure at | own | 14 pads: TX, RX, EN, BOOT, ground twice, all six supplies, SDA, SCL; the reservoir too, because a missing C42 or a reversed D22 shows nowhere else. |
@@ -195,7 +197,7 @@ JLCPCB publishes two ovens (jlcpcb.com/capabilities/pcb-assembly-capabilities, 2
 | Slot | 1.5 mm | 1.0 mm |
 | Light pads to USB pins | 0.60 mm | |
 | Light pads to board edge | 0.55 mm | 0.2 mm, routed ±0.2 mm |
-| Screws | four M2, 2.2 mm holes, 3.8 mm heads | |
+| Screws | four M2 x 6, 2.2 mm holes, heads 4.4 mm wide at most | |
 
 ## What the reviews added
 
@@ -204,7 +206,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 | Review | Checked | What it added |
 |---|---|---|
 | Net list | all 207 pins, all 58 resistors and capacitors | a fuse behind the plug, a reset chip that holds the module until its supply is steady, a regulator for the sensor that is made for ceramic capacitors, 100 µF beside the lights, the button on an ordinary pin so that a jammed lid can't stop the light |
-| Schematic | all 214 pins, the limits of every new part | the sensor may draw 205 mA for 0.4 s at a time, so the firmware pauses it before it serves a web page; a test pad for the reservoir |
+| Schematic | all 214 pins, the limits of every new part | the sensor may draw 205 mA for 0.4 s at a time, so the firmware keeps long sending away from it; a test pad for the reservoir |
 | Placement | 33 distances, a trial routing of the whole board | every test pad beside the tracks it measures, wide ground contact under the regulator, ground along the antenna's edge, a table of how the factory's library turns each part |
 | Routing and files | 368 of 368 pins, and the copper joined again from the Gerber files alone: no break, no short | the angles of the underside in the placement file count as seen from below, the way two established KiCad exporters write them for JLCPCB, and the white marks on the board have the last word; all four tabs of the frame are cut, not snapped |
 
@@ -212,7 +214,8 @@ Net list, schematic, placement and routing were each reviewed against the makers
 
 | | |
 |---|---|
-| 0.6, fourth issue, 26 December 2026 | Firmware added. It compiles and its rules are tested on a computer; it hasn't run on a board yet. No change to schematic, board, Gerber files, parts and placement. |
+| 0.6, fifth issue, 27 December 2026 | Case: the base clips on, the board hangs in the body on four screws M2 x 6, the lid is held from inside, the scale is on the rim, and its source is in the download. Firmware 0.2.0: colours change at 1000 and 2000 ppm, the evening is darker at every value, a silent sensor shows as a fault, pages no longer stop the sensor, height above sea level is asked for, and a ready image is in the download. No change to schematic, board, Gerber files, parts and placement. |
+| 0.6, fourth issue, 26 December 2026 | Firmware added. Its rules are tested on a computer. No change to schematic, board, Gerber files, parts and placement. |
 | 0.6, third issue, 26 December 2026 | USB plug: USB4105-GF-A-060 instead of USB4105-GF-A, because that one isn't for sale at JLCPCB. Same maker's drawing, same pads, shell tabs 0.60 instead of 0.95 mm. The name changes in the drawing, the board file and the lists. **No net, no copper and no Gerber file changes.** |
 | 0.6, second issue | Placement file: angles of the underside corrected. Order note: white marks decide, all four tabs are cut. Four sentences in the notes corrected. **No change to schematic, board and Gerber files.** |
 | 0.6 | Black solder mask, white print round the lights |
@@ -222,21 +225,25 @@ Net list, schematic, placement and routing were each reviewed against the makers
 
 ## Rules for the firmware
 
-- *First lines:* pull-up of IO6 off (it would push 0.3 V into the unpowered sensor), count the start in flash, look at the button. Button held for one to ten seconds and let go: start the loader. Held longer: the lid is stuck, start as usual. Never use IO12 and IO13 for anything but USB, no sleep in the first 5 s: so the closed case can always be programmed.
+- *First lines:* pull-up of IO6 off (it would push 0.3 V into the unpowered sensor), count the start in flash, look at the button. Button held for one to nine seconds and let go: start the loader. Held longer: the lid is stuck, start as usual, and don't open the set-up. Never use IO12 and IO13 for anything but USB, no sleep in the first 5 s: so the closed case can always be programmed.
 - *After three starts within a minute* (a weak port, a hub without supply): radio off, dial on, one light blinks. No endless restarting.
 - Radio, sensor and lights stay off until USB frames have been seen for a second, or two seconds have passed without any (a charger). The module can't tell whether the computer has accepted it.
 - 802.11b is switched off before Wi-Fi starts; transmit power 15 dBm at most, set after the start (the limit is lost otherwise). Bluetooth has the same limit, or stays off: at 19 dBm it draws 309 mA (module p.27).
-- **Sensor and radio.** Before serving a page, loading an update or setting up Wi-Fi: stop measuring (`stop_periodic_measurement`, 0.5 s), start again afterwards. While measuring: at most 0.5 ms of sending, 20 ms apart. Own messages go out right after a reading has arrived. To be tested on the first board with an oscilloscope on TP10.
-- Lights: 50 mA on average, idle current included, by adding up the values before sending them. The alarm line (LIMIT_N) is ignored for 20 ms after switching them on; after that it means dimming and a note in the log. It doesn't say which of the two limiters it was.
+- **Sensor and radio.** Before joining a network or setting up Wi-Fi: stop measuring (`stop_periodic_measurement`, 0.5 s), start again afterwards. Pages and values leave while the sensor measures, in pieces of 240 bytes (0.47 ms), 25 ms apart: stopping for every page would keep the self-calibration from ever seeing its four hours in one piece. Look at it on the first board with an oscilloscope on TP10.
+- Lights: 50 mA on average, idle current included, by adding up the values before sending them. In the evening every light has an eighth of its value. The alarm line (LIMIT_N) is ignored for 20 ms after switching them on; after that it means dimming and a note in the log. It doesn't say which of the two limiters it was.
 - The computer was there and then went quiet: lights, sensor and radio off, light sleep.
 - A reading taken while the button is pressed is thrown away. A button held longer than 10 s shows as one blinking light.
-- Sensor: height above sea level must be set (it shifts the reading), temperature offset measured in the finished case, self-calibration on. If it stops answering, its supply is switched off for a second.
+- After 20 s without a reading, or if the sensor doesn't start: no arc, the first light blinks, and `/values` says "sensor fault".
+- Sensor: height above sea level must be set (it shifts the reading), temperature offset measured in the finished case, self-calibration on, with 430 ppm as its target (SCD4x v1.7 p.14). If it stops answering, its supply is switched off for a second.
 
 **Test firmware, not written yet** (every board, two to three minutes): prints module number, starts and the reason of the last one; sensor on, address 0x62, serial number, self-test, off again; lights red, green, blue one after the other along the dial; waits for a press; looks for a known Wi-Fi network and prints its strength; sleeps on command; one line PASS or FAIL. Voltages by hand: TP10 and TP13 within 0.1 V of TP9, TP2 3.24 to 3.42 V, TP8 3.3 V on and under 0.1 V off, TP7 equal to TP10 on.
 
 **Taking the board out of its frame:** cut all four tabs with side cutters. At the back two lights are 1.4 mm away, at the front R18 2.0 mm and U9 2.5 mm. Top side down, brush the dust off, keep it out of the button (Omron) and off the sensor.
 
-**First board only:** 22 Ω from TP7 to ground reads U5's limit (2.4 to 3.3 V), 8.2 Ω from TP10 that of U8 (2.9 to 3.7 V); radio without a break while the sensor measures; plugging in and out within a second, also with a C-to-C cable.
+**First board only,** out of its case, on a surface that takes heat, from a bench supply set to 5 V and 0.6 A:
+- *The two limiters.* Hold the module in reset (TP EN to ground), so that lights, sensor and radio stay off. Connect 8.2 Ω, a type for **5 W or more**, from TP10 to ground for two seconds: it takes up to 1.7 W and gets hot. TP10 should read 2.9 to 3.7 V and the supply 0.35 to 0.45 A. For U5 the firmware has to run and the lights have to be on but dark: 22 Ω, 2 W or more, from TP7 to ground should read 2.4 to 3.3 V. The other parts on the same rail take a little too, so read the current at the supply as well.
+- Radio without a break while the sensor measures.
+- Plugging in and out within a second, also with a C-to-C cable.
 
 ## To measure on the first board
 
@@ -246,9 +253,17 @@ Net list, schematic, placement and routing were each reviewed against the makers
 4. That the sensor reacts within a minute in its case (Sensirion's own test: breathe on it) and reads no more than 0.5 °C too warm after the offset is set.
 5. That the dots blend into a ring, and that the brightness is pleasant.
 6. That the sensor survived soldering: readings against a second meter after five days.
-7. That the lid clicks everywhere and never holds the button down.
+7. That a press of about 4 N clicks everywhere on the back half of the lid, and that the lid never holds the button down.
 8. That it really goes to sleep with the computer, wakes up again, and stays under 2.5 mA.
 9. That the sensor's supply stays within 30 mV while the radio sends (TP8).
+
+## For the next revision
+
+- Ask the port how much current it offers: measure the two CC pins, and let the USB part tell the firmware when the computer has accepted the device. Then a computer's port would do for every day.
+- Allow more current for the radio and the sensor together: a limiter for about 1 A, with fuse and inrush chosen to match. Then the firmware needn't cut its pages into pieces.
+- Bring C2's ground pad closer to U3's, with a via of its own.
+- Take a USB socket with longer shell tabs, if the two lights beside it can move a little. The short tabs hold by paste alone.
+- Move the four screw holes outwards a little, so that the posts in the case can be thicker.
 
 ## Footprints: ours, the maker's, KiCad's
 
@@ -307,6 +322,7 @@ Mask: openings as large as the pads (JLCPCB: 1:1 since June 2025); the sensor ha
 10. **Place of the plug J1.** Our file puts it 1.31 mm from the middle of KiCad's footprint, worked out for the library part of its sister USB4105-GF-A (C3020560). Please check in the preview that every contact lies on its pad; if not, the pads are right.
 11. No glue and no coating anywhere on the board.
 12. Leave the boards in their frame. We cut them out.
+13. **U2 is often out of stock.** Please order it for these boards before you start. Don't put another part in its place, also not the SCD40, without asking us.
 
 Sources: Sensirion SCD4x datasheet v1.7 p.26 and Handling Instructions v2.0 p.4–5; Espressif ESP32-C6-MINI-1 datasheet v1.5 p.46–47; SK6805-EC20 datasheet p.3.
 

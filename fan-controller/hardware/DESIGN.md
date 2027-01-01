@@ -2,17 +2,19 @@
 
 **Design example, not built yet.** Designed by GPT-6.3 Astra, reviewed by a second AI (Claude).
 
-The target is a 24 V cabinet supply, a 5 V / 2 A auxiliary rail and a thermostatically switched two-wire fan. No firmware. The fan voltage follows the input. The design assumes a dry, ventilated enclosure and 0–40 °C local air at simultaneous full load. The thermal calculation below is a screening estimate. There is no qualified continuous rating yet.
+The target is a 24 V cabinet supply, a 5 V / 2 A auxiliary rail and a thermostatically switched two-wire fan. No firmware. The fan voltage follows the input. The design assumes a dry, ventilated enclosure and 0–40 °C local air at simultaneous full load. The thermal calculation below is a screening estimate, not a rating. By that calculation the 5 V output gives 2 A on the open board and 1 A in the closed case, in 40 °C air.
 
 Open fan.kicad_pro in KiCad 10. Keep Cabinet.kicad_sym, Cabinet.pretty, both library tables and models/ together. The A4 sheet is also in fan.pdf. Read top left to right for the supply and bottom left to right for the thermostat. BUS, 5V and GND join the two rows.
 
 |Terminal|Pin 1, square|Pin 2|Connection|
 |---|---|---|---|
-|J1|IN+|GND|18–30 V DC, nominal 24 V, upstream current and branch protection|
+|J1|IN+|GND|18–30 V DC, nominal 24 V, from an isolated supply that can give at least 4 A, behind a 4 A breaker or fuse|
 |J2|5V+|GND|Auxiliary equipment, 2 A design load, no backfeed|
-|J3|FAN+|SW−|24 V fan, 1.5 A running, isolated negative lead|
+|J3|FAN+|SW−|24 V two-wire fan, 1.5 A running, both wires here and nowhere else|
 
-Keep J3.2 clear of chassis and other returns. Grounding it bypasses Q1. Select a fan that starts at 16.5 V, tolerates 30 V continuously and survives the clamped pulses below. Assume ≤3 A start for ≤100 ms, infrequent starts and no sustained regeneration. A fan rated only for 24 V ±10% is unsuitable. Use short twisted supply and fan pairs. Green D5 indicates 5 V present. Red D6 indicates voltage across J3. Neither confirms a safe voltage or fan rotation.
+The terminals take 0.5 to 1.5 mm² wire, stripped 4.5 to 5 mm and tightened to 0.4 Nm (Kefa drawing).
+
+Keep J3.2 clear of chassis and other returns. If the fan's minus wire goes to the cabinet's common 0 V, it bypasses Q1 and the fan never stops. Select a fan that starts at 16.5 V, tolerates 30 V continuously and survives the clamped pulses below. Assume ≤3 A start for ≤100 ms, infrequent starts and no sustained regeneration. A fan rated only for 24 V ±10% is unsuitable. Use short twisted supply and fan pairs. Green D5 indicates 5 V present. Red D6 indicates voltage across J3. Neither confirms a safe voltage or fan rotation.
 
 ## Electrical design
 
@@ -20,7 +22,7 @@ Data sources and pin checks are in the evidence tables below. Values described a
 
 ### Input, transients and fan
 
-F1 is a slow 4 A fuse. Budget 1 V total for D1, fuse and supply routing at low line, so BUS ≥17 V for the calculation. Allow 10 mA on the logic rail including D5 and 3.1 mA for D6. With a deliberately low 70% buck efficiency assumption, load = 5 × 2.01 = 10.05 W. Input ≈ 10.05/(0.70 × 17) + 1.5031 = 2.35 A, or 59% of F1. Starting estimate 3.85 A, giving 1.48 A²s in 100 ms versus nominal melting 34.4 A²s. F1 cold drop ≈44 mV and loss 0.103 W at 2.35 A. Stored input energy at 30 V = ½ × 200 µF × 30² = 90 mJ. Limit plug-in current separately. Even at 8 A the fuse may take 60 s. Coordinate the cabinet breaker, leads and supply foldback. Assume ≤50 A sustained prospective DC fault current and a separate pulse source for surge testing.
+F1 is a slow 4 A fuse. Budget 1 V total for D1, fuse and supply routing at low line, so BUS ≥17 V for the calculation. Allow 10 mA on the logic rail including D5 and 3.1 mA for D6. With a deliberately low 70% buck efficiency assumption, load = 5 × 2.01 = 10.05 W. Input ≈ 10.05/(0.70 × 17) + 1.5031 = 2.35 A, or 59% of F1. Starting estimate 3.85 A, giving 1.48 A²s in 100 ms versus nominal melting 34.4 A²s. F1 cold drop ≈44 mV and loss 0.103 W at 2.35 A. Stored input energy at 30 V = ½ × 200 µF × 30² = 90 mJ. Limit plug-in current separately. Even at 8 A the fuse may take 60 s, and a supply that limits near 4 A may never blow it. So the leads need their own breaker or fuse in the cabinet. F1 is soldered in. Find the cause before you replace it. Assume ≤50 A sustained prospective DC fault current and a separate pulse source for surge testing.
 
 D4 is bidirectional so a reversed 30 V input stays below its 33.3 V breakdown minimum. D1 blocks reverse supply and discharge into the input. A charged 30 V BUS and −30 V input place 60 V on D1. At a negative 48.4 V clamp that becomes 78.4 V versus 100 V. The 20% capacitive derating on 5 A gives 4 A. Use MDD’s 0.85 V maximum at 5 A and 25 °C as a screening allowance for D1–D3. At 2.35 A, D1 dissipates about 2.00 W for an estimated 50 °C rise. The typical 25 °C/W assumes 9.5 mm leads on a PCB. Actual lead lengths and mounting differ here.
 
@@ -34,7 +36,7 @@ Assume isolated differential pulses at 25 °C with current limited **through D4*
 
 Grounded pin 5 keeps U1 enabled. C4 is the 100 nF local ceramic for fast edges, paralleled with two 100 µF electrolytics for energy and ripple sharing. D2 cathode is at SW. D2 must carry the inductor current during the off interval. The vertical lead loop is a compromise. Form it tightly, band toward the board, and check SW undershoot against TI's −1 V steady-state limit.
 
-- Continuous conduction approximation D = (5 + 0.85)/(BUS − 1.4 + 0.85) gives 0.356 at 17 V and 0.199 at 30 V. At 30 V, ΔI = 5.85 × (1 − D)/(52 kHz × 100 µH) ≈ 0.90 A peak-to-peak. At 150 µH it would be 0.60 A.
+- Continuous conduction approximation D = (5 + 0.85)/(BUS − 1.4 + 0.85) gives 0.356 at 17 V and 0.199 at 30 V. At 30 V, ΔI = 5.85 × (1 − D)/(52 kHz × 100 µH) ≈ 0.90 A peak-to-peak. At 150 µH it would be 0.60 A. TI's chart (p. 21, Fig. 8-5) gives 150 µH for 30 V and 2 A. This board uses 100 µH and accepts the larger ripple. The peak current and C3 are calculated for it below.
 - Screen the high line at 5.275 V, zero switch drop, 42 kHz and 80 µH. D = 6.125/30.85 ≈ 0.199 and ΔI = 1.46 A. Peak 2.01 + 1.46/2 = 2.74 A below 3.5 A minimum limit. RMS ≈ √(2.01² + 1.46²/12) = 2.05 A. L1 winding loss ≈ 2.05² × 0.118 = 0.50 W at room temperature plus core loss. Its 5.3 A thermal and 12 A saturation figures are typical. For 1.5 × ripple ≤2.548 A the effective inductance must stay above 68.8 µH at 42 kHz. Verify versus bias and temperature. A further 20% drop from 80 µH would exceed this capacitor selection margin even though peak current remains below 3 A.
 - D2 sizing floor 1.2 × 2.01 = 2.41 A. High-line average ≈ 1.61 A and loss ≈ 1.37 W, suggesting 34 °C rise at the catalog thermal resistance. The vertical mounting changes this. The regulator fault limit can reach 7.5 A and exceed D2's continuous rating.
 - C1 + C2 ≥160 µF at −20% versus 100 µF minimum. Input RMS current ≈ 2.01√(0.356 × 0.644) = 0.96 A. With the conservative 10 kHz factor this pair budgets 2 × 0.761 × 0.95 = 1.45 A. TI lifetime estimate 1.2 × (5/17) × 2.01 = 0.71 A. Check sharing between the cans.
@@ -66,6 +68,15 @@ R2 = 100 kΩ and R3 = 4.7 kΩ set the hot end near 2.63 kΩ, with the 10 kΩ tra
 |5|5.408 / 5.679|42.09|40.66|1.43|
 |7.5|6.794 / 7.143|35.52|34.12|1.40|
 |10|8.177 / 8.606|30.39|29.00|1.39|
+
+The trimmer makes 25 turns, and clockwise is hotter (Bourns p. 1: clockwise moves the wiper towards pin 3). Counted from the anticlockwise end:
+
+|Turns|0|5|10|15|20|25|
+|---|---:|---:|---:|---:|---:|---:|
+|Sensor when the fan comes on, °C|30|34|39|45|53|65|
+|Air in the cabinet at that moment, closed case, 1 A at 5 V, °C|25|29|34|40|48|60|
+
+The second row is 5 °C lower: in the closed case, with 1 A at 5 V and the fan still off, the sensor reads that much above the cabinet's air (see "Case"). The air around the closed case should stay at or below 40 °C, so stay at 15 turns or fewer. The comparator's offset (10 mV, 1.6 °C at the hot end) and the trimmer's 10 % tolerance (about 2 °C at the cold end) move these values from board to board, which is one more reason to set it with a thermometer.
 
 Decimals show calculation precision only. Midpoint slope magnitude ≈ 5 × 56 × 5.408/(56 + 5.408)² × 3380/315.24² = 13.7 mV/°C. A 10 mV offset contributes about 0.73 °C. Internal hysteresis, output headroom, divider tolerances, beta error, the ±10% pot and thermal bias add uncertainty. The beta fit extrapolates above 50 °C. A first-order estimate of the copper heat path along 15 mm is 2 × 390 × 0.00015 × 0.000035 / 0.015 = 0.27 mW/K. The FR-4 and air paths remain. Test the difference between RT1 and a shielded air probe at low and full load. Adjust RV1 on a slow rising ramp, then verify the falling trip. Keep the tongue away from direct fan discharge.
 
@@ -115,7 +126,7 @@ Order 1.6 mm FR-4, two layers, 1 oz copper on each, black mask, white print, rou
 |Legend|1 high, 0.15 stroke, 0.15 pad clearance|1 / 0.15 / 0.15, board labels 0.16 stroke|
 |Finished PTH tolerance|+0.13/−0.08|1.30 terminal holes finish at 1.22–1.43 versus 1.00 nominal pins and Kefa’s 1.20–1.30 range|
 
-CPL.csv includes all 31 devices on Top in millimeters, X right, Y up, negative Y as in the fabrication data. Rotation is KiCad front-view counterclockwise modulo 360. Used footprint origins for SMT and upright diodes. For the other leaded parts moved pin-1 anchors to nominal body centers using the project geometry. Confirm JLC's library rotation and placement preview, especially U1, U2, polarized parts and outward-facing terminals. Assemble SMT first. Hand fit formed diodes and other through-hole parts if the assembler cannot insert them. Check the resistor, ceramic, trimmer and mounting clearances with physical samples before volume assembly.
+CPL.csv includes all 31 devices on Top in millimeters, X right, Y up, negative Y as in the fabrication data. Each place is the middle of the box round the part's pad centers, taken from fan.kicad_pcb. Rotation is KiCad's, counterclockwise, seen from the front. JLCPCB's preview decides on angle and place: check there that every contact lies on its pad and that pin 1, plus or cathode is at the printed mark, above all for U1, U2, Q1, D1 to D3, D5, D6, RV1, C1 to C3 and the terminals. D2 and D3 stand upright with one lead bent over, so say that in the order's remarks or solder the two yourself. Assemble SMT first. Hand fit formed diodes and other through-hole parts if the assembler cannot insert them. The ground pins of J1, J2, C1, C2, D2 and Q1 sit in solid copper on one or both sides, which draws the heat away. Warm the board to about 100 °C and use a large tip, or the solder won't flow through the hole. Check the resistor, ceramic, trimmer and mounting clearances with physical samples before volume assembly.
 
 Local symbols, footprints and STEP files derive from the [KiCad 10 libraries](https://www.kicad.org/libraries/license/) by KiCad library contributors, CC BY-SA 4.0 with the KiCad exception. Changes include the HVS value alias, Q1 drills, silk widths and project-relative models. The terminal and fuse STEP files are simplified dimensional proxies drawn for this project. The terminal shell covers the physical envelope. Screw heads and wire openings are illustrative. Other generic models also omit tolerances.
 
@@ -125,24 +136,41 @@ SheetsData's BOM check flags RT1 as NRND (not recommended for new designs) as of
 
 ## Case
 
-A printed case for a 35 mm DIN rail with a 1 mm flange, 82 × 62 × 36 mm without the clip. Designed by Claude around the 3D model of this board and checked against it: no part touches. Measured from the solids, not printed yet.
+A case to print for a 35 mm DIN rail with a 1 mm flange. The body is 82 × 62 × 37 mm. With its clip on a 7.5 mm rail it is 89 × 62 mm and stands 49 mm off the mounting plate. Claude drew it around the 3D model of this board. `python case.py --fit` puts all parts together in the computer, moves each one along its way in and calculates the snaps.
 
-- C3 is drawn at its real 20 mm and may be 2 mm taller. The stock KiCad model of the footprint is 12.5 mm.
+- The board is held by four M3 × 8 screws from the front. The lid hooks into three tabs at the upper end and clicks shut at the lower one, so it opens while the unit hangs on its rail.
+- The latch is a strip of the base's own wall. It is 2 mm thick, bends in the plane of the printed layers and is 22 mm long from its root to the hook. While the lid clicks shut it bends by up to 1.25 mm, which stretches the plastic by about 0.8 % and takes about 5 N. The screwdriver that opens it bends it by 1.4 mm, or 0.9 %. When the lid is shut nothing bends it. Its hook is square, so a pull on the lid doesn't open it. A pull of 25 N on the lid loads the plastic at the latch to about half the strength that Prusa gives for the bond between layers of its ASA. The wires pull on the board and its screws, not on the lid.
+- The rail clip has six leaf springs of 0.9 mm. They press on the rail with about 2 N, release it at 1.7 mm with 0.9 % stretch, and stops end the travel at 2.1 mm. The upper hook reaches 2.4 mm behind the rail. A push from below runs into the stops after 1.6 mm, so it can't lift the unit off.
+- C3 is drawn at its real 20 mm and may be 2 mm taller. Above that there are 2.8 mm of air. Its datasheet asks for 2 mm above the vent. The stock KiCad model of the footprint is 12.5 mm.
 - The wall between the board and the sensor passes through the 2 mm slot with 0.5 mm on either side.
-- **Load in the closed case: 1 A on the 5 V output in 40 °C air.** Estimated air inside about 60 °C, regulator junction 88–94 °C typical and 109–119 °C with every worst case together. At 2 A the same estimate gives up to 180 °C, so the full 2 A is for the open board or forced air.
-- Hang the sensor's end down and leave 10 mm free on both long sides.
-- ASA or ABS. D1 runs hot about 2 mm from the wall, where PETG would soften.
+- **Load in the closed case: 1 A on the 5 V output, in cabinet air of 0 to 40 °C.** Estimated air inside about 60 °C, regulator junction 88–94 °C typical and 109–119 °C with every worst case together. At 2 A the same estimate gives up to 180 °C, so the full 2 A is for the open board or forced air.
+- **The sensor reads warmer than the cabinet.** In the closed case it sits about 5 °C above the cabinet's air with 1 A at 5 V and the fan off (1.2 W of loss), and up to 10 °C with the fan running (2.2 to 2.6 W). Without a load on the 5 V output it is less than 1 °C. The fan's own current warms the unit, so the fan goes off about 5 °C below the air temperature at which it came on, not 1.4 °C. Set the threshold with a thermometer in the cabinet, as HOWTO.txt describes.
+- C1 and C2 last 6000 h at 105 °C (Panasonic FR). With the fan always on in a 40 °C cabinet we estimate C1 at 78 to 85 °C, which gives about 3 to 5 years.
+- Hang the sensor's end down, leave 10 mm free on both long sides and put an end bracket on each side.
+- The case is open to dust and drops, like IP20. It belongs in a dry, closed cabinet.
+- ASA or ABS. D1 runs hot about 2 mm from the wall, where PETG would soften. Ordinary ASA and ABS are not flame rated. If the cabinet needs it, use a UL 94 V-0 grade.
 
-Printing, screws and assembly are described at the top of case.py.
+HOWTO.txt in the case download describes printing, screws, assembly, wiring and setting.
+
+## For the next revision
+
+- Give the ground pins thermal reliefs, so that they are easy to solder.
+- Put D2 flat beside the regulator and C4, and D3 flat beside the fan terminal. Both loops get shorter.
+- Put the temperature sensor on a lead, so that it measures the cabinet and not the case.
+- Use a more efficient 60 V converter, such as the LM76003 that TI's own datasheet names as the newer part, and a transistor instead of D1 against a reversed supply. Less heat means more current in the closed case and a sensor closer to the air.
+- Protect the fan and Q1 against overvoltage of their own, with a second clamp behind D1 and an 80 V transistor.
+- Protect the 5 V output against a short circuit and against a failed regulator.
+- Move D1 away from C1, and fit 150 µH for L1.
 
 ## Limits
 
 KiCad 10.0.1 ERC and refilled DRC with schematic parity returned zero violations, zero unconnected pads and zero footprint errors. Reports include the project’s ignored checks. No individual clearance waivers. The top and oblique renders and a raster of fan.pdf were inspected. These checks cover database consistency and nominal geometry only. No prototype, temperature, loop stability, fault, surge, emissions, immunity or endurance results exist.
 
+- The input clamp is calculated for the pulses above. It has no rating to a surge standard.
 - If U1 fails short, the input voltage can reach the 5 V output at J2. There is **no independent 5 V fault cutoff**.
 - An open RT1 leaves the fan off. Never rely on this thermostat as the only protection against overheating.
 - Use insulated mounting hardware because ground copper runs under the screw heads.
-- Expect C1 beside D1 to run hot. Measure its case temperature at full load and check capacitor life.
+- Expect C1 beside D1 to run hot. Measure its case temperature at full load.
 - Check rotation in JLCPCB’s placement preview before approving assembly.
 
 Before connecting real equipment, inspect polarity and exposed tab clearance, check resistance, and start with a protected bench supply and dummy loads. Test 18, 24 and 30 V including unloaded startup, 0.5, 1 and 2 A and load steps with the intended cable and capacitance. TI's tabulated regulation starts at 0.5 A. Check oscillation, ripple, drain and switch-node excursions with short probe returns. Log tab, case, capacitor and air temperatures to equilibrium with the fan off and on, then repeat the threshold sweep. Verify fan starting, stall, reverse input, hot plug, branch protection, downstream fault protection and each proposed surge on controlled fixtures. The calculations above are design targets for these tests.

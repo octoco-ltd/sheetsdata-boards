@@ -1,6 +1,7 @@
 """Run against the test build with a private, temporary flash image."""
 import asyncio
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -13,6 +14,10 @@ serial = asyncio.Queue()
 lines = []
 slow = False
 received = []
+# The guest clock follows the computer's clock, and on a busy computer it runs ahead of
+# the guest. With more patience it follows the guest's own instructions instead.
+patience = float(os.environ.get('GANDER_PATIENCE', 1))
+clock = ['-accel', 'tcg,thread=single', '-icount', 'shift=2'] if patience > 1 else []
 
 
 def write(*args):
@@ -81,8 +86,12 @@ async def monitor(proc):
             serial.put_nowait(line)
 
 
+async def within(work, timeout):
+    return await asyncio.wait_for(work, timeout * patience)
+
+
 async def wait_for(queue, check, timeout=20):
-    async with asyncio.timeout(timeout):
+    async with asyncio.timeout(timeout * patience):
         while True:
             item = await queue.get()
             if check(item):
@@ -106,14 +115,14 @@ async def run(work):
             while not q.empty():
                 q.get_nowait()
         proc = await asyncio.create_subprocess_exec(
-            'qemu-system-xtensa', '-M', 'esp32s3', '-nographic', '-no-reboot',
+            'qemu-system-xtensa', '-M', 'esp32s3', '-nographic', '-no-reboot', *clock,
             '-nic', 'user,model=open_eth,id=net0,hostfwd=tcp:127.0.0.1:18884-:80', '-drive', 'file=flash.bin,if=mtd,format=raw',
             cwd=work, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT)
         asyncio.create_task(monitor(proc))
         first = await wait_for(serial, lambda s: s.startswith('GUARD'))
-        assert expect in first and 'gate=0' in first and int(first.split()[1]) < 3000, first
-        writer, topic = await asyncio.wait_for(connections.get(), 25)
+        assert expect in first and 'gate=0' in first and int(first.split()[1]) < 3000 * patience, first
+        writer, topic = await within(connections.get(), 25)
         restored = await state(expect)
         assert restored['light'] == 0 and restored['gate'] == 0
         if expect == "triggered":
@@ -124,7 +133,7 @@ async def run(work):
     async def public_state():
         reader,conn=await asyncio.open_connection('127.0.0.1',18884)
         conn.write(b'GET /state HTTP/1.1\r\nHost: 10.0.2.15\r\nConnection: close\r\n\r\n')
-        response=await asyncio.wait_for(reader.readuntil(b'\r\n\r\n'),12)
+        response=await within(reader.readuntil(b'\r\n\r\n'),12)
         import re
         count=int(re.search(rb'Content-Length:\s*(\d+)',response,re.I)[1])
         response+=await reader.readexactly(count)
@@ -143,7 +152,7 @@ async def run(work):
                 pass
         assert len(idle)==8
         writer.close()
-        writer,topic=await asyncio.wait_for(connections.get(),60)
+        writer,topic=await within(connections.get(),60)
         write("broker resubscribed with eight idle web clients")
         for conn in idle:conn.close()
 
@@ -152,7 +161,7 @@ async def run(work):
         body = (action+' 041290').encode()
         conn.write(b'POST /do HTTP/1.1\r\nHost: 10.0.2.15\r\nX-Gander: 1\r\n' +
                    b'Content-Length: ' + str(len(body)).encode() + b'\r\n\r\n' + body)
-        status = await asyncio.wait_for(reader.readline(), 20)
+        status = await within(reader.readline(), 20)
         write('web', action, status.decode().strip())
         conn.close()
         assert b'200 OK' in status
@@ -174,7 +183,7 @@ async def run(work):
         write('CRASH in', mode)
         await send('!crash')
         await wait_for(serial, lambda s: s.startswith('abort()'))
-        await asyncio.wait_for(proc.wait(), 12)
+        await within(proc.wait(), 12)
         return await boot(after)
 
     writer = topic = None
@@ -233,6 +242,11 @@ async def run(work):
             while not serial.empty(): serial.get_nowait()
             await send('!floor_mv')
             await wait_for(serial,lambda x:'triggered bell=0' in x and 'tx=1' in x)
+            await send('!bus')
+            await state('triggered',siren=0,battery=0)
+            await asyncio.sleep(2)
+            assert 'bell=0' in [s for s in lines if s.startswith('GUARD')][-1]
+            await send('!nobus')
             await send('!nofloor_mv')
             await wait_for(serial,lambda x:'triggered bell=1' in x and 'tx=1' in x)
             await send('!nosag')
@@ -242,7 +256,7 @@ async def run(work):
             await send('!close')
             await state('triggered',siren=1,mains=1)
             await web('DISARM')
-            await state('disarmed',ready=1)
+            await state('disarmed',ready=1,tested=1,due=30,warmth=0)
             await send('CLEAR 041290')
             await wait_for(events,lambda e:e=='cleared')
             await send('ARM_AWAY 041290')

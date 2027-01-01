@@ -2,6 +2,7 @@
 // Times are milliseconds from any clock that wraps at 32 bits; currents are microamperes.
 #pragma once
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #define LIGHTS 21
@@ -11,6 +12,7 @@ typedef struct { uint8_t r, g, b; } rgb_t;
 typedef enum { BRIGHT_DAY, BRIGHT_EVENING, BRIGHT_OFF, BRIGHT_COUNT } bright_t;
 #define BUDGET_DAY_UA     50000   // average for all lights, their idle current included (design notes, L6)
 #define BUDGET_EVENING_UA 16000
+#define EVENING_PART         32   // of 255: every light is about an eighth as bright as by day
 #define LIGHT_IDLE_UA       500   // SK6805-EC20 p.6
 #define LIGHT_CHANNEL_UA   5000   // per colour, fully on, p.6
 
@@ -19,6 +21,7 @@ int  dial_count_calm(int before, int ppm);            // the same, but it takes 
 void dial_draw(int count, bright_t b, rgb_t out[LIGHTS]);
 uint32_t lights_current(const rgb_t l[LIGHTS]);
 void lights_fit(rgb_t l[LIGHTS], uint32_t limit_ua);  // darker, never another colour, until the budget holds
+uint32_t lights_budget(bright_t b, unsigned darker);  // halved for every report of a limiter; the idle current stays, it can't be saved
 
 // ---- start ------------------------------------------------------------------------------------
 typedef enum { START_RUN, START_LOADER, START_LID_STUCK } start_t;
@@ -31,6 +34,7 @@ static inline bool start_carefully(unsigned short_starts) { return short_starts 
 // ---- lid --------------------------------------------------------------------------------------
 typedef enum { LID_NOTHING, LID_PRESSED_SHORT, LID_WANTS_SETUP, LID_STUCK, LID_FREED } lid_event_t;
 typedef struct { bool raw, down, stuck; uint32_t raw_since, down_since; } lid_t;
+void lid_init(lid_t *l, bool closed, start_t start, uint32_t now);   // a lid that was held through the start counts as stuck until it is let go
 lid_event_t lid_step(lid_t *l, bool closed, uint32_t now);
 
 // ---- power: may the light draw more than 100 mA? ------------------------------------------------
@@ -60,6 +64,30 @@ uint16_t scd_offset_word(float celsius);
 typedef struct { uint32_t last_good; } health_t;
 #define SENSOR_SILENT_MS 20000  // four readings missing: switch its supply off for a second
 bool health_step(health_t *h, bool measuring, bool new_reading, uint32_t now);   // true: restart the sensor
+
+// ---- value: what may be shown -------------------------------------------------------------------
+typedef enum { VALUE_NONE, VALUE_GOOD, VALUE_FAULT } value_state_t;
+typedef struct { value_state_t state; uint32_t at; } value_t;
+#define VALUE_OLD_MS 60000      // the sensor rested longer than this, for the Wi-Fi: the last number isn't today's air any more
+value_state_t value_step(value_t *v, bool reading, bool failed, uint32_t now);   // failed: no answer, or silent for SENSOR_SILENT_MS
+int values_text(char *to, size_t size, value_state_t state, const reading_t *r, uint32_t age_s);   // the JSON of /values
+
+// ---- radio: short messages, so that the sensor can go on measuring --------------------------------
+// The port carries a message of 0.5 ms every 20 ms even while the sensor is at its peak (calc/power.txt). So /values and the page
+// leave in pieces that short, and the sensor isn't stopped: its self-calibration needs four hours in one piece (SCD4x v1.7 p.13).
+#define MESSAGE_MAX     240     // bytes of one piece
+#define MESSAGE_GAP_MS   25
+#define JOIN_PAUSE_MS     30000
+#define JOIN_PAUSE_MAX 18000000 // five hours: joining does stop the sensor
+uint32_t message_us(size_t bytes);                      // time in the air at 6 Mbit/s, the slowest without 802.11b
+uint32_t join_pause(uint32_t before, uint32_t online_ms);   // how long to wait before the network is joined again
+
+// ---- settings and the page that asks for them -----------------------------------------------------
+#define ALTITUDE_UNKNOWN 0xFFFF
+typedef struct { char ssid[33], password[65]; uint16_t altitude; float offset; } settings_t;
+bool form_field(const char *body, const char *name, char *to, size_t size);   // one field of a form, decoded
+const char *settings_from_form(const char *body, const settings_t *old, settings_t *to);   // NULL if all is well, else what to tell the person
+int  setup_text(char *to, size_t size, const char *html, const settings_t *s);             // the page with what is stored; never the password
 
 // ---- limiter ----------------------------------------------------------------------------------
 typedef struct { bool low; uint32_t since; } limit_t;

@@ -112,7 +112,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert "invalid battery" in uart and "timer 10800000 ms, GPIO mask 0x20" in uart
         assert "light unavailable" not in uart and "air unavailable" not in uart
     else:
-        assert "air unavailable" in uart and "light unavailable" in uart
+        assert "light unavailable" in uart
+        assert "air unavailable" not in uart  # a cold start leaves the air sensor alone
         assert "GPIO mask 0x30" in uart
     if transient:
         assert "ADC loads 50" in gdb.stdout and "BAT 3868 mV" in uart

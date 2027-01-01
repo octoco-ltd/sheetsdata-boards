@@ -1,3 +1,10 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="60"><title>Air dial</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Air dial</title>
 <style>body{font:18px system-ui;margin:3em auto;max-width:22em;color:#222}b{font-size:3em}</style>
-<p><b>%s</b> ppm CO2<p>%s &deg;C, %s %% humidity<p>measured %u seconds ago<p><a href="/values">as JSON</a></html>
+<p><b id="n">...</b> ppm CO2<p id="t"><p>Below 1000 is fresh. From 1000, open a window.<p><a href="/values">as JSON</a>
+<script>
+function ask(){fetch("/values").then(r=>r.json()).then(v=>{let ok=v.state=="ok"
+n.textContent=ok?v.co2_ppm:"?"
+t.textContent=ok?v.temperature_c+" °C, "+v.humidity_percent+" % humidity, "+v.age_s+" seconds old":v.state=="sensor fault"?"The sensor doesn't answer.":"No reading yet."
+}).catch(()=>{n.textContent="?";t.textContent="The light doesn't answer."})}
+ask();setInterval(ask,30000)
+</script></html>

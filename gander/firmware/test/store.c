@@ -5,19 +5,20 @@
 #include <string.h>
 #define RTC_NOINIT_ATTR
 enum {ESP_OK,ESP_ERR_NVS_NOT_FOUND,NVS_READWRITE,NVS_READONLY,ESP_RST_POWERON,
-      pdTRUE=1,pdPASS=1,portMAX_DELAY=-1};
+      ESP_ERR_NVS_INVALID_LENGTH,pdTRUE=1,pdPASS=1,portMAX_DELAY=-1};
 typedef int esp_err_t,nvs_handle_t;
 typedef struct {size_t size;bool full;char data[sizeof(Journal)];} Queue;
 typedef Queue *QueueHandle_t;
-static Queue queues[16];
+static Queue queues[32];
 static unsigned idx,errors;
 static int reason=ESP_RST_POWERON;
 static Journal disk;
+static size_t disk_size=sizeof disk;
 static bool fail;
 static jmp_buf stop;
 static void (*task)(void*);
 Queue *xQueueCreate(int n,size_t size){
-    assert(n==1&&size<=sizeof(Journal)&&idx<16);
+    assert(n==1&&size<=sizeof(Journal)&&idx<32);
     queues[idx].size=size;return &queues[idx++];
 }
 void xQueueOverwrite(Queue *q,const void *p){memcpy(q->data,p,q->size);q->full=true;}
@@ -31,7 +32,8 @@ int esp_reset_reason(void){return reason;}
 uint32_t esp_crc32_le(uint32_t sum,uint8_t *p,size_t n){while(n--)sum=sum*31+*p++;return sum;}
 int nvs_get_blob(int h,const char *k,void *p,size_t *n){
     if(strcmp(k,"guard2")||!disk.revision)return ESP_ERR_NVS_NOT_FOUND;
-    assert(*n==sizeof disk);memcpy(p,&disk,*n);return ESP_OK;
+    if(*n<disk_size)return ESP_ERR_NVS_INVALID_LENGTH;
+    *n=disk_size;memcpy(p,&disk,*n);return ESP_OK;
 }
 int nvs_set_blob(int h,const char *k,const void *p,size_t n){
     assert(!strcmp(k,"guard2")&&n==sizeof disk);
@@ -66,5 +68,11 @@ int main(void){
     assert(acknowledge(&warm,2));checkpoint(&warm);
     assert(pending(&e)&&e.seq==1);
     checksum^=1;Journal corrupt={0};assert(store_init(&corrupt)&&corrupt.sequence==1);
-    puts("NVS retry, publication, exact receipt, RTC restore and CRC fallback checked");
+    // A journal saved by 1.0 ends before the battery test. Everything else survives.
+    disk.pack_test=PASSED;disk.due=77;disk.floor=true;disk.panel.mode=AWAY;disk.lost=5;
+    disk_size=offsetof(Journal,due);Journal old={0};assert(store_init(&old));
+    assert(old.panel.mode==AWAY&&old.lost==5&&old.sequence==1&&!old.pack_test&&!old.due&&!old.floor);
+    disk_size=sizeof disk;Journal same={0};assert(store_init(&same)&&same.pack_test==PASSED&&same.due==77&&same.floor);
+    disk.pack_test=FAILED+1;Journal wrong={0};assert(!store_init(&wrong));
+    puts("NVS retry, publication, exact receipt, RTC restore, CRC fallback and 1.0 journal checked");
 }

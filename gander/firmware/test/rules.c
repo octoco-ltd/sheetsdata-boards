@@ -88,7 +88,9 @@ static void random_walk(void)
         Action a = random_word() % (TEST_BELL+1);
         if (was == ALARM && a == DISARM && random_word()%20) a = DENIED;
         uint8_t spent = m.panel.spent;
-        step(&m, &config, a, 1+random_word()%8, random_word()&1, now);
+        unsigned zone = 1+random_word()%8;      // drawn one after the other: C leaves the order of a call's arguments open
+        bool ready = random_word()&1;
+        step(&m, &config, a, zone, ready, now);
         if (a == RESET) {
             assert(!m.gate && !m.light && !m.test && m.panel.spent == spent);
 
@@ -195,102 +197,231 @@ static void zones(void)
 
 static void supplies(void)
 {
-    Sample s = {.valid=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
+    Sample s = {.valid=true,.guarded=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
                 .bat=8000,.sys=7900,.ts=560,.bus=15000};
     Supply p = {0};
-    assert(!budget(&p,&s,0,false,true).qualified);
+    assert(!budget(&p,&s,0,false,PASSED).qualified);
     s.at = 499;
-    assert(!budget(&p,&s,499,false,true).qualified);
-    assert(budget(&p,&s,500,false,true).charge);
-    assert(!budget(&p,&s,500,true,true).charge);
-    assert(!budget(&p,&s,500,false,false).charge);
-    assert(!budget(&p,&s,950,false,true).charge);
+    assert(!budget(&p,&s,499,false,PASSED).qualified);
+    assert(budget(&p,&s,500,false,PASSED).charge);
+    assert(!budget(&p,&s,500,true,PASSED).charge);
+    assert(!budget(&p,&s,500,false,FAILED).charge);
+    Budget fresh = budget(&p,&s,500,false,UNTESTED);
+    assert(fresh.charge && fresh.slow && !budget(&p,&s,500,false,PASSED).slow);
+    s.guarded = false;
+    assert(!budget(&p,&s,500,false,PASSED).charge && budget(&p,&s,500,false,PASSED).qualified);
+    s.guarded = true;
+    assert(!budget(&p,&s,950,false,PASSED).charge);
     s.at = 500;
-    budget(&p,&s,500,false,true);
+    budget(&p,&s,500,false,PASSED);
     s.at = 1000;
-    for (int i = 0; i < 1024; ++i) {
+    // From inside the range, then from outside it.
+    for (int out = 0; out < 2; ++out) for (int i = 0; i < 1024; ++i) {
         s.ts = i;
-        assert(budget(&p,&s,1000,false,true).charge == (i >= 500 && i <= 654));
+        p.outside = out;
+        p.warmth = FINE;
+        Budget b = budget(&p,&s,1000,false,PASSED);
+        bool in = out ? i >= 433 && i <= 672 : i >= 415 && i <= 685;
+        assert(b.charge == in && b.outside == !in);
+        assert(b.warmth == (i <= 90 || i >= 840 ? NO_SENSOR : i <= 355 ? HOT : i >= 750 ? COLD : FINE));
+    }
+    p.warmth = HOT;
+    s.ts = 370; assert(budget(&p,&s,1000,false,PASSED).warmth == HOT);
+    s.ts = 371; assert(budget(&p,&s,1000,false,PASSED).warmth == FINE);
+    p.warmth = COLD;
+    s.ts = 737; assert(budget(&p,&s,1000,false,PASSED).warmth == COLD);
+    s.ts = 736; assert(budget(&p,&s,1000,false,PASSED).warmth == FINE);
+    // Every combination of a 5 % bead, 0.75 % B value, 1 % resistors and half
+    // a percent of reading error. The cells stay between 7.7 and 44.5 °C.
+    for (int mask = 0; mask < 32; ++mask) {
+        double hot = 0, cold = 100;
+        for (double t = -20; t <= 70; t += .05) {
+            double k = t+273.15, r = 10*exp(-14.6337+4791.842/k-115334/k/k-3.730535e6/k/k/k);
+            r *= (mask&1 ? 1.05 : .95)*exp((mask&2 ? 1 : -1)*.0075*3977*(1/k-1/298.15));
+            double q = 36.5*(mask&4 ? 1.01 : .99), par = r*q/(r+q);
+            s.ts = lround(1024*par/(par+6.34*(mask&8 ? 1.01 : .99))) + (mask&16 ? 5 : -5);
+            p.outside = false;
+            p.warmth = FINE;
+            if (!budget(&p,&s,1000,false,PASSED).charge) continue;
+            if (t > hot) hot = t;
+            if (t < cold) cold = t;
+        }
+        assert(hot >= 39.8 && hot <= 44.5 && cold >= 7.7 && cold <= 12.5);
     }
     s.ts = 570;
+    p.outside = false;
     for (int i = 0; i <= 9000; ++i) {
         s.bat = i;
-        Budget b = budget(&p,&s,1000,false,true);
+        Budget b = budget(&p,&s,1000,false,PASSED);
         assert(b.pack == (i >= 6600 && i <= 8455));
         assert(b.low == (i < 7000));
-        Budget flat=budget(&p,&s,1000,false,false);
+        assert(b.charge == (i >= 5800 && i <= 8455));
+        assert(!b.charge || b.slow == (i < 7000));
+        Budget flat=budget(&p,&s,1000,false,FAILED);
         assert(flat.charge==(i>=5800 && i<7200));
         assert(!flat.charge || flat.slow);
     }
     s.bat = 7900;
     s.sys = 5799;
-    assert(budget(&p,&s,1000,false,true).floor);
+    assert(budget(&p,&s,1000,false,PASSED).floor);
     s.sys = 5800;
-    assert(!budget(&p,&s,1000,false,true).floor);
+    assert(!budget(&p,&s,1000,false,PASSED).floor);
     Supply healthy={0};
     s.sys=8000;
     s.at=500;
-    budget(&healthy,&s,500,false,true);
+    budget(&healthy,&s,500,false,PASSED);
     s.at=1000;
-    assert(budget(&healthy,&s,1000,false,true).charge);
-    p=healthy;
-    s.ts_status = 1;
-    assert(!budget(&p,&s,1000,false,true).charge);
+    assert(budget(&healthy,&s,1000,false,PASSED).charge);
+    // Hot and cold stop charging, cool and warm go on. So do 16 and 32 for a hot charger and no pack.
+    for (int bits = 0; bits < 64; ++bits) {
+        p=healthy;
+        s.ts_status = bits;
+        assert(budget(&p,&s,1000,false,PASSED).charge == !(bits & ~6));
+    }
     s.ts_status = 0;
     p=healthy;
     s.fault[1] = 4;
-    assert(!budget(&p,&s,1000,false,true).charge);
+    assert(!budget(&p,&s,1000,false,PASSED).charge);
     s.fault[1] = 0;
     p=healthy;
     s.fault[0] = 32;
-    assert(!budget(&p,&s,1000,false,true).charge);
+    assert(!budget(&p,&s,1000,false,PASSED).charge);
     s.fault[0] = 0;
     s.status = 0;
-    assert(!budget(&p,&s,1000,false,true).mains && contract(&s).ma == 350);
+    assert(!budget(&p,&s,1000,false,PASSED).mains && contract(&s,false).ma == 350);
     s.status = 9;
     int mv[] = {0,5000,9000,12000,15000,18000,20000};
     for (int v = 0; v <= 6; ++v) {
         for (int i = 0; i < 16; ++i) {
             s.bus = mv[v];
             s.pd0 = v*16+i;
-            Limit l = contract(&s);
+            Limit l = contract(&s,false);
             int ma = i < 4 || v < 1 || v > 4 ? 350 : v == 1 && i >= 6 ? 1850 : 1450;
             assert(l.ma == ma);
             assert(l.dpm == (ma == 350 || v == 1 ? 43 : v == 2 ? 76 : 106));
         }
     }
+    // 14.25 V at the charger, 0.35 ohm of cable and 0.06 V of switch at 1.45 A leave 13.68 V.
+    s.pd0 = 0x44;
+    for (s.bus = 10000; s.bus <= 16000; ++s.bus) {
+        assert(contract(&s,false).ma == (s.bus >= 13400 && s.bus <= 15750 ? 1450 : 350));
+        assert(contract(&s,true).ma == (s.bus >= 12600 && s.bus <= 15750 ? 1450 : 350));
+    }
+    p = (Supply){0};
+    s.bus = 14250;
+    budget(&p,&s,1000,false,PASSED);
+    s.at = 1500;
+    assert(budget(&p,&s,1500,false,PASSED).charge);
+    s.bus = 13680;
+    for (int i = 0; i < 500; ++i) {
+        s.at += 20;
+        Budget b = budget(&p,&s,s.at,false,PASSED);
+        assert(b.qualified && b.charge && b.limit.ma == 1450);
+    }
+    s.at = 1000;
     s.pd0 = 0;
     s.bus = 5000;
     for (int i = 0; i < 4; ++i) {
         s.pd1 = 0x44+i;
-        assert(contract(&s).ma == (i == 0 ? 350 : i == 1 ? 1450 : 1850));
+        assert(contract(&s,false).ma == (i == 0 ? 350 : i == 1 ? 1450 : 1850));
     }
     s.pd1 = 0x48;
     s.bus = 12000;
     s.pd0 = 0x44;
-    assert(contract(&s).ma == 350);
+    assert(contract(&s,false).ma == 350);
     s.usb = false;
-    assert(contract(&s).ma == 350);
+    assert(contract(&s,false).ma == 350);
+    // The 12 V adapter alone, then next to every USB answer, then USB alone.
     s.dc_only = true;
-    assert(contract(&s).ma == 1600);
+    for (s.bus = 9000; s.bus <= 15000; ++s.bus) {
+        assert(contract(&s,false).ma == (s.bus >= 11000 && s.bus <= 13800 ? 1600 : 350));
+        assert(contract(&s,true).ma == (s.bus >= 10800 && s.bus <= 13800 ? 1600 : 350));
+    }
     s.usb = true;
-    s.pd0 = 0x34;
-    s.pd1 = 8;
-    assert(contract(&s).ma == 350);
-    s.pd1 = 0x58;
-    assert(contract(&s).ma == 350);
+    s.bus = 12000;
+    for (int v = 0; v < 16; ++v) for (int i = 0; i < 16; ++i) for (int r = 0; r < 8; ++r) {
+        s.pd0 = v*16+i;
+        s.pd1 = 0x40 | r<<3;
+        // USB below 12 V cannot feed IN against the adapter. At 12 V or more it may.
+        bool fine = v < 3 || (v <= 4 && r == 1 && i >= 4);
+        assert(contract(&s,false).ma == (fine ? 1450 : 350));
+    }
+    s.pd0 = 0xff; // the USB chip answered once and then not
+    s.pd1 = 0;
+    assert(contract(&s,false).ma == 350);
     s.pd1 = 0x48;
+    s.pd0 = 0x44;
+    s.bus = 15000;
+    assert(contract(&s,false).ma == 1450);
+    s.bus = 5000;
+    s.pd0 = 0x14;
+    assert(contract(&s,false).ma == 1450 && contract(&s,false).dpm == 43);
+    s.bus = 12000;
     p = (Supply){0};
-    budget(&p,&s,1000,false,true);
+    budget(&p,&s,1000,false,PASSED);
     s.at = 1500;
-    assert(budget(&p,&s,1500,false,true).charge);
+    assert(budget(&p,&s,1500,false,PASSED).charge);
     s.status |= 128;
-    assert(!budget(&p,&s,1500,false,true).charge);
+    assert(!budget(&p,&s,1500,false,PASSED).charge);
     s.at = 2600;
     s.bat -= 50;
-    assert(budget(&p,&s,2600,false,true).deficit);
+    assert(budget(&p,&s,2600,false,PASSED).deficit);
     s.pd0++;
-    assert(!budget(&p,&s,2600,false,true).qualified);
+    assert(!budget(&p,&s,2600,false,PASSED).qualified);
+}
+
+// What the page gets is what the form sends back, with empty secrets for unchanged.
+static void stored(void)
+{
+    static const char *zones = "Door\n1\n1\n1\n5\nHall\n2\n0\n0\n60\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n"
+                               "\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n";
+    Settings none = {0}, a, b;
+    char c[9], text[1024], json[1536];
+    assert(settings_json(json,sizeof json,&none) == 2 && !strcmp(json,"[]"));
+    snprintf(text,sizeof text,"My \"net\"\nabcdefgh\nbroker\n1883\nme\nsecret\n246813\nZA\n30\n20\n500\n1\n500\n100\n1\n"
+             "0000000000000001\n1122334455667788\n0123456789abcdef0123456789abcdef\n%s",zones);
+    assert(parse_settings(text,&none,&a,c) && !strcmp(c,"246813"));
+    memset(a.hash,7,sizeof a.hash);
+    memset(a.salt,8,sizeof a.salt);
+    assert(settings_json(json,sizeof json,&a) > 0);
+    assert(!strncmp(json,"[\"My \\\"net\\\"\",\"\",\"broker\",1883,\"me\",\"\",\"\",\"ZA\",30,20,500,1,500,100,1,"
+                    "\"0000000000000001\",\"1122334455667788\",\"\",\"Door\",1,1,1,5,\"Hall\",2,0,0,60,\"\",0,",120));
+    assert(!strstr(json,"abcdefgh") && !strstr(json,"secret") && !strstr(json,"0123456789abcdef") && !strstr(json,"246813"));
+    const char *same = "My \"net\"\n\nbroker\n1883\nme\n\n\nZA\n30\n20\n500\n1\n500\n100\n1\n"
+                       "0000000000000001\n1122334455667788\n\n%s";
+    snprintf(text,sizeof text,same,zones);
+    assert(parse_settings(text,&a,&b,c) && !*c && !memcmp(&a,&b,sizeof a));
+    snprintf(text,sizeof text,same,zones);
+    assert(!parse_settings(text,&none,&b,c)); // nothing stored, nothing to keep
+    for (int typed = 0; typed < 2; ++typed) {
+        snprintf(text,sizeof text,"home\nabcdefgh\nbroker\n1883\n\n\n%s\nZA\n30\n20\n500\n1\n500\n100\n0\n%s",
+                 typed ? "246813" : "",zones);
+        assert(parse_settings(text,&none,&b,c) == typed);
+    }
+    // A stored secret never moves to another network, broker login or radio.
+    for (int typed = 0; typed < 2; ++typed) {
+        snprintf(text,sizeof text,"Other\n%s\nbroker\n1883\nme\n\n\nZA\n30\n20\n500\n1\n500\n100\n0\n%s",
+                 typed ? "typed again" : "",zones);
+        assert(parse_settings(text,&a,&b,c) == typed);
+    }
+    snprintf(text,sizeof text,"My \"net\"\n\nbroker\n1883\nyou\n\n\nZA\n30\n20\n500\n1\n500\n100\n0\n%s",zones);
+    assert(parse_settings(text,&a,&b,c) && !*b.password);
+    snprintf(text,sizeof text,"My \"net\"\n\nelsewhere\n1883\nme\n\n\nZA\n30\n20\n500\n1\n500\n100\n0\n%s",zones);
+    assert(parse_settings(text,&a,&b,c) && !*b.password && !strcmp(b.wifi,"abcdefgh") && !b.app_key[0]);
+    snprintf(text,sizeof text,"My \"net\"\n\nbroker\n1883\nme\n\n\nZA\n30\n20\n500\n1\n500\n100\n1\n"
+             "0000000000000001\n1122334455667789\n\n%s",zones);
+    assert(!parse_settings(text,&a,&b,c));
+    // The longest settings still fit the web buffer.
+    memset(a.ssid,'"',32);a.ssid[32]=0;memset(a.host,'h',96);a.host[96]=0;memset(a.user,'\\',48);a.user[48]=0;
+    for(int i=0;i<NZONE;++i){memset(a.zones[i].name,'n',24);a.zones[i].name[24]=0;a.zones[i].warm=240;}
+    int n = settings_json(json,sizeof json,&a);
+    assert(n > 0);
+    char exact[1536];
+    assert(settings_json(exact,n+4,&a) == n);
+    for (int cap = 1; cap <= n; ++cap) {
+        exact[cap] = 85;
+        assert(settings_json(exact,cap,&a) < 0 && exact[cap] == 85);
+    }
 }
 
 static void wire(void)
@@ -381,11 +512,16 @@ static void wire(void)
         char copy[768];
         memcpy(copy,form,i);
         copy[i] = 0;
-        assert(!parse_settings(copy,&s,c));
+        assert(!parse_settings(copy,&(Settings){0},&s,c));
     }
-    assert(parse_settings(form,&s,c) && s.dev_eui == 0x1122334455667788 &&
+    assert(parse_settings(form,&(Settings){0},&s,c) && s.dev_eui == 0x1122334455667788 &&
            s.app_key[15] == 0xef && s.zones[7].home);
     char body[768], topic[128];
+    View full = {.mode=ALARM,.bat=-32768,.ibat=-32768,.rail=-32768,.rssi=-127,.tamper=65535,.trigger=255,.seq=UINT32_MAX,
+                 .pending=255,.phase=255,.flags={255,255},.bypass=65535,.refusal=255,.tested=255,.days=255,.warmth=255,
+                 .unavailable=65535};
+    for (int i = 0; i < NZONE; ++i) full.lines[i] = OPEN;
+    assert(state_json(body,sizeof body,&full) > 0);
     assert(state_json(body,4,&v) < 0);
     assert(state_json(body,sizeof body,&v) > 0);
     puts(body);
@@ -397,7 +533,7 @@ static void wire(void)
         if(i==19)assert(strstr(body,"CLEAR {{ value }}") && strstr(body,"password"));
         puts(body);
     }
-    for (unsigned i = 1; i <= 13; ++i) {
+    for (unsigned i = 1; i <= DUE; ++i) {
         Event e = {.reason=i,.mode=i%6,.seq=0xf1020304,.flags=5,.zone=8,.battery=8010};
         uint8_t frame[FRAME_SIZE];
         encode(&e,frame);
@@ -420,6 +556,7 @@ int main(void)
     timeout();
     zones();
     supplies();
+    stored();
     random_walk();
     wire();
 }

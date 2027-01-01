@@ -1,8 +1,22 @@
-# Gander 1.0 for Rev A
+# Gander 1.1 for Rev A
 
 Gander watches eight normally closed circuits, the lid and both field outputs. It sounds a local alarm and tries MQTT or optional LoRaWAN. It works without Home Assistant.
 
-**Nobody has powered a Rev A board yet. Keep another alarm in service.** Use Gander indoors with low-voltage equipment. It has no alarm certification. Keep it away from fire and life-safety duties, mains switching and self-powered sirens.
+**Keep another alarm in service.** Use Gander indoors in dry rooms with low-voltage equipment. It has no alarm certification. Keep it away from fire and life-safety duties, mains switching and self-powered sirens.
+
+## What changed in 1.1
+
+* **A 12 V adapter now runs the whole panel.** Choose "12 V adapter, with or without USB" in setup. Gander then checks the voltage itself, takes up to 1.6 A from the adapter and charges the battery.
+* **A fresh, charged battery can be tested at once.** A battery that has not been tested charges slowly until it is full. Only a battery that is nearly empty has to recover first.
+* **A failed test stays failed** until a later test passes. A test that is broken off changes nothing.
+* **The charger is told to stop** if the processor stops answering, and Gander checks that it accepted this. If the check fails, charging stays off and the alarm goes on working.
+* **Charging works from about 10 to 42 °C** at the battery, with less current above 37 °C. Gander says so when the battery is too cold or too hot, or when its sensor is missing.
+* **The siren stays off once the battery is empty,** also when the reading is lost, until the voltage has really come back.
+* **Gander reminds you** a week before the monthly battery test is due, and when it is due. A late test no longer stops you from arming.
+* **You can arm during a power cut.** Motion detectors that lost their power are bypassed, and the panel says which.
+* **Setup shows what you saved.** Passwords and keys stay as they are when you leave their fields empty. The first setup stays open until you save, later ones for ten minutes.
+
+An update from 1.0 keeps your settings and the event log. Test the battery once after it.
 
 ## Load the firmware
 
@@ -12,7 +26,7 @@ Use an ESP32-S3-PICO-1 with 8 MiB flash and ESP-IDF 5.5.7. Verify both files.
 (cd release && shasum -a 256 -c SHA256SUMS)
 ```
 
-Stop on any mismatch. Disconnect field loads. Use a non-PD USB host and a suitable supply. Hold BOOT, briefly bridge TP8 RUN to TP7 GND, remove the bridge and release BOOT. Replace PORT with the serial device name.
+Stop on any mismatch. This first step needs a USB cable and a computer. Disconnect field loads. Use a non-PD USB host and a suitable supply. Hold BOOT, briefly bridge TP8 RUN to TP7 GND, remove the bridge and release BOOT. Replace PORT with the serial device name.
 
 On a new board, run both commands. Keep the 16-character setup password printed by the first. It writes only a blank identity area.
 
@@ -35,25 +49,25 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 
 * J6 drives a 12 V electronic siren up to 1 A. Fit two 1 kΩ resistors in series across it at the siren. A short can hide a cut.
 * J7 supplies detectors through separate pairs, up to 300 mA total. J8 pulses the gate and J9 switches a light for up to an hour. These normally open dry contacts take resistive loads up to 0.5 A at 12 V DC.
-* Use an isolated, regulated 12.0–13.8 V adapter rated for at least 2.5 A on J5 or a dedicated USB-C source offering 15 V at 1.5 A on J10.
+* Use an isolated, regulated 12.0–13.8 V DC adapter rated for at least 2.5 A on J5, or a USB-C charger that offers 15 V at 1.5 A or more on J10. **Never connect the transformer of your old panel.** It usually gives 16 V AC and destroys the board.
 * Connect a finished, independently protected 2S pack rated for at least 3 Ah and 4 A continuous to J13. Check polarity with a meter. Fix the insulated 10 kΩ NTCLE100E3103JB0 bead to the cells and connect it to J14. **The charger can start before firmware runs.** The pack must accept 8.40 V nominal, up to 8.455 V with tolerance, and 1 A. Read the board power notes and [bench checks](BENCH.md) first.
 
 ## Set up and check the pack
 
-1. While disarmed, release PAIR and hold it for five seconds. Join **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). Setup lasts two minutes. Allow ten minutes between openings. Arming closes setup.
-2. Enter your 2.4 GHz WPA2 network, MQTT host and port, country and a six to eight digit panel code. Choose eight unpredictable digits. The optional MQTT login lets Gander use its own broker account. Without a broker, enter the address of your router. Saving replaces all settings and restarts Gander. Choose DC only if USB power is permanently isolated.
-3. For a first test on a charged pack, try **500 mV** maximum sag and **100 mV** maximum remaining drop. This allows a brief dip but requires most of it to recover. Verify both limits with your pack supplier before relying on them. Name and select each loop type. Tick Home for night protection. Set entry, exit and detector warm-up times. Always-on contacts ignore Home and entry delay. Unused zones get no supervision.
-4. With the settings saved, warn everyone and protect hearing. On a charged pack alone, reopen setup and choose **Check pack with siren**. It sounds for one second. Gander needs at least 500 mA discharge and checks recovery two seconds later. Confirm the page says **Pack checked** and reconnect external power. Repeat after complete power loss and at least every 30 days. Test reserve life separately.
+1. While disarmed, release PAIR and hold it for five seconds. Join **Gander-xxxx** with the setup password and open [192.168.4.1](http://192.168.4.1/). The first setup stays open until you save. After that, setup closes after ten minutes. Arming closes it too.
+2. Enter your 2.4 GHz WPA2 network, MQTT host and port, country and a six to eight digit panel code. Choose eight unpredictable digits. The optional MQTT login lets Gander use its own broker account. Without a broker, enter the address of your router. The page shows what is stored. Leave a password or key empty to keep it. If you change the network, the broker or the radio identity, enter its secret again. Saving restarts Gander. Under Supply choose **USB only**, or **12 V adapter, with or without USB** when an adapter is wired to J5.
+3. For the first test on a charged pack, keep the suggested **500 mV** maximum sag and **100 mV** maximum remaining drop. This allows a brief dip but requires most of it to recover. Verify both limits with your pack supplier before relying on them. Name and select each loop type. Tick Home for night protection. Set entry, exit and detector warm-up times. Always-on contacts ignore Home and entry delay. Unused zones get no supervision.
+4. With the settings saved, warn everyone and protect hearing. On a charged pack alone, reopen setup and choose **Check pack with siren**. It sounds for one second. Gander needs at least 500 mA discharge and checks recovery two seconds later. Confirm the page says **Pack checked** and reconnect external power. Repeat after complete power loss and every 30 days. Gander sends a reminder seven days before the test is due and again on the day. If you miss it, it shows trouble and goes on working. Until a test has passed, Gander runs from the supply, reports trouble and refuses to arm. Test reserve life separately.
 
 ## Arm and disarm
 
 Open the numeric IPv4 address from your router’s DHCP list. The public page shows panel state. Each action needs the code. **Show details** lists zones, battery, faults and recent events. Check that each command took effect.
 
-**Arm away** covers all used zones. **Arm home** includes the zones you ticked and always-on contacts. Close immediate and always-on contacts first. You can pass motion detectors and use the entry door during exit. Three chirps mean an open zone is bypassed until it closes. For a long refusal chirp, see **Show details**.
+**Arm away** covers all used zones. **Arm home** includes the zones you ticked and always-on contacts. Close immediate and always-on contacts first. On reserve, motion detectors lose their power 15 minutes after the outage began. You can still arm: Gander bypasses them, reports it and watches the doors. You can pass motion detectors and use the entry door during exit. Three chirps mean an open zone is bypassed until it closes. For a long refusal chirp, see **Show details**.
 
 **Disarm** cancels the delays or silences the siren. An immediate contact during entry triggers at once. The lid, damaged loops, failed detector supply and siren wire raise tamper while armed. An always-on contact can trigger even while disarmed. If a reset interrupts exit, Gander arms immediately. If it interrupts entry, the alarm sounds.
 
-The first siren period lasts up to 15 minutes. Ten minutes after it ends, a new opening can sound it for five minutes. Gander allows four repeats in a rolling day and one alarm event per zone every ten seconds. Below 5.8 V on SYS the siren stops until SYS reaches 6.1 V or the reading is lost. The radio stays on.
+The first siren period lasts up to 15 minutes. Ten minutes after it ends, a new opening can sound it for five minutes. Gander allows four repeats in a rolling day and one alarm event per zone every ten seconds. Below 5.8 V on SYS the siren stops, so that the radio can go on sending. It may sound again only after Gander has read 6.1 V or more. Losing the reading keeps it off.
 
 ## Lights and sounds
 
@@ -83,8 +97,8 @@ Gander tries radio when MQTT disconnects or a message goes five seconds without 
 ## When something is wrong
 
 * Check wiring, lid, supply and pack before clearing faults. Repaired faults clear after ten healthy minutes. **Clear faults** keeps the event log. Triggers 1–8 are loops, 9 is the lid, 10 is detector power and 11 is the siren.
-* Detector power retries after 30 seconds. On reserve it turns off about 15 minutes after the outage began or below 6.6 V. An automatic restart keeps that timer running. After complete power loss during a recorded outage, detector power stays off until the supply recovers. Relays drop on supply failure.
-* A suitable supply allows slow recovery at 120 mA from 5.8 V to below 7.2 V without a pack check. After a check Gander can request up to 600 mA at 8.30 V. Charging requires roughly 15–32 °C at the bead. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
+* Detector power retries after 30 seconds. On reserve it turns off about 15 minutes after the outage began or below 6.6 V, also when the readings stop. An automatic restart keeps that timer running. After complete power loss during a recorded outage, detector power stays off until the supply recovers. Relays drop on supply failure.
+* A suitable supply allows slow recovery at 120 mA from 5.8 V to below 7.2 V without a pack check. After a check Gander can request up to 600 mA at 8.30 V. An untested pack above that charges at 120 mA until it is full or passes the check. Charging runs between about 10 and 42 °C at the bead. Above about 37 °C the charger lowers voltage and current by itself. **Show details** says when the pack is too cold, too hot or its bead is missing. For a deeply discharged, damaged, hot or unresponsive pack, disconnect it safely and consult the supplier. Never bypass protection.
 * Once configured, Gander restarts if neither route confirms an alarm or tamper within one minute. It can restart again after another 5, 15 and 60 minutes. The siren timer keeps running. Automatic restarts wait until setup and USB data are off and any exit or entry delay has ended. Without a broker or gateway these restarts are normal.
 * A wrong code delays that address or MQTT topic for 2 to 32 seconds. After repeated failures all unknown addresses share one attempt a minute. Someone who keeps guessing can hold you up for hours. Then use Home Assistant or a phone that got in during the last 30 days, and take the guest off your network.
 * If you forget the code while disarmed, replace the settings in setup. While armed, PAIR cannot help. Arrange alternate protection and have the installer isolate the loads and recommission with fresh radio credentials. A lost setup password also requires installer recovery.
@@ -95,4 +109,4 @@ Isolate HTTP and MQTT on a trusted network. Both carry secrets in clear text. Re
 
 ## Evidence and limits
 
-[The build report](build-report.txt) covers the release boot, emulated faults and host models. No live installation, RF coverage, physical output, charging safety or endurance has been verified. Version 1.0 has no BLE setup, signed remote update, rollback, UTC history, capacity gauge or independent hardware siren timeout. A failed switch, processor, supply or communication path can defeat an alarm.
+[The build report](build-report.txt) covers the release boot, emulated faults and host models. Follow the [bench checks](BENCH.md) for the power supply, battery, siren and radios. Version 1.1 has no BLE setup, signed remote update, rollback, UTC history, capacity gauge or independent hardware siren timeout. A failed switch, processor, supply or communication path can defeat an alarm.

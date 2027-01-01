@@ -1,36 +1,31 @@
-Build of 26 December 2026, ESP-IDF v5.5.7, riscv32-esp-elf-gcc 14.4.0 (esp-14.4.0_20261030), target esp32c6.
-No errors, no warnings; our own files with -Wall -Wextra -Werror. The files were not run on a board.
+Build of 27 December 2026, version 0.2.0, ESP-IDF v5.5.7, riscv32-esp-elf-gcc 14.4.0 (esp-14.4.0_20261030), target esp32c6.
+No errors, no warnings; our own files with -Wall -Wextra -Werror.
 
-air-dial.bin       877296 bytes, 58 % of its partition free
+air-dial.bin       878864 bytes, 58 % of its partition free
 bootloader.bin     22016 bytes
 
-SHA-256 (repeatable build: the same source and tools give the same files)
-34c8d6256514548d14b14f5dd80a651ea98ec5193173a2e6f9a25caaaed032b7  air-dial.bin
-c58e91d4138d267a709064ecd7ae10ecfa1b56ea7161622ef68530f565c52cf6  bootloader/bootloader.bin
+SHA-256. The build is repeatable: two builds in two different folders gave the same files
+cc8831838df2db879b45ad4849a2358a6dec575b28f6f905d3578c645e29362b  air-dial.bin
+095fcd370d518f602abe246e126768d468d8a2711bef54e9c543849f4c492bcf  bootloader/bootloader.bin
 5e71c3c890e04714daa03b21a0d23953a2dadf9fdf15eec02b886f7b6e9f8c81  partition_table/partition-table.bin
 
+release/ holds the same bytes: co2-light-esp32c6-app.bin is air-dial.bin, and co2-light-esp32c6.bin is all three in one,
+the bootloader at 0x0, the partition table at 0x8000 and the program at 0x10000 (esptool v4.14.0, merge_bin).
+
+Built twice again on Linux (x86-64) with the same ESP-IDF and compiler: the same bootloader and partition table, and the same
+bytes of code and data in the program. Only the program's record of its ELF file's SHA-256 differed, with the checksum and
+hash that cover it, because the ELF files of the two computers differ. test/run.sh passed there with GCC 13.3, once five loops
+in test/test_logic.c had braces: GCC warns about a statement after an unbraced loop on the same line, and -Werror stops there.
+
 Memory, bytes
-  Flash Code     746620
-  DIRAM          151230  of 452112
-  LP SRAM           124  of 16384
+  Program and constants in flash   748186
+  Memory in use before Wi-Fi       151238  of 452112
 
-Largest libraries, bytes
-  libnet80211.a              203596
-  libpp.a                    113302
-  libesp_timer.a              75363
-  libmbedcrypto.a             72102
-  libwpa_supplicant.a         69793
-  liblwip.a                   67923
-  libesp_hw_support.a         44113
-  libphy.a                    32029
-  libfreertos.a               16910
-  libc.a                      15323
-
-Our own files, bytes
-  radio.c                      2999
-  main.c                       2825
-  logic.c                      1412
-  scd41.c                      1026
-  setup.html.S                  816
-  lights.c                      546
-  page.html.S                   388
+Our own files, bytes in flash
+  main.c          2901
+  logic.c         2700
+  radio.c         2496
+  scd41.c         1072
+  setup.html       988
+  page.html        768
+  lights.c         470

@@ -1,26 +1,107 @@
 Case for the 24 V fan controller, revision B
 https://sheetsdata.com/blog/astra-designs-a-fan-controller
 
-A design example, not printed yet. AI can make mistakes: use it at your own risk (LICENSE.txt).
+Print one case and try it before you make more.
 
-PRINT (the files in print/ lie the way they are printed), ASA or ABS, 0.2 mm layers
+WHAT YOU NEED
+  7 x M3 x 8 screws with a pan or socket head, no washers: 4 for the board,
+    3 for the clip. The head may be 6 mm wide and 3 mm high.
+  2 end brackets for the rail
+  2 flat screwdrivers: 3.5 mm for the terminals, the lid and the rail clip,
+    2.5 mm for the SET screw
+  A 24 V DC supply, isolated from the mains, that can give at least 4 A,
+    behind a 4 A breaker or fuse
+  A 24 V fan with two wires, 1.5 A at most. It gets about 16.5 to 30 V,
+    depending on your supply, so choose one that allows this.
+  Wire of 0.5 to 1.5 mm2
+
+PRINT
+The files in print/ lie the way they are printed. Use ASA or ABS: PETG goes
+soft beside the hot diode. Both warp and smell, so print them in a closed
+printer in an aired room. If your cabinet needs flame-rated plastic, choose a
+UL 94 V-0 grade. 0.2 mm layers, 0.4 mm nozzle, at least 4 walls, 25 % filling.
   base.stl     no supports
-  lid.stl      supports under the two low shelves
-  labels.stl   together with the lid, in white; or leave it out and fill the letters with paint
+  lid.stl      front down, with supports that stand on the bed: they carry the
+               two low shelves and the hook at the end of the groove
+  labels.stl   the white letters in the lid, for a printer that changes
+               colour. lid-with-labels.3mf holds lid and letters in place, as
+               one object with two parts. Or print lid.stl alone and fill the
+               letters with paint.
   clip.stl     supports under the lips of the two hooks only
-  lights.stl   clear plastic
+  lights.stl   in clear plastic, with a brim. Or cut a clear 3 mm acrylic
+               rod: 10.5 mm for the FAN light, 24 mm for POWER.
+PrusaSlicer estimates 57 g and 8 hours for everything.
+Clean the slit around the latch at the lower end of the base. The latch has to
+move when you push it outwards with a finger. If you want to try the snaps
+first, print the clip and hang it on your rail.
 
-SCREWS
-  4 x M3 x 16 from below through base and board into the lid (push through the thin skin)
-  3 x M3 x 10 countersunk for the clip
+PUT IT TOGETHER
+  1. Screw the clip to the back of the base with three screws. Its long tongue
+     points to the same end as the latch. One thin printed layer closes each
+     hole in the clip: push the screw through it. Tighten by hand, because the
+     screws cut their own thread in the plastic.
+  2. Trim the leads under the board to 2.5 mm. Lay the board in the base and
+     put in the other four screws from the front.
+  3. Drop the two clear rods into the lid from the front, each with a small
+     drop of glue. They stop just above the lights.
+  4. Hold the lid slightly open like a book. Hook its three lugs into the tabs
+     at the upper end, close it and press the lower end until it clicks.
 
-BUILD
-  1. Screw the clip to the base.
-  2. Lay the board in the base, with its leads trimmed to 2.5 mm.
-  3. Push the light guides into the lid with a drop of glue. Close the lid, turn four screws.
+ON THE RAIL
+It fits a 35 mm DIN rail with a 1 mm flange. The end marked SENSOR hangs down.
+Tilt the case, hang the clip's upper hook over the upper edge of the rail, let
+it down and press the lower end until the latch clicks. Leave 10 mm free on
+both long sides and put an end bracket on each side, or it can slide along the
+rail. On a 7.5 mm rail it is 89 mm high and stands 49 mm off the plate.
+To take it off, put the 3.5 mm screwdriver into the slot of the green tongue
+under the case and pull the tongue down by 2 mm, until it stops. Swing the
+lower end out, push the case up by 3 mm and lift it off.
 
-USE
-  35 mm DIN rail, 1 mm thick. The sensor's end hangs down. 10 mm free on both long sides.
-  In the closed case keep the 5 V output to 1 A in a 40 degrees C cabinet.
+WIRES
+Switch the supply off first. Strip 5 mm, and tighten the screws to 0.4 Nm. If
+you use wire end sleeves, take short ones, and check that no bare metal stands
+out of the terminal.
+  18-30 V DC   the supply, 0V and +
+  FAN          both wires of the fan. Never take its minus wire to the
+               cabinet's 0 V: the fan would never stop.
+  OUT 5 V      1 A at most in the closed case
+Fix the wires in the cabinet, so that they don't pull on the case.
 
-step/ has the parts for CAD. case.py is the source (CadQuery).
+SET THE TEMPERATURE
+Clockwise is hotter. The SET screw makes 25 turns and has no hard stop: past
+the end it just keeps turning.
+The sensor sits in the case, which is warmer than the cabinet: about 5 degrees
+C with 1 A at 5 V, and up to 10 with the fan running. So set it by the air:
+  1. Put a thermometer in the cabinet, beside the lower end of the case.
+  2. Turn SET clockwise until the FAN light goes out. Let everything in the
+     cabinet run for half an hour.
+  3. When the air is as warm as you allow, turn SET slowly anticlockwise until
+     the FAN light comes on.
+To start close, count the turns from the anticlockwise end:
+  turns                                     0    5   10   15   20   25
+  sensor when the fan comes on, degrees C  30   34   39   45   53   65
+  air in the cabinet, 1 A at 5 V           25   29   34   40   48   60
+Stay at 15 turns or fewer: the unit is made for cabinet air of 0 to 40
+degrees C. In the case the fan goes off about 5 degrees C below the air
+temperature at which it came on.
+
+OPEN THE LID
+Switch the supply off. The case can stay on the rail. Put the 3.5 mm
+screwdriver into the groove beside the word OPEN and push it in until it
+stops. Give it a quarter turn, and swing the lower end of the lid out a little.
+Then slide the lid 1 to 2 mm towards the lower end and lift it off.
+
+LOOK AFTER IT
+The case is open to dust and drops, like IP20: use it in a dry, closed
+cabinet. Cover it while you drill or cut wires above it. Once a year switch
+the supply off, brush the dust out of the slots and check the terminal screws.
+With the fan always on at 40 degrees C, expect the two input capacitors (C1,
+C2) to last about 3 to 5 years. The fuse is soldered in. If it blows, find the
+cause before you replace it.
+
+step/ has the parts for CAD. case.py is the source (CadQuery, and shapely for
+the letters). It needs the board's STEP file from the 3D download beside it to
+check the fit:
+python case.py --fit
+font/ has Inter Bold, the free font of the letters (SIL Open Font License,
+OFL.txt).

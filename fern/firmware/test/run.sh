@@ -19,8 +19,8 @@ done
 cc -std=c11 -Wall -Wextra -Werror -g -O1 -fno-omit-frame-pointer \
     -fsanitize=address,undefined -fno-sanitize-recover=all -Imain -Itest -I"$work" \
     main/rules.c test/reset.c -lm -o "$work/reset"
-for scenario in deadlines button pause
+for scenario in deadlines cold button pause
 do
     "$work/reset" "$scenario" >/dev/null
 done
-echo "Reset deadlines, wake pins and radio pause passed."
+echo "Reset deadlines, cold starts, wake pins and radio pause passed."

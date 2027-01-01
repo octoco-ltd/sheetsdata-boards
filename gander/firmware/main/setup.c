@@ -1,4 +1,5 @@
 #include "rules.h"
+#include <stdio.h>
 #include <string.h>
 
 bool digits(const char *s)
@@ -64,17 +65,28 @@ static bool hex(char **p, size_t n, uint8_t *dest, uint64_t *eui)
     return true;
 }
 
-bool parse_settings(char *p, Settings *s, char code[9])
+// The page never gets a stored secret, so an empty field means unchanged. That
+// counts only while the name it belongs to is unchanged as well.
+bool parse_settings(char *p, const Settings *stored, Settings *s, char code[9])
 {
     *s = (Settings){0};
+    bool known = stored->port;
 #define TEXT(x) take(&p, x, sizeof(x))
 #define NUMBER(x, lo, hi) do { int val = number(&p, lo, hi); if (val < 0) return false; x = val; } while (0)
-    if (!TEXT(s->ssid) || !*s->ssid || !TEXT(s->wifi) || strlen(s->wifi) < 8 ||
-        !TEXT(s->host) || !*s->host || s->host[strspn(s->host,
+    if (!TEXT(s->ssid) || !*s->ssid || !TEXT(s->wifi)) return false;
+    if (known && !*s->wifi && !strcmp(s->ssid, stored->ssid)) strcpy(s->wifi, stored->wifi);
+    if (strlen(s->wifi) < 8 || !TEXT(s->host) || !*s->host || s->host[strspn(s->host,
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-")]) return false;
     NUMBER(s->port, 1, 65535);
     if (!TEXT(s->user) || !TEXT(s->password) || (!*s->user && *s->password) ||
-        !take(&p, code, 9) || !digits(code) || !TEXT(s->country) ||
+        !take(&p, code, 9) || !(digits(code) || (known && !*code))) return false;
+    if (known && !*s->password && *s->user && !strcmp(s->user, stored->user) &&
+        !strcmp(s->host, stored->host)) strcpy(s->password, stored->password);
+    if (!*code) {
+        memcpy(s->salt, stored->salt, sizeof s->salt);
+        memcpy(s->hash, stored->hash, sizeof s->hash);
+    }
+    if (!TEXT(s->country) ||
         strspn(s->country, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != 2) return false;
     NUMBER(s->exit_s, 0, 300);
     NUMBER(s->entry_s, 0, 300);
@@ -83,10 +95,15 @@ bool parse_settings(char *p, Settings *s, char code[9])
     NUMBER(s->sag_mv, 50, 800);
     NUMBER(s->recovery_mv, 10, 300);
     NUMBER(s->radio, 0, 1);
-    if (s->radio && (!hex(&p, 8, NULL, &s->join_eui) ||
-                     !hex(&p, 8, NULL, &s->dev_eui) || !s->dev_eui ||
-                     !hex(&p, 16, s->app_key, NULL) ||
-                     !memcmp(s->app_key, (uint8_t[16]){0}, 16))) return false;
+    if (s->radio) {
+        if (!hex(&p, 8, NULL, &s->join_eui) ||
+            !hex(&p, 8, NULL, &s->dev_eui) || !s->dev_eui) return false;
+        if (*p == '\n' && known && stored->radio && s->dev_eui == stored->dev_eui) {
+            ++p;
+            memcpy(s->app_key, stored->app_key, 16);
+        } else if (!hex(&p, 16, s->app_key, NULL) ||
+                   !memcmp(s->app_key, (uint8_t[16]){0}, 16)) return false;
+    }
     bool used = false;
     for (int i = 0; i < NZONE; ++i) {
         Zone *z = &s->zones[i];
@@ -101,4 +118,52 @@ bool parse_settings(char *p, Settings *s, char code[9])
     return used && !*p;
 #undef TEXT
 #undef NUMBER
+}
+
+static size_t quote(char *dst, size_t cap, const char *s)
+{
+    size_t n = 0;
+    if (cap < 4) return cap;
+    dst[n++] = '"';
+    for (; *s; ++s) {
+        if (n+4 > cap) return cap;
+        if (*s == '"' || *s == '\\') dst[n++] = '\\';
+        dst[n++] = *s;
+    }
+    dst[n++] = '"';
+    dst[n] = 0;
+    return n;
+}
+
+// The values of the setup form in its own order, with empty secrets. Empty before the first setup.
+int settings_json(char *dst, size_t cap, const Settings *s)
+{
+    size_t n = 0;
+#define PUT(...) do { int len = snprintf(dst+n, cap-n, __VA_ARGS__); \
+        if (len < 0 || (size_t)len >= cap-n) return -1; \
+        n += len; } while (0)
+#define QUOTE(x) do { size_t len = quote(dst+n, cap-n, x); \
+        if (len >= cap-n) return -1; \
+        n += len; } while (0)
+    PUT("[");
+    if (s->port) {
+        QUOTE(s->ssid);
+        PUT(",\"\",");
+        QUOTE(s->host);
+        PUT(",%u,", s->port);
+        QUOTE(s->user);
+        PUT(",\"\",\"\",\"%s\",%u,%u,%u,%d,%u,%u,%d,\"%016llx\",\"%016llx\",\"\"", s->country,
+            s->exit_s, s->entry_s, s->gate_ms, s->dc_only, s->sag_mv, s->recovery_mv, s->radio,
+            (unsigned long long)s->join_eui, (unsigned long long)s->dev_eui);
+        for (int i = 0; i < NZONE; ++i) {
+            const Zone *z = &s->zones[i];
+            PUT(",");
+            QUOTE(z->name);
+            PUT(",%u,%u,%u,%u", z->kind, z->delay, z->home, z->warm);
+        }
+    }
+    PUT("]");
+    return n;
+#undef PUT
+#undef QUOTE
 }

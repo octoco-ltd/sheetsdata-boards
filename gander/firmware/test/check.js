@@ -18,10 +18,10 @@ for (const cfg of lines.splice(0,20).map(JSON.parse)) {
   ids.add(cfg.unique_id);
 }
 assert.equal(ids.size,20);
-const events = ['alarm','tamper','mains_lost','battery_low','armed','disarmed','wrong_code','fault','restored','bypass','refused','cleared','alive'];
+const events = ['alarm','tamper','mains_lost','battery_low','armed','disarmed','wrong_code','fault','restored','bypass','refused','cleared','alive','battery_test_due'];
 const modes = ['disarmed','arming','armed_away','armed_home','pending','triggered'];
-assert.equal(lines.splice(13).length,7);
-assert.equal(lines.length,13);
+assert.equal(lines.splice(14).length,7);
+assert.equal(lines.length,14);
 lines.forEach((line,i)=>{
   const bytes = [...Buffer.from(line,'hex')];
   const out = decode({bytes, fPort:10});
@@ -30,4 +30,4 @@ lines.forEach((line,i)=>{
   assert(decode({bytes,fPort:11}).errors);
   assert(decode({bytes:bytes.slice(1),fPort:10}).errors);
 });
-console.log('20 discovery records, retained state and 13 decoder vectors passed.');
+console.log('20 discovery records, retained state and 14 decoder vectors passed.');
