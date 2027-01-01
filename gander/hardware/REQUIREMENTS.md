@@ -10,7 +10,7 @@ The controller raises alarms locally even if both networks fail. It is for indoo
 |J5|An isolated, regulated source supplies 12.0–13.8 V DC at the terminals and can deliver at least 2 A. The input takes at most 2 A. It stays shut for alternating current up to 20 V, for a reversed supply and outside 10–17 V.|
 |J10|USB-C requests 15 V at 1.5 A. A dedicated 5 V, 0.5 A supply permits limited operation. The sources share a negative. The board takes one at a time.|
 |J6 and J7|A 12 V electronic siren draws up to 1 A. The detectors share 300 mA. Each output has independent current limiting.|
-|J8 and J9|Each isolated normally open contact switches a resistive load up to 0.5 A at 12 V DC, behind a fuse that resets itself.|
+|J8 and J9|Each isolated normally open contact switches a resistive load up to 0.4 A at 12 V DC, behind a fuse that resets itself.|
 |J13 and J14|Use a finished, protected 2S1P 18650 pack with two leads, 7.2–7.4 V nominal, at least 3 Ah and 4 A continuous. It must accept the charge profile in POWER. A separate 10 kΩ bead senses cell temperature.|
 
 The reserve target starts with a service-full pack at 10–35 °C. It includes 15 minutes of siren and detector power within 12 hours of supervision. The enclosure design ambient is 40 °C. Charge only from surplus power. Report deficits locally and remotely. Inhibit new arming if the pack is missing, too hot, too cold, flat or failed its last load check. Remind of the monthly check and show trouble when it is late.

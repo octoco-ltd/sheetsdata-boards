@@ -1,0 +1,7 @@
+pin               edge       # the charger's input side: PMID, its capacitors, power ground
+U5.29    U5.27    amps  1
+C53.1    C53.2    farads 9e-8   ohms 0.02   henries 4e-10
+C57.1    C57.2    farads 4e-6   ohms 0.004  henries 9e-10   # 10 uF, less at 15 V
+C59.1    C59.2    farads 4e-6   ohms 0.004  henries 9e-10
+C60.1    C60.2    farads 4e-6   ohms 0.004  henries 9e-10
+hertz 3e7

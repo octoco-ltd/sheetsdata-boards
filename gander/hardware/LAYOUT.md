@@ -4,7 +4,7 @@ View the component side with the terminals along the bottom. Coordinates are mil
 
 ## Order details
 
-Use [JLC04161H-7628 option 2](https://jlcpcb.com/impedance), 1.6 mm FR4, ENIG, black mask and white legend. Supply the nine X2 layers, job file and both Excellon files. The four USB shell slots are plated. Ask for **routed assembly rails** with clearance around the USB shell and the side button. Keep tabs away from the antenna corners. The three board fiducials are at (18,65), (116,42.5) and (10.5,32).
+Use [JLC04161H-7628 option 2](https://jlcpcb.com/impedance), 1.6 mm FR4, ENIG, black mask and white legend. Supply the nine X2 layers, job file and both Excellon files. The four USB shell slots are plated. Ask for **routed assembly rails** with clearance around the USB shell, the side button and J5, which stands 1.00 over the right edge. No V-cut on the left and right edge: copper and holes come closer than that allows. Keep tabs away from the antenna corners and J5. The three board fiducials are at (18,65), (116,42.5) and (10.5,32).
 
 |Layer|Copper|Purpose|Dielectric below|
 |---|---:|---|---:|
@@ -30,22 +30,11 @@ Keep the 1:1 mask apertures and 0.13 mm minimum black mask dams between separate
 
 ## Placement preview
 
-Use [BOM.csv](BOM.csv) with [CPL.csv](CPL.csv). Angles are counterclockwise. The CPL uses body centres. The assembler sets the feeder orientation. Use the [JLCPCB placement preview](https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2) to check the physical orientations below.
+Use [BOM.csv](BOM.csv) with [CPL.csv](CPL.csv). Angles are counterclockwise. The CPL uses body centres. The assembler's library turns some packages against ours, and the rotations allow for that as far as it is known. So look at every part in the [JLCPCB placement preview](https://jlcpcb.com/help/article/pcb-assembly-faqs-part-2) and compare it with [PIN1.csv](PIN1.csv). That list says for each part with a right and a wrong way round where its pin 1, its cathode or its plus is: the place on the board and the side of the part. [assembly.pdf](assembly.pdf) shows the same with all names. If the preview disagrees, turn the part there.
 
-|Parts|Expected top view|
-|---|---|
-|D1, D2|The cathode faces up.|
-|D4, D5, DZ1–DZ8, TV2, TV3|The cathode faces left.|
-|D6, LED1–LED3|The cathode faces down.|
-|TV4, C66|TV4 has its cathode on the right. C66 has positive on the left.|
-|U1–U5, K1, K2, Q1–Q3, BZ1|Pin 1 is at upper left.|
-|U6, U8, U9, TV5|Pin 1 is at upper right.|
-|U7, U10|Pin 1 is at lower left.|
-|AE1, AE2|Feed 1 faces down on AE1 and left on AE2.|
-|J11, J12|The centre contact feeds down on J11 and up on J12.|
-|SW1, SW2, SW3|BOOT operates from above. The lid plunger is at X 71.13. PAIR faces left.|
+Each diode, and each chip at its pin 1, also has a mark on the board.
 
-Use the supplied rotations. Compare U2 against the body centre (94,56). Its pad rows are offset from the body centre.
+Compare U2 against the body centre (94,56). Its pad rows are offset from the body centre.
 
 J1–J9 face down with mouths on the board edge. J10 centres at (24,3.19). Align its pegs with the holes at y5.79 and allow a 0.49 overhang. HRO TYPE-C-31-M-12 p1 defines this datum. J13 faces left at (46.85,63.02) and J14 right at (72.95,64). Align the through-hole parts by their holes. [CASE-INTERFACE](CASE-INTERFACE.md) gives the mating clearances.
 

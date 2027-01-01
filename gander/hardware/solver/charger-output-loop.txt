@@ -1,0 +1,9 @@
+pin               edge       # the charger's output side: SYS, its capacitors, power ground
+U5.25    U5.27    amps  1
+C25.1    C25.2    farads 9e-8   ohms 0.02   henries 4e-10
+C24.1    C24.2    farads 5e-6   ohms 0.004  henries 7e-10   # 10 uF, less at 8 V
+C26.1    C26.2    farads 5e-6   ohms 0.004  henries 7e-10
+C27.1    C27.2    farads 5e-6   ohms 0.004  henries 7e-10
+C28.1    C28.2    farads 5e-6   ohms 0.004  henries 7e-10
+C55.1    C55.2    farads 5e-6   ohms 0.004  henries 7e-10
+hertz 3e7

@@ -8,4 +8,4 @@ C36.1    C36.2    farads 9e-6   ohms 0.003  henries 9e-10
 C37.1    C37.2    farads 9e-6   ohms 0.003  henries 9e-10
 C38.1    C38.2    farads 9e-6   ohms 0.003  henries 9e-10
 C66.1    C66.2    farads 1e-4   ohms 0.03   henries 3e-9
-hertz 5e5 3e7
+hertz 3e7

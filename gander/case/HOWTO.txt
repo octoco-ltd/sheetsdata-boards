@@ -122,8 +122,8 @@ WALL
 
 
 WIRING, with the terminals towards you, from left to right
-  GATE      a plain contact for 12 V DC, up to 0.5 A, closes for a moment
-  LIGHT     a plain contact for 12 V DC, up to 0.5 A, closes for up to an hour
+  GATE      a plain contact for 12 V DC, up to 0.4 A, closes for a moment
+  LIGHT     a plain contact for 12 V DC, up to 0.4 A, closes for up to an hour
   USB-C     supply, and the way to load the firmware
   Z1 to Z8  plain contacts only, never a voltage. At the sensor, 2.2 kOhm in series and 6.8 kOhm
             across the contact, which has to be closed when all is quiet
