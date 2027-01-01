@@ -12,8 +12,8 @@ at your own risk.
 ## New in revision B
 
 - **The old panel's transformer at the 12 V terminals can't destroy it.** Many old alarm panels run from 16 V
-  alternating current. Connected there by mistake, it used to burn the input. Now a switch keeps it out, and Gander says
-  what is wrong.
+  alternating current. Connected there by mistake, that would have destroyed revision A. Now a switch keeps it out, and
+  Gander says what is wrong.
 - **It picks its own supply.** 12 V, USB-C or both: there is nothing to choose. If one goes, it takes the other.
 - **It notices when somebody takes it off the wall.** A magnet sits behind the case, and a sensor on the board looks
   for it.

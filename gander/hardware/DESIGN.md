@@ -115,10 +115,10 @@ Q1 and Q2 drive the 12 V relay coils. Each 1315 Ω coil draws about 9 mA nominal
 |Revision A|Revision B|
 |---|---|
 |Two diodes joined USB and the adapter, and nothing on the board could tell which one carried the load.|Two switches, both voltages measured, one supply chosen.|
-|An old alarm transformer destroyed the 12 V input.|The input stays shut for it, and the setup page says so.|
+|An old alarm transformer would have destroyed the 12 V input.|The input stays shut for it, and the setup page says so.|
 |The supply's plug also fitted the siren and the detectors.|J5 is a three-way socket. Its plug does not go into a two-way one.|
 |Only the processor ended the siren.|A timer without a processor ends it too.|
-|12 V on a zone terminal reached the processor.|It ends in a clamp.|
+|12 V on a zone terminal would have reached the processor.|It ends in a clamp.|
 |A battery that was missing or had switched itself off was not noticed while the charger ran.|The charger looks for it, and wakes it.|
 |The USB clamp let through up to 41 V, more than U10 takes.|26 V.|
 |The charger worked without firmware.|It waits for the firmware.|
