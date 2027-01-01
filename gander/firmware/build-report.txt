@@ -113,9 +113,9 @@ could arrive. With the broker online it stayed quiet. After a gateway
 had been away for six hours with a message waiting, the check-ins had
 never been more than half an hour apart. The server gave five channels
 of its own, 867.1 to 867.9 MHz, and Gander kept to the three that it
-shares with every gateway. A radio chip that hung or answered nothing
-but zeros was reported once and stayed on the page. One that failed now
-and then went on without that.
+shares with every gateway. A radio chip that, once joined, hung or
+answered nothing but zeros was reported once and stayed on the page. One
+that failed now and then went on without that.
 
 The server saw frame counter 0 before a reset in the receive window and
 confirmed counter 1 after it. In separate runs after an acknowledged
