@@ -56,7 +56,7 @@ Each rule has its source and the number we use. Page numbers are those of the ma
 | P1 | The radio's supply must deliver at least 0.5 A at 3.0–3.6 V | ESP32-C6-MINI-1 p.26 (SD) | 1 A regulator, 3.327 V. With 1 % resistors and ±1.25 % reference: 3.24 to 3.42 V |
 | P2 | Output: 10 µH, 22 µF, 69.8 k over 22.1 k | LMR54410 p.19, Table 8-1 (SD) | the same. V = 0.8 × (1 + 69.8 / 22.1) |
 | P3 | Input: 2.2 µF plus 100 nF directly at VIN and GND | LMR54410 p.22, p.25 (SD) | both on U3's side, at the end of the chip: C2 (100 nF) first, C1 behind it. Their ground runs straight under the chip to pin 2: 2.7 mm of copper from VIN to C2 and 2.9 mm back (0.6: the way back went round through the plane). The loop has 0.69 nH at 100 MHz with the capacitors, 0.79 before (`solver/`) |
-| P4 | Inductor must saturate above the highest current limit | LMR54410 p.21; limit 1.9 A p.6; inductor 1.95 A p.12 (SD) | margin only 3 %, but our real peak is 0.44 A |
+| P4 | Inductor must saturate above the highest current limit | LMR54410 p.21; limit 1.9 A p.6; inductor 1.95 A p.12 (SD) | margin only 3 %, but our real peak is 0.38 A |
 | P5 | Switch node short; feedback resistors at the FB pin, away from switch node and inductor; ground plane below | LMR54410 p.25–26 (SD) | switch node under 5 mm long, R7 and R8 within 3 mm of pin 3, 4.7 mm from the switch node |
 | P6 | Module: 22 µF and 100 nF at pin 3 | ESP32-C6-MINI-1 p.40 (SD) | C16, C17 on the top side straight above pin 3, two vias each, within 3 mm |
 | P7 | The sensor's supply must not move more than 30 mV because of other loads; own LDO recommended | SCD4x v1.7 p.4, p.5 (out) | U4 (TPS7A2033) feeds the sensor and its two pull-ups, nothing else. It passes 0.002 to 0.003 % at 1 kHz and at most 0.1 % at 100 kHz, typical figures with 1 V of headroom (p.7). At worst the headroom is now 1.05 V, so they hold: a dip of 0.1 V on 5V becomes 0.1 mV. Measure at TP8. |
@@ -176,7 +176,7 @@ At 12 Mbit/s (ESP32-C6-MINI-1 p.20) a pair of 48 mm would also work at another i
 
 The 88 % is a guess on the safe side: the datasheet's curve starts at 8 V input, not 5 V (90–92 % there).
 
-Inside the closed case, room at 40 °C, by `calc/warmth.py`: the chips stay below 61 °C with the radio listening, and below 84 °C if it sent without a break; they may have 125 °C. But the module (92 to 107 °C, 85 °C allowed around it) and the sensor (65 to 76 °C, 60 °C allowed) would be too warm then. The supply could carry that for ever, the heat couldn't: the radio must not send without a break in a hot room. The firmware sends pages of a few milliseconds.
+Inside the closed case, room at 40 °C, by `calc/warmth.py`: the chips reach 61 °C at most with the radio listening, and 84 °C if it sent without a break; they may have 125 °C. But the module (92 to 107 °C, 85 °C allowed around it) and the sensor (65 to 76 °C, 60 °C allowed) would be too warm then. The supply could carry that for ever, the heat couldn't: the radio must not send without a break in a hot room. The firmware sends pages of a few milliseconds.
 
 ### 8. Soldering
 
@@ -239,7 +239,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 ## Rules for the firmware
 
 - *First lines:* pull-up of IO6 off (it would push 0.3 V into the unpowered sensor), count the start in flash, look at the button. Button held for one to nine seconds and let go: start the loader. Held longer: the lid is stuck, start as usual, and don't open the set-up. Never use IO12 and IO13 for anything but USB, and wait for the loader at every start with the button held: so the closed case can always be programmed.
-- *After three starts within a minute* (a weak port, a hub without supply): radio off, dial on, one light blinks. No endless restarting.
+- *After three starts in a row that lasted less than a minute each* (a weak port, a hub without supply): radio off, dial on, one light blinks. No endless restarting.
 - Radio, sensor and lights stay off until the port offers 1.5 A for a fifth of a second, or USB frames have been seen for a second, or two seconds have passed without any (a charger).
 - 802.11b is switched off before Wi-Fi starts; transmit power 15 dBm at most, set after the start (the limit is lost otherwise). Bluetooth has the same limit, or stays off: at 19 dBm it draws 309 mA (module p.27).
 - **Sensor and radio.** With an offer of 1.5 A or more they don't care about each other. Otherwise the sensor stops before the radio joins a network or sets up Wi-Fi: `stop_periodic_measurement`, then half a second, counted from the moment when the command has arrived. Pages and values leave while the sensor measures, in pieces of 240 bytes (0.47 ms), 25 ms apart. On revision 0.6 that is what keeps its supply up; on 0.7 it only keeps the light further below 500 mA.
@@ -249,7 +249,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 - After 20 s without a reading, if the sensor doesn't start, or if it repeats all three values for a quarter of an hour or the same CO2 for an hour: no arc, the first light blinks, and `/values` says "sensor fault". Below 300 ppm: the number isn't used, and after a minute the arc goes out and the first light blinks blue.
 - The main loop answers the watchdog; if it hangs for ten seconds, the chip restarts and the lights go dark. They would keep their last colour otherwise.
 - Sensor: height above sea level must be set (it shifts the reading). While nobody has set it, the last light glows pale: at 1700 m a true 1150 ppm would read about 955 and look green.
-- What the 580 ppm can't catch: a room whose freshest air of the week has 550 ppm counts as aired, and the sensor then takes that for 430. It reads 120 too low from then on, a little more than one light. So the README says: air until only one or two lights are left. The line can't be much lower, because an accurate sensor may be 61 off (p.3) and a city has more than 430.
+- What the 580 ppm can't catch: a room whose freshest air of the week has 550 ppm counts as aired, and the sensor then takes that for 430. It reads 120 too low from then on, a little more than one light. So the README says: air until only one light is left. The line can't be much lower, because an accurate sensor may be 61 off (p.3) and a city has more than 430.
 - Calibration in fresh air is refused above 700 ppm, or if the last three minutes differ by more than 60. Sensirion wants the sensor to be at least five days old for it (SCD4x v1.7 p.3).
 - If the radio keeps the air for a quarter of an hour, the chip restarts.
 - The sensor's own temperature offset is 0, the firmware takes the warmth off itself. Self-calibration with 430 ppm as its target (SCD4x v1.7 p.14), a first period of 156 h instead of 44 (p.21), and off in a room that isn't aired. If it stops answering, its supply is switched off for a second.

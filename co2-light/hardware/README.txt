@@ -21,8 +21,9 @@ To order it (JLCPCB, Standard PCBA, both sides)
   gerbers/board/         the bare board without a frame, for those who solder it themselves
 
   1. FIRST THE CO2 SENSOR. U2 (SCD41-D-R2, C3659294) is often sold out at JLCPCB, and was on 1 January 2027.
-     Without it the light is no use. Get one for each board into your JLCPCB parts library first (their
-     global sourcing, or bought elsewhere and sent in), and order the boards only when it is there.
+     Without it the light is no use. Get one for each board that gets its parts into your JLCPCB parts
+     library first (their global sourcing, or bought elsewhere and sent in), and order the boards only
+     when it is there. The SCD43-D-R2 (C50182965) fits as well; the SCD40 doesn't.
 
   2. THE BOARD
      Base material FR-4, 4 layers, 76.1 x 76.1 mm. Delivery format: Panel by Customer, 1 x 1
@@ -32,7 +33,7 @@ To order it (JLCPCB, Standard PCBA, both sides)
      Layers from top to bottom: F_Cu, GND, Power, B_Cu
 
   3. THE ASSEMBLY
-     PCBA type Standard, both sides, as many as boards. Tooling holes: added by customer. The frame, its
+     PCBA type Standard, both sides, on as many boards as you have sensors, at least 2. Tooling holes: added by customer. The frame, its
      holes and its marks are ours: nothing to add
      Confirm parts placement: yes. Photo confirmation: yes, if the form offers it
      Board cleaning: no. Cut out of the frame before delivery (depanel): no

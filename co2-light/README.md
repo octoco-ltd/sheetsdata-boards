@@ -19,7 +19,7 @@ risk.
   numbers for a home system.
 - It runs on a phone charger with 5 V and at least 1 A, or on a computer. A USB-C port tells it how much it gives, and
   from 1.5 A on it stays awake when the computer sleeps.
-- **Air the room once a week.** The sensor sets itself by the freshest air it meets. If a week goes by without fresh
+- **Air the room once a week.** The sensor sets itself by the freshest air it meets. If it runs for a week without fresh
   air, the first light turns blue and asks for a window.
 - If the sensor fails, hangs or reads less than outdoor air can have, the dial goes out and one light blinks. It
   doesn't go on showing an old number.
@@ -30,7 +30,7 @@ It is not a safety device.
 
 | | |
 |---|---|
-| Boards, with all parts soldered on | 5 is the smallest order at JLCPCB. The parts are about 27 US dollars a board, 16 of them for the CO2 sensor; board, assembly and shipping come on top. **Get the sensor first:** it's often sold out there ([hardware/README.txt](hardware/README.txt)) |
+| Boards, with all parts soldered on | JLCPCB makes at least 5 boards, and solders the parts on at least 2 of them. The parts are about 27 US dollars a board, 16 of them for the CO2 sensor; board, assembly and shipping come on top. **Get the sensor first:** it's often sold out there ([hardware/README.txt](hardware/README.txt)) |
 | Printed case | about 35 g of white PETG, two and a half hours on an ordinary printer |
 | Four screws M2 x 6 | cheese head or pan head, 4.4 mm wide at most, and the screwdriver for them |
 | Four rubber feet that stick | round, 10 mm across, 3 mm high |

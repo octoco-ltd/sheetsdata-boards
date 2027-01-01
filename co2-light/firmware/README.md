@@ -117,7 +117,7 @@ Afterwards the light has a page in your network: **http://air-dial**, or the add
 
 A CO2 sensor drifts, by a little every month. This one corrects itself: it takes the freshest air of a week for outdoor air. That works only if the room really is aired now and then.
 
-- **Once a week at least, open the window wide until only one or two lights are left on the dial.** That takes about a quarter of an hour, and it's the better the longer. The light notices it by itself.
+- **Once a week at least, open the window wide until only one light is left on the dial,** and leave it open for some minutes more. That takes about a quarter of an hour. The light notices it by itself.
 - **The first light turns blue** when it hasn't met fresh air for a week of running (168 hours). It goes on measuring, but it has stopped correcting itself, so that it can't take stale air for fresh. Air the room, and the blue goes away.
 - **Blue and blinking, without an arc:** it reads less than outdoor air can have. Then calibrate it by hand.
 

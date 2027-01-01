@@ -2,7 +2,7 @@
 
 *This goes with the order. `remark.txt` is the short form for the field for remarks.*
 
-**Board:** Air dial, revision 0.7. **Service:** JLCPCB Standard PCBA, both sides, 5 pieces. Black solder mask, white print, gold finish (ENIG). The white area round the lights is print and belongs there.
+**Board:** Air dial, revision 0.7. **Service:** JLCPCB Standard PCBA, both sides. Black solder mask, white print, gold finish (ENIG). The white area round the lights is print and belongs there.
 
 1. **Solder the TOP side first** (lights and button). **Send us a photo of the top side and wait for our yes.** Then **solder the BOTTOM side last** (CO2 sensor U2, radio module U1, USB plug, power).
    - The lights D1 to D21 have **no mark on top**. The small notch is **underneath**, on the side of DOUT and VDD. The dot on our board is at the *other* side, at GND (pin 1). Seen from above, the dark chip inside the light lies on the GND/DIN side, next to our dot (`light-direction.png`). Turned by 180 degrees, plus and minus swap on all 21.
