@@ -34,15 +34,15 @@ show what another interval would do to the battery:
 
 ## What the copper takes
 
-While Fern sends, at 345 mA, 8.5 mV get lost between the battery's plug and the radio, there and back. In revision B it
+While Fern sends, at 345 mA, 10 mV get lost between the battery's plug and the radio, there and back. In revision B it
 was 20 mV. The parts on the way take more: Q1 29 mV and the regulator at least 100 mV.
 
 | Way | Lost in the copper at 345 mA |
 |---|---|
 | RAW, from the battery's plug to Q1 | 0.6 mV |
-| BAT, from Q1 to the regulator | 2.7 mV |
-| 3.3 V, from the regulator to the module | 4.5 mV |
-| ground, from the module to the plug | 0.7 mV |
+| BAT, from Q1 to the regulator | 3.2 mV |
+| 3.3 V, from the regulator to the module | 5.3 mV |
+| ground, from the module to the plug | 1.1 mV |
 
 ## What is simplified
 

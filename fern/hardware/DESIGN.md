@@ -23,10 +23,10 @@ The [ESP32-C3 module](https://documentation.espressif.com/esp32-c3-wroom-02_data
 
 | Circuit | Design choice |
 |---|---|
-| U3 | The [XC6220B331MR-G](https://product.torexsemi.com/en/series/xc6220) supplies 3.3 V at up to 1 A. It loses at most 95 mV at 300 mA (p. 8). With 3.53 V on BAT the module gets about 3.4 V less the copper's 8 mV, so the regulator holds its 3.3 V down to the voltage at which the firmware stops the radio. An RT9080-33GJ5 has the same pins and sleeps with 6 µA less, but loses more. |
-| C1–C7 | The regulator and the radio have 10 µF each, right at their pins, with 100 nF beside them. C1 is only 1 µF, so that Fern doesn't pull hard on a port when it is plugged in. |
+| U3 | The [XC6220B331MR-G](https://product.torexsemi.com/en/series/xc6220) supplies 3.3 V at up to 1 A. It loses at most 95 mV at 300 mA (p. 8). With 3.53 V on BAT it has 0.23 V to work with and needs 0.11 V at the radio's peak. So it holds 3.3 V down to the voltage at which the firmware stops the radio. When the load jumps from 0.1 to 300 mA its output dips by 0.3 V with 4.7 µF beside it (p. 18). Here it has 44 µF. An RT9080-33GJ5 has the same pins and sleeps with 6 µA less, but loses more. |
+| C1–C7 | The regulator has 22 µF at its input and at its output, and the radio another 22 µF, each with 100 nF nearby. Small capacitors like these lose a good part of their value under voltage, and the regulator needs 10 µF at its input to stay calm (p. 11). C1 and C2 at the charger are 1 µF. So Fern doesn't pull hard on a port when it is plugged in. |
 | SW1 and EN | R4 and C8 delay enable by about 10 ms. R5–R7 bias the boot straps. WAKE grounds IO4 and IO9 for wake or ROM download. |
-| J1 and D2 | The USB-C port is on the left edge, 50 mm above the soil. Each CC pin has its own 5.1 kΩ pull-down. [D2](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) protects both data lines. R13 and R14 (22 Ω) sit beside the module. The two lines run side by side over the ground on the back. |
+| J1 and D2 | The USB-C port is on the left edge, 50 mm above the soil. Each CC pin has its own 5.1 kΩ pull-down. [D2](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) protects both data lines. R13 and R14 (22 Ω) sit beside the module. The two lines run side by side over the ground on the back. A few tracks cross under them at right angles, in openings of at most 1.2 mm. At USB's 12 Mbit/s that does no harm. |
 | Q5 and D1 | R23 (10 kΩ) discharges VBUS within 60 ms after firmware turns off the USB pull-up. Q5 then reports the cable as a low on IO5. The charger lights D1 itself. Q7 drives the same light on battery. |
 
 ## Measurements
@@ -66,7 +66,7 @@ These are calculated. A normal wake uses about 0.67 J at 3.7 V. Each extra secon
 
 ## The copper
 
-[solver/](solver) has the questions we asked the open [board solvers](https://github.com/octoco-ltd/board-solvers), with their answers. At the radio's peak of 345 mA the copper between the battery's plug and the module takes 8 mV there and back. Revision B took 20 mV.
+[solver/](solver) has the questions we asked the open [board solvers](https://github.com/octoco-ltd/board-solvers), with their answers. At the radio's peak of 345 mA the copper between the battery's plug and the module takes 10 mV there and back. Revision B took 20 mV.
 
 ## For the next revision
 
