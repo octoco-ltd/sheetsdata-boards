@@ -58,7 +58,7 @@ If it doesn't go as planned:
 * **"This Gander already has a setup password."** Somebody has done step 5 before. If you know the password, leave the first command out. If it is lost, and only then, erase it with `python -m esptool --chip esp32s3 --port PORT erase_region 0x310000 0x4000` and run both commands again.
 * **PAIR does nothing later.** The password is missing. Do steps 3 to 6 again.
 
-**To update a Gander** that is in use, disarm it and load the application only. Settings, event log and password stay. With a battery connected, step 3 is different: plug in the cable, hold BOOT, touch the pads RUN and GND beside it with tweezers for a moment, and let go of BOOT. Unplug the cable before you switch the computer off. Never load a test build or an old copy of the memory onto a working panel.
+**To update a Gander** that is in use, disarm it and load the application only. Settings, event log and password stay. With a battery connected, step 3 is different: plug in the cable, hold BOOT, touch the pads RUN and GND, 8 mm above it, with tweezers for a moment, and let go of BOOT. Unplug the cable before you switch the computer off. Never load a test build or an old copy of the memory onto a working panel.
 
 ```sh
 python -m esptool --chip esp32s3 --port PORT write_flash 0x10000 release/gander-esp32s3-app.bin
@@ -82,7 +82,7 @@ Wire zones 1–8 in order across J1–J4, two per connector. Give each loop its 
 
    Gander takes plain English letters, digits and signs only. Letters with accents don't work, also not in the name of the Wi-Fi. Enter the MQTT host without `mqtt://`. At least one zone needs a type and a name.
 3. For the first battery test keep the suggested limits: **largest dip** 500 mV and **largest drop left after 2 s** 100 mV. This allows a brief dip but requires most of it to recover. Verify both limits with your pack supplier before relying on them. Name and select each loop type. Tick Home for night protection. Set entry, exit and detector warm-up times. Always-on contacts ignore Home and entry delay. Unused zones get no supervision.
-4. Let the battery charge first. The page shows its voltage: go on from about 7600 mV. A new battery charges slowly until it has passed its test, at 120 mA, so that can take a day.
+4. Let the battery charge first. The setup page shows its voltage in mV: go on from about 7600. A new battery charges slowly until it has passed its test, at 120 mA, so that can take a day.
 5. With the settings saved, warn everyone and protect hearing. Unplug the power, so that Gander runs from its battery. Hold PAIR for five seconds again, open the page and press **Test the battery with the siren**. It sounds for one second, and two seconds later the page says **Battery test passed**. Plug the power in again. If the page says that the siren drew too little, it draws less than 0.15 A: take another one. Repeat after complete power loss and every 30 days. Gander sends a reminder seven days before the test is due and again on the day. If you miss it, it shows trouble and goes on working. Until a test has passed, Gander runs from the supply, reports trouble and refuses to arm. Test reserve life separately.
 
 ## Arm and disarm
