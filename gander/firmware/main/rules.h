@@ -71,6 +71,8 @@ typedef struct {
     uint64_t due; // logical time of the next battery test, 0 for now
     uint8_t pack_test, reminded;
     bool floor; // SYS was too low for the siren, until a reading says otherwise
+    // Added in 1.2, in the padding of 1.1, which was always zero.
+    bool walled; // the wall magnet was there, so its absence means something
 } Journal;
 typedef struct {
     uint16_t ma, dpm;
@@ -78,9 +80,9 @@ typedef struct {
 // Which supply feeds the board. Revision A cannot tell and always says NEITHER.
 typedef enum { NEITHER, USB, ADAPTER } Feed;
 typedef struct {
-    uint64_t since, both, last;
+    uint64_t since, both, last, fits;
     uint8_t odd;
-    bool ok, wrong;
+    bool ok, wrong, outside; // wrong: switched off. outside: steady, but no 12 V
 } Adapter;
 typedef struct {
     bool rev_b, wall, wrong; // wall: the box is off the wall

@@ -27,6 +27,9 @@ Feed choose(Adapter *a, const int v[3], int usb, uint64_t now)
         a->last = now;
     } else if (now - a->last >= 60000) a->odd = 0;
     a->wrong = a->odd >= 10;
+    // A 9 V or a 15 V adapter does no harm. Ten seconds of it deserve a message.
+    if (good || lo < 3000) a->fits = now;
+    a->outside = now - a->fits >= 10000;
     if (!a->ok) a->both = now;
     return a->ok ? ADAPTER : usb >= 4000 ? USB : NEITHER;
 }
@@ -42,8 +45,9 @@ uint8_t switches(const Adapter *a, Feed feed, uint64_t now)
 
 // Revision B also sees the voltage at the siren. With the siren off the two
 // resistors there hold the line near 2 V. A cut lets it rise, a short pulls it down.
+// A siren that draws a little at 2 V pulls it down too: 400 mV allows for 420 ohm.
 bool siren_wire(const Sample *s, bool on, bool fault)
 {
     if (!s->valid || !s->rev_b) return fault;
-    return fault || (on ? s->bell < 8000 : s->bell > 6000 || s->bell < 900);
+    return fault || (on ? s->bell < 8000 : s->bell > 6000 || s->bell < 400);
 }

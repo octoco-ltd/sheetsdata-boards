@@ -179,13 +179,14 @@ void power_task(void *arg)
         if (ext) {
             for (int i = 0; i < 3; ++i) terminal[i] = terminal[i] * 11 * rail / 4096;
             s->feed = choose(&adapter, terminal, socket * 11 * rail / 4096, now);
-            s->wrong = adapter.wrong;
+            s->wrong = adapter.wrong || adapter.outside;
             s->bell = bell * 11 * rail / 4096;
             s->wall = pins & 32;
             if (!put((outs & 16) | switches(&adapter, s->feed, now))) goto failed;
         } else {
             // U13 is broken. Both supplies stay on, nothing charges, and the lid still guards.
             s->feed = NEITHER;
+            s->wrong = false;
             s->bell = v.bell ? 12000 : 2000;
         }
         Budget b = budget(&supply, s, now, v.mode == ALARM || v.bell || v.floor, v.tested);

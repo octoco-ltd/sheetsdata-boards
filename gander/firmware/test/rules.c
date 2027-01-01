@@ -585,6 +585,14 @@ static void both_inputs(void)
     int good[] = {12000, 12100, 12000}, spike[] = {12000, 15000, 12000}, off[] = {0, 0, 0};
     for (unsigned t = 0; t < 600; t += 20) choose(&a, good, 15000, t);
     assert(a.ok && switches(&a, ADAPTER, 500) == 0 && switches(&a, ADAPTER, 600) == 8);
+    // A 9 V or a 15 V adapter is not switched off, but after ten seconds it is reported.
+    for (int k = 0; k < 2; ++k) {
+        Adapter o = {0}; int w[3] = {k ? 14900 : 9000, k ? 14950 : 9050, k ? 14900 : 9000}, none[3] = {0};
+        choose(&o, none, 15000, 1000);
+        for (unsigned t = 1020; t < 11000; t += 20) { assert(choose(&o, w, 15000, t) == USB); assert(!o.outside); }
+        choose(&o, w, 15000, 11000); assert(o.outside && !o.wrong);
+        choose(&o, none, 15000, 11020); assert(!o.outside);
+    }
     assert(choose(&a, spike, 15000, 620) == USB && !a.wrong);
     assert(choose(&a, off, 15000, 640) == USB && choose(&a, off, 0, 660) == NEITHER && switches(&a, NEITHER, 660) == 0);
     Sample s = {.valid = true, .rev_b = true, .status = 9, .feed = ADAPTER, .bus = 12000};
@@ -596,7 +604,7 @@ static void both_inputs(void)
     s.pd0 = 0x14; s.bus = 12000; assert(contract(&s, false).ma == 350);
     s = (Sample){.valid = true, .rev_b = true, .bell = 2000};
     assert(!siren_wire(&s, false, false) && siren_wire(&s, true, false) && siren_wire(&s, false, true));
-    s.bell = 899; assert(siren_wire(&s, false, false)); s.bell = 900; assert(!siren_wire(&s, false, false));
+    s.bell = 399; assert(siren_wire(&s, false, false)); s.bell = 400; assert(!siren_wire(&s, false, false));
     s.bell = 6000; assert(!siren_wire(&s, false, false)); s.bell = 6001; assert(siren_wire(&s, false, false));
     s.bell = 8000; assert(!siren_wire(&s, true, false)); s.rev_b = false; assert(!siren_wire(&s, false, false));
 }

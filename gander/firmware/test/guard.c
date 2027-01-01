@@ -494,6 +494,16 @@ int main(int argc,char **argv){
         request(ARM_AWAY);run_ms(40);assert(view.mode==OFF&&view.refusal==4);
         supply.wall=false;run_ms(100);assert(!view.wall&&!view.tamper);arm();
         supply.wall=true;run_ms(220);assert(view.mode==ALARM&&view.bell&&view.trigger==9);break;
+    case 67:
+        // No magnet yet, as on the bench: nothing to guard. From the first time it was
+        // there its absence is tamper, also after a restart, until CLEAR with the code.
+        supply.rev_b=true;supply.feed=USB;supply.bell=2000;supply.wall=true;run_ms(3000);
+        assert(!view.wall&&!view.tamper&&view.ready&&!journal.walled);
+        supply.wall=false;run_ms(200);assert(journal.walled);run_ms(31000);assert(saved.walled);
+        supply.wall=true;run_ms(200);assert(view.wall&&(view.tamper&256));
+        request(CLEAR);run_ms(200);assert(!view.wall&&!view.tamper&&!journal.walled);run_ms(3000);assert(view.ready);
+        supply.wall=false;run_ms(200);arm();supply.wall=true;run_ms(220);assert(view.mode==ALARM&&view.trigger==9);
+        request(CLEAR);run_ms(200);assert(view.wall&&journal.walled);break;
     case 65:
         // The voltage at the siren: a cut, a short, and a siren that stays silent.
         supply.rev_b=true;supply.feed=ADAPTER;supply.bell=2000;run_ms(2000);assert(!view.cut);

@@ -222,15 +222,17 @@ static void emergency(Reason why, unsigned zone, uint64_t now)
 static void lines(uint64_t now, Inputs in)
 {
     static Filter filters[NZONE];
-    static unsigned lid, wall, samples_seen;
+    static unsigned lid, wall = 5, samples_seen;
     if (samples_seen < 3) ++samples_seen;
     view.unavailable = 0;
     lid = ((lid << 1) | in.lid) & 7;
     // Revision B: the lid and the contact towards the wall raise the same alarm.
+    // The contact counts from the first time the magnet in the wall was there.
     Sample s = power.sample;
     if (s.valid) wall = ((wall << 1) | (s.rev_b && s.wall)) & 7;
-    if (wall == 7) view.wall = true;
-    if (!wall) view.wall = false;
+    if (s.valid && s.rev_b && !wall) journal.walled = true;
+    if (wall == 7 && journal.walled) view.wall = true;
+    if (!wall || !journal.walled) view.wall = false;
     if (lid == 7 || view.wall) view.tamper |= 256;
     if (!lid && !view.wall && samples_seen == 3) view.tamper &= ~256;
     view.ready = settings.port && view.pack && view.proof && !view.low &&
@@ -270,6 +272,8 @@ static void clear_faults(void)
 {
     faults = 0;
     journal.service = journal.overflow = false;
+    // Off the wall for good, or on the bench: wait until the magnet is there again.
+    if (view.wall && machine.panel.mode == OFF) journal.walled = false;
     journal.aux_failed = aux_fault;
     journal.bell_failed = bell_fault;
     memset(journal.faults, 0, sizeof journal.faults);

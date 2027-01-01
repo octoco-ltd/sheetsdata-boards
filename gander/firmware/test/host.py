@@ -28,7 +28,7 @@ def checks(d):
         assert result!=old,n
     for name in ['drivers','auth','guard']+([] if old else ['transport','web','store']):
         build(d,name,['-fsanitize=address,undefined','-fno-sanitize-recover=all'])
-        cases={'web':[9],'store':[31],'transport':[23],'drivers':[1], 'auth':[8], 'guard':[2,3,4,5,6,7,10,13,14,15,16]+([] if old else [12,17,18,19,20,21,22,24,25,26,27,28,29,30,*range(32,67)])}[name]
+        cases={'web':[9],'store':[31],'transport':[23],'drivers':[1], 'auth':[8], 'guard':[2,3,4,5,6,7,10,13,14,15,16]+([] if old else [12,17,18,19,20,21,22,24,25,26,27,28,29,30,*range(32,68)])}[name]
         for n in cases:
             r=sp.run([d/name,str(n)],capture_output=True,text=True,cwd=d,timeout=60)
             print((r.stderr or r.stdout).strip()[:300])
