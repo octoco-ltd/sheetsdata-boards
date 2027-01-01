@@ -6,7 +6,7 @@ A desk light that goes from green to red as the air gets stale. Its files call i
 https://sheetsdata.com/blog/claude-designs-a-co2-light
 
 Claude designed it and its case, and other Claude sessions reviewed it. **It hasn't been built yet.** The firmware
-compiles and its rules are tested on a computer, but it hasn't run on a board. AI can make mistakes: use it at your own
+is tested on a computer and in an emulator, but not on a board. AI can make mistakes: use it at your own
 risk.
 
 **Revision 0.7.** In the folder is everything to build one: order the board and its parts from the files in

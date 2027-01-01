@@ -23,7 +23,7 @@ Each board has a folder of its own, with a README that says what is in it.
 
 ## Good to know
 
-These are design examples. **None of them has been built yet.** They were checked against the makers' datasheets by separate AI sessions. Gander's and Fern's firmware ran in an emulator, and the rules of the CO2 light's firmware were tested on a computer, but none of it has run on a board. AI can make mistakes, so use them at your own risk.
+These are design examples. **None of them has been built yet.** They were checked against the makers' datasheets by separate AI sessions. Gander's and Fern's firmware ran in an emulator. So did the CO2 light's, built for a related chip, and its rules were tested on a computer. None of it has run on a board. AI can make mistakes, so use them at your own risk.
 
 GPT-6.3 Astra designed Gander, Fern and the fan controller, and wrote their firmware. Claude designed the CO2 light and the cases, and reviewed the rest.
 
