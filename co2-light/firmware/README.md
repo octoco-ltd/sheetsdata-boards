@@ -60,7 +60,7 @@ A CO2 sensor drifts, by a little every month. This one corrects itself: it takes
 
 **Calibrate it by hand** when it blinks blue, or after a month in a room that is never aired:
 
-1. Put the running light outdoors in the shade, or at a wide-open window, and wait ten minutes. Keep people's breath away from it.
+1. The sensor has to be at least five days old. Put the running light outdoors in the shade, or at a wide-open window, and wait ten minutes. Keep people's breath away from it.
 2. Hold the lid for three seconds, join **Air dial**, open http://192.168.4.1, tick "The light stands in fresh air now" and press Store.
 3. Leave it alone. A blue arc grows for five minutes. When it is full, the sensor has been told that this is outdoor air, 430 ppm.
 
@@ -79,6 +79,7 @@ If the first light turns blue for a minute instead, the air didn't keep still or
 |---|---|
 | the arc | one light for every 100 ppm: green below 1000, amber from 1000, red from 2000 |
 | only the first one, pale and steady | no reading yet |
+| the first three, pale and steady | no reading yet, and nobody has set the height above sea level |
 | only the first one, blinking slowly, white | the sensor doesn't answer, or it hangs. It is switched off and on again until it works |
 | **the first one blue, with the arc** | **no fresh air for a week: open the window** |
 | only the first one, blinking slowly, blue | it reads less than outdoor air has: calibrate it in fresh air |
@@ -89,7 +90,7 @@ If the first light turns blue for a minute instead, the air didn't keep still or
 
 ## Rules it keeps, and why
 
-- **It never shows an old or an unbelievable number.** After 20 seconds without a reading, if the sensor doesn't start, if all three values stay the same to the last digit for a quarter of an hour, or if it reads less than 300 ppm for a minute, the arc goes out and the first light blinks. The lights keep their last colour by themselves, so if the program hangs, a watchdog restarts it after ten seconds. After a pause of a minute, for example while you set up Wi-Fi, it waits for a new reading.
+- **It never shows an old or an unbelievable number.** After 20 seconds without a reading, if the sensor doesn't start, if all three values stay the same to the last digit for a quarter of an hour, if the CO2 alone stays the same for an hour, or if it reads less than 300 ppm for a minute, the arc goes out and the first light blinks. The lights keep their last colour by themselves, so if the program hangs, a watchdog restarts it after ten seconds. After a pause of a minute, for example while you set up Wi-Fi, it waits for a new reading.
 - **The sensor measures without a break**, because its self-calibration needs four hours in one piece. Outdoor air is set to 430 ppm, today's value; the sensor's own setting is 400. The firmware switches self-calibration off after 144 hours without fresh air (less than 580 ppm for three minutes), twelve hours before the sensor would correct itself.
 - **Pages leave in short pieces**, 240 bytes every 25 ms. Board 0.6 needs that. Board 0.7 carries radio and sensor together for as long as they like (`calc/power.txt` in the hardware folder), and the pieces only keep the current of an old 500 mA port lower.
 - **At such a port, joining a network and setting up stop the sensor**: they are a lot of sending. At a port that offers 1.5 A or more, nothing stops it. If the network is away, the light tries again after 30 seconds, then ever more rarely, down to once in five hours.
@@ -97,14 +98,14 @@ If the first light turns blue for a minute instead, the air didn't keep still or
 - 802.11b is off, 15 dBm at most, set in two places. Bluetooth isn't used.
 - The lights take 50 mA on average, worked out before every message, and 16 mA in the evening. If a current limiter reports, they go darker for ten minutes.
 - The first instruction after a reset takes IO6 and IO7 off their pull-ups, because the sensor has no supply yet.
-- When a computer goes quiet, the light goes dark and looks for USB once a second. Not in the first five seconds, so that it can always be programmed. At a port that offers 1.5 A or more it stays on.
+- When a computer goes to sleep, the light goes dark and comes back with it. The chip itself stays awake, or it would leave the USB and miss the computer's return: that takes 13 to 22 mA by calculation, more than the 2.5 mA of the USB rules. At a port that offers 1.5 A or more it stays on.
 - A reading taken while the lid is pressed is thrown away.
 
 ## The tests, and what they can't show
 
-`test/run.sh` needs only a C compiler. It checks the rules one by one. Then it runs the whole of `main.c` against a made-up port, lid, sensor and radio: a computer, a charger, a sleeping computer, a lid that is jammed or held through the start, a sensor that is dead or falls silent, a limiter, and two hours of radio traffic. At last it asks for the web pages and checks every piece they send.
+`test/run.sh` needs only a C compiler. It checks the rules one by one. Then it runs the whole of `main.c` against a made-up port, lid, sensor and radio: a computer, a charger, a sleeping computer, a lid that is jammed or held through the start, a sensor that is dead, falls silent, hangs or drifts, a room that is never aired, a limiter, and two hours of radio traffic. It tries the drivers of the sensor, the lights and the USB-C contacts against models written from the datasheets. At last it asks for the web pages and checks every piece they send.
 
-No emulator covers this chip together with its sensor and radio, so these need the board: the pins and timings of the drivers, joining a real network, sleep and its current, and the way into the loader.
+Somebody else planted 81 faults in the program to see whether the tests notice; where they didn't, a test was added. The same program also ran for two minutes in an emulator, built for the ESP32-C3, a relative of this chip: it started, stored its settings, reported the missing sensor, and restarted by itself when it was made to hang. There is no emulator for the ESP32-C6 that runs the finished image, so these need the board: the real timings, joining a network, a computer that goes to sleep, and the way into the loader.
 
 **Try these first,** with an oscilloscope on TP10 if you have one: the 5 V while it joins your Wi-Fi and while a page loads, the way into the loader with the case closed, and a computer that goes to sleep.
 

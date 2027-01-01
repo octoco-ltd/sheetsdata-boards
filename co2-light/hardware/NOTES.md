@@ -12,7 +12,7 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 - It never shows an old or an unbelievable number. If the sensor doesn't answer for 20 seconds, repeats the same three values for a quarter of an hour, or reads less than outdoor air can have, the arc goes out and one light blinks. If the program itself hangs, the light restarts.
 - **Blue asks for fresh air.** In a room that hasn't been aired for a week the first light turns blue: see "Calibration" below.
 - **A USB-C port that offers 1.5 A or more** says so on its CC contacts, and the light reads it: then it starts at once, runs for ever, also while the computer sleeps, and the radio never stops the sensor.
-- On any other computer's port it does as the USB rules for such ports ask: when the computer goes to sleep, lights, radio and sensor go off, about 0.6 mA (USB allows 2.5 mA). It can only know this if it has seen the computer awake. **Plugged into such a port of a computer that already sleeps, it takes it for a charger and keeps running, which the USB rules don't allow.**
+- On any other computer's port it goes dark when the computer goes to sleep: lights, radio and sensor off, by calculation 13 to 22 mA, and back within seconds when the computer wakes. The USB rules allow a sleeping computer's device only 2.5 mA. The module could do that in light sleep, but it would leave the USB and never notice that the computer is awake again (`calc/power.txt`). It can only know all this if it has seen the computer awake: plugged into such a port of a computer that already sleeps, it takes it for a charger and keeps running.
 - With Wi-Fi: a small page on the device itself, and values for a home system. The radio may be off for good. Bluetooth isn't used.
 
 **Limits**
@@ -219,7 +219,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 | Schematic | all 214 pins, the limits of every new part | the sensor may draw 205 mA for 0.4 s at a time, so the firmware keeps long sending away from it; a test pad for the reservoir |
 | Placement | 33 distances, a trial routing of the whole board | every test pad beside the tracks it measures, wide ground contact under the regulator, ground along the antenna's edge, a table of how the factory's library turns each part |
 | Routing and files | 368 of 368 pins, and the copper joined again from the Gerber files alone: no break, no short | the angles of the underside in the placement file count as seen from below, the way two established KiCad exporters write them for JLCPCB, and the white marks on the board have the last word; all four tabs of the frame are cut, not snapped |
-| Revision 0.7 | schematic, placement and routing, each by somebody who got only the files | @AUDIT@ |
+| Revision 0.7 | schematic, placement and routing, each by somebody who got only the files the C1 and C2 loop measured against 0.6, a support of the case kept clear of the test pad TP9, rules that guard the screw posts, the supports and the USB pair. For the firmware: 81 faults planted by somebody else, and a test for each that matters |
 
 ## Changes
 
@@ -237,17 +237,20 @@ Net list, schematic, placement and routing were each reviewed against the makers
 
 ## Rules for the firmware
 
-- *First lines:* pull-up of IO6 off (it would push 0.3 V into the unpowered sensor), count the start in flash, look at the button. Button held for one to nine seconds and let go: start the loader. Held longer: the lid is stuck, start as usual, and don't open the set-up. Never use IO12 and IO13 for anything but USB, no sleep in the first 5 s: so the closed case can always be programmed.
+- *First lines:* pull-up of IO6 off (it would push 0.3 V into the unpowered sensor), count the start in flash, look at the button. Button held for one to nine seconds and let go: start the loader. Held longer: the lid is stuck, start as usual, and don't open the set-up. Never use IO12 and IO13 for anything but USB, and wait for the loader at every start with the button held: so the closed case can always be programmed.
 - *After three starts within a minute* (a weak port, a hub without supply): radio off, dial on, one light blinks. No endless restarting.
 - Radio, sensor and lights stay off until the port offers 1.5 A for a fifth of a second, or USB frames have been seen for a second, or two seconds have passed without any (a charger).
 - 802.11b is switched off before Wi-Fi starts; transmit power 15 dBm at most, set after the start (the limit is lost otherwise). Bluetooth has the same limit, or stays off: at 19 dBm it draws 309 mA (module p.27).
 - **Sensor and radio.** With an offer of 1.5 A or more they don't care about each other. Otherwise the sensor stops before the radio joins a network or sets up Wi-Fi: `stop_periodic_measurement`, then half a second, counted from the moment when the command has arrived. Pages and values leave while the sensor measures, in pieces of 240 bytes (0.47 ms), 25 ms apart. On revision 0.6 that is what keeps its supply up; on 0.7 it only keeps the light further below 500 mA.
 - Lights: 50 mA on average, idle current included, by adding up the values before sending them. In the evening every light has an eighth of its value. The alarm line (LIMIT_N) is ignored for 20 ms after switching them on; after that it means dimming and a note in the log. It doesn't say which of the two limiters it was.
-- The computer was there and then went quiet, and its port offers no more than the USB standard: lights, sensor and radio off, light sleep.
+- The computer was there and then went quiet, and its port offers no more than the USB standard: lights, sensor and radio off. No light sleep: it takes the module off the USB (ESP-IDF 5.5.7 switches the pads off), and the computer's return would go unnoticed.
 - A reading taken while the button is pressed is thrown away. A button held longer than 10 s shows as one blinking light.
-- After 20 s without a reading, if the sensor doesn't start, or if it repeats all three values for a quarter of an hour: no arc, the first light blinks, and `/values` says "sensor fault". Below 300 ppm: no arc at once, and after a minute the first light blinks blue.
+- After 20 s without a reading, if the sensor doesn't start, or if it repeats all three values for a quarter of an hour or the same CO2 for an hour: no arc, the first light blinks, and `/values` says "sensor fault". Below 300 ppm: no arc at once, and after a minute the first light blinks blue.
 - The main loop answers the watchdog; if it hangs for ten seconds, the chip restarts and the lights go dark. They would keep their last colour otherwise.
-- Sensor: height above sea level must be set (it shifts the reading). Its own temperature offset is 0, the firmware takes the warmth off itself. Self-calibration with 430 ppm as its target (SCD4x v1.7 p.14), a first period of 156 h instead of 44 (p.21), and off in a room that isn't aired. If it stops answering, its supply is switched off for a second.
+- Sensor: height above sea level must be set (it shifts the reading). While nobody has set it, three pale lights instead of one wait for the first number.
+- Calibration in fresh air is refused above 700 ppm, or if the last three minutes differ by more than 60. Sensirion wants the sensor to be at least five days old for it (SCD4x v1.7 p.3).
+- If the radio keeps the air for a quarter of an hour, the chip restarts.
+- The sensor's own temperature offset is 0, the firmware takes the warmth off itself. Self-calibration with 430 ppm as its target (SCD4x v1.7 p.14), a first period of 156 h instead of 44 (p.21), and off in a room that isn't aired. If it stops answering, its supply is switched off for a second.
 
 **Test firmware, not written yet** (every board, two to three minutes): prints module number, starts and the reason of the last one; sensor on, address 0x62, serial number, self-test, off again; lights red, green, blue one after the other along the dial; waits for a press; looks for a known Wi-Fi network and prints its strength; sleeps on command; one line PASS or FAIL. Voltages by hand: TP10 within 0.1 V of TP9, TP2 3.24 to 3.42 V, TP8 3.3 V on and under 0.1 V off, TP7 equal to TP10 on.
 
@@ -267,7 +270,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 5. That the dots blend into a ring, and that the brightness is pleasant.
 6. That the sensor survived soldering: readings against a second meter after five days.
 7. That a press of about 4 N clicks everywhere on the back half of the lid, and that the lid never holds the button down.
-8. That it really goes to sleep with the computer, wakes up again, and stays under 2.5 mA.
+8. That it goes dark with the computer and comes back with it, and what it draws meanwhile. Also that no computer lets a quiet USB device sleep while it is awake itself: the light would go dark then.
 9. That the sensor's supply stays within 30 mV while the radio sends (TP8).
 
 ## For the next revision

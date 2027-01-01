@@ -12,7 +12,8 @@ static uint32_t clock_ms = 1000, last_sent, shortest_gap; static char got[8192];
 static settings_t kept = {.ssid = "Tom & Ann's", .password = "a secret 1", .altitude = ALTITUDE_UNKNOWN, .offset = 4}; static status_t now_;
 static int online_for;                              // how long the made-up network lasts, ms; 0: there is none
 
-void vTaskDelay(uint32_t t) { clock_ms += t; if (online && online_for && (online_for -= (int)t) <= 0) { online_for = 0; online = false; } }
+static uint32_t stop_at; static int held, servers; static bool no_air, air_off_b, asleep_between, started; static int power; static wifi_mode_t network; static wifi_config_t told; static esp_err_t (*first)(httpd_req_t *);
+void vTaskDelay(uint32_t t) { clock_ms += t; if (stop_at && clock_ms > stop_at) wanted = RADIO_OFF; if (online && online_for && (online_for -= (int)t) <= 0) { online_for = 0; online = false; } }
 TickType_t xTaskGetTickCount(void) { return clock_ms; }
 int fake_setsockopt(int fd, int level, int name, const void *v, unsigned n) { (void)n; nodelay = fd == 7 && level == IPPROTO_TCP && name == TCP_NODELAY && *(const int *)v; return 0; }
 int httpd_req_to_sockfd(httpd_req_t *q) { (void)q; return 7; }
@@ -26,14 +27,19 @@ esp_err_t httpd_resp_set_hdr(httpd_req_t *q, const char *k, const char *v) { (vo
 esp_err_t httpd_resp_sendstr(httpd_req_t *q, const char *s) { (void)q; snprintf(got, sizeof got, "%s", s); return ESP_OK; }
 esp_err_t httpd_resp_send_err(httpd_req_t *q, httpd_err_code_t e, const char *s) { (void)q; error = e; snprintf(got, sizeof got, "%s", s); return ESP_OK; }
 int httpd_req_recv(httpd_req_t *q, char *to, size_t n) { (void)q; const size_t half = n > 9 ? n / 2 : n; memcpy(to, form, half); form += half; return (int)half; }    // it comes in parts
-esp_err_t httpd_start(httpd_handle_t *h, const httpd_config_t *c) { (void)c; *h = &kept; return ESP_OK; }
-esp_err_t httpd_stop(httpd_handle_t h) { (void)h; return ESP_OK; }
-esp_err_t httpd_register_uri_handler(httpd_handle_t h, const httpd_uri_t *u) { (void)h; (void)u; return ESP_OK; }
-esp_err_t esp_wifi_start(void) { return ESP_OK; }
-esp_err_t esp_wifi_stop(void) { return ESP_OK; }
-esp_err_t esp_wifi_connect(void) { joins++; if (online_for) online = true; return ESP_OK; }
-bool air_take(uint32_t w) { (void)w; stops++; return true; }
-void air_give(void) {}
+esp_err_t httpd_start(httpd_handle_t *h, const httpd_config_t *c) { (void)c; CHECK(started); servers++; first = NULL; *h = &kept; return ESP_OK; }
+esp_err_t httpd_stop(httpd_handle_t h) { (void)h; servers--; return ESP_OK; }
+esp_err_t httpd_register_uri_handler(httpd_handle_t h, const httpd_uri_t *u) { (void)h; if (!first) first = u->handler; return ESP_OK; }
+esp_err_t esp_wifi_set_mode(wifi_mode_t m) { network = m; air_off_b = asleep_between = false; power = 0; return ESP_OK; }
+esp_err_t esp_wifi_config_11b_rate(wifi_interface_t i, bool no_b) { CHECK(!started && i == (network == WIFI_MODE_STA ? WIFI_IF_STA : WIFI_IF_AP)); air_off_b = no_b; return ESP_OK; }
+esp_err_t esp_wifi_set_config(wifi_interface_t i, wifi_config_t *c) { (void)i; told = *c; return ESP_OK; }
+esp_err_t esp_wifi_set_max_tx_power(int8_t p) { CHECK(started); power = p; return ESP_OK; }
+esp_err_t esp_wifi_set_ps(wifi_ps_type_t p) { asleep_between = p == WIFI_PS_MAX_MODEM; return ESP_OK; }
+esp_err_t esp_wifi_start(void) { CHECK(held == 1 && air_off_b); started = true; return ESP_OK; }      // never a radio without the air, or with 802.11b
+esp_err_t esp_wifi_stop(void) { CHECK(!servers); started = false; return ESP_OK; }
+esp_err_t esp_wifi_connect(void) { joins++; CHECK(power > 0 && power <= 60 && asleep_between); if (online_for) online = true; return ESP_OK; }
+bool air_take(uint32_t w) { (void)w; if (no_air) return false; stops++; held++; return true; }
+void air_give(void) { held--; }
 void status_get(status_t *out) { *out = now_; }
 static int calibrations; void calibrate_soon(void) { calibrations++; }
 void settings_get(settings_t *out) { *out = kept; }
@@ -65,5 +71,12 @@ int main(void) {
     CHECK(joins <= 16); CHECK(stops == joins); printf("   a day without the network: %d attempts to join\n", joins);
     joins = 0; pause = 0; const uint32_t b = clock_ms; while (clock_ms - b < 86400000u) { online_for = 600000; station(&pause); } CHECK(joins <= 16);
     pause = JOIN_PAUSE_MAX; online_for = 5 * 3600000; station(&pause); CHECK(pause == JOIN_PAUSE_MS);
+    CHECK(!held && !servers && !started && joins > 1);
+    // what runs while it is joined, and while it is set up; and both end
+    online_for = 1000; station(&pause); CHECK(first == get_page && network == WIFI_MODE_STA && !strcmp((char *)told.sta.ssid, "Tom & Ann's") && !strcmp((char *)told.sta.password, "a secret 1"));
+    joins = 0; no_air = true; station(&pause); setup(); CHECK(!joins && !started && !held); no_air = false;
+    wanted = RADIO_SETUP; stop_at = clock_ms + 600000; const uint32_t c = clock_ms; setup(); CHECK(clock_ms - c >= 300000 && clock_ms - c <= 302000 && wanted == RADIO_STATION); CHECK(first == get_setup && network == WIFI_MODE_AP && power > 0 && power <= 60); CHECK(!held && !servers && !started && radio_is_off() == false);
+    wanted = RADIO_OFF; CHECK(radio_is_off()); stop_at = 0;
+    { static char big[701]; memset(big, 'a', 700); httpd_req_t q = {700}; form = big; error = 0; CHECK(post_setup(&q) == ESP_OK && error == 400); big[699] = 0; q.content_len = 699; form = big; error = 0; CHECK(post_setup(&q) == ESP_OK && error == 400); }      // as long as the buffer: refused, not written past its end
     printf("%d checks, %d failed\n", done, failed); return failed != 0;
 }

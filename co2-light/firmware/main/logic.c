@@ -149,10 +149,12 @@ uint16_t scd_offset_word(float celsius) {
 }
 belief_state_t belief_step(belief_t *b, const reading_t *r) {
     const bool same = r->ppm == b->last.ppm && r->celsius == b->last.celsius && r->humidity == b->last.humidity;
+    b->same_ppm = r->ppm == b->last.ppm ? b->same_ppm + 1 : 1;
     b->last = *r;
     b->same = same ? b->same + 1 : 1;
     b->low = r->ppm < BELIEF_LOW_PPM ? b->low + 1 : 0;
     if (b->same >= BELIEF_SAME_TIMES) { b->same = BELIEF_SAME_TIMES; return BELIEF_STUCK; }     // until something moves
+    if (b->same_ppm >= BELIEF_SAME_PPM) { b->same_ppm = BELIEF_SAME_PPM; return BELIEF_STUCK; }
     return !b->low ? BELIEF_GOOD : b->low < BELIEF_LOW_TIMES ? BELIEF_DOUBT : BELIEF_LOW;
 }
 
@@ -166,7 +168,7 @@ void aired_step(aired_t *a, bool measuring, bool reading, int ppm, uint32_t now)
     a->calm = ppm >= BELIEF_LOW_PPM && ppm <= FRESH_BELOW_PPM ? a->calm + 1 : 0;
     if (a->calm >= FRESH_READINGS) { a->hours = a->part_ms = 0; }
 }
-bool aired_store(uint32_t stored, uint32_t hours) { return hours >= stored + 4 || hours + 4 <= stored || (!hours && stored); }
+bool aired_store(uint32_t stored, uint32_t hours) { return (hours < 250 ? hours : 250) != stored; }
 
 // ---- calibration
 void cal_start(cal_t *c, uint32_t now) { *c = (cal_t){.state = CAL_RUNNING, .since = now}; }

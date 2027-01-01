@@ -83,7 +83,7 @@ static void form(void) {
     CHECK(!settings_from_form("altitude=12&ssid=caf%C3%A9+1&password=%26%3D%25+1234&offset=0", &old, &s)); CHECK(!strcmp(s.ssid, "caf\xc3\xa9 1") && !strcmp(s.password, "&=% 1234"));
     CHECK(!settings_from_form("altitude=12&ssid=&password=&offset=0", &old, &s)); CHECK(!s.ssid[0] && !s.password[0] && s.altitude == 12);
     CHECK(settings_from_form("ssid=home&password=&offset=4", &old, &s)); CHECK(settings_from_form("altitude=&ssid=home&password=&offset=4", &old, &s)); CHECK(settings_from_form("altitude=3001&ssid=home&password=&offset=4", &old, &s));
-    CHECK(settings_from_form("altitude=-5&ssid=home&password=&offset=4", &old, &s)); CHECK(settings_from_form("altitude=5&ssid=home&password=short&offset=4", &old, &s)); CHECK(settings_from_form("altitude=5&ssid=home&password=&offset=21", &old, &s));
+    CHECK(settings_from_form("altitude=12x&ssid=home&password=&offset=4", &old, &s)); CHECK(settings_from_form("altitude=12&ssid=home&password=&offset=4x", &old, &s)); CHECK(settings_from_form("altitude=-5&ssid=home&password=&offset=4", &old, &s)); CHECK(settings_from_form("altitude=5&ssid=home&password=short&offset=4", &old, &s)); CHECK(settings_from_form("altitude=5&ssid=home&password=&offset=21", &old, &s));
     CHECK(settings_from_form("altitude=5&ssid=123456789012345678901234567890123&password=&offset=4", &old, &s)); CHECK(!form_field("ssidx=1", "ssid", v, sizeof v)); CHECK(!form_field("a=%4", "a", v, sizeof v)); CHECK(!form_field("a=%00", "a", v, sizeof v));
     const char *page = "h=%s n=%s p=%s o=%.1f";
     CHECK(form_asks_calibration("altitude=5&fresh=1&offset=12")); CHECK(!form_asks_calibration("altitude=5&offset=12")); CHECK(!form_asks_calibration("fresh=0")); CHECK(!form_asks_calibration("fresh=11111111"));
@@ -115,7 +115,9 @@ static void offer(void) {
 static void belief(void) {
     belief_t b = {0}; belief_state_t s = BELIEF_GOOD; reading_t r = {800, 30, 40};
     for (int i = 1; i < 1000; i++) { s = belief_step(&b, &r); CHECK((s == BELIEF_STUCK) == (i >= BELIEF_SAME_TIMES)); }        // a sensor that hangs
-    for (int i = 0; i < 1000; i++) { r.celsius += i % 2 ? .01f : -.01f; CHECK(belief_step(&b, &r) == BELIEF_GOOD); }
+    for (int i = 0; i < 1000; i++) { r.celsius += i % 2 ? .01f : -.01f; r.ppm = 810 + i / 700; CHECK(belief_step(&b, &r) == BELIEF_GOOD); }
+    for (int i = 0; i < 1000; i++) { r.humidity = 40 + (float)(i % 2); r.ppm = 850 + i / 700; CHECK(belief_step(&b, &r) == BELIEF_GOOD); }                                            // one of the three is enough
+    r.ppm = 900; for (int i = 1; i < 2000; i++) { r.celsius += i % 2 ? .01f : -.01f; CHECK((belief_step(&b, &r) == BELIEF_STUCK) == (i >= BELIEF_SAME_PPM)); } r.ppm = 901; CHECK(belief_step(&b, &r) == BELIEF_GOOD);      // warm and alive, but its CO2 stands still
     r.ppm = 299; for (int i = 1; i <= 30; i++) { r.celsius += .01f; CHECK(belief_step(&b, &r) == (i < BELIEF_LOW_TIMES ? BELIEF_DOUBT : BELIEF_LOW)); }
     r.ppm = 300; CHECK(belief_step(&b, &r) == BELIEF_GOOD); r.ppm = 0; CHECK(belief_step(&b, &r) == BELIEF_DOUBT);
 }
@@ -125,9 +127,10 @@ static void fresh_air(void) {
     AIR(900, 720 * 100, true); CHECK(a.hours == 100 && aired_asc(&a)); AIR(0, 7200, false); CHECK(a.hours == 100);      // only measuring counts
     AIR(900, 720 * 44, true); CHECK(a.hours == 144 && !aired_asc(&a));                                                  // off before its 156 hours are over
     AIR(580, 35, true); AIR(581, 1, true); AIR(580, 35, true); CHECK(a.hours == 144); AIR(580, 1, true); CHECK(!a.hours && aired_asc(&a));
+    AIR(900, 720, true); AIR(430, 30, true); AIR(0, 1, false); AIR(430, 30, true); CHECK(a.hours == 1); AIR(430, 6, true); CHECK(!a.hours);      // three minutes without a break
     AIR(900, 720 * 10, true); AIR(250, 100, true); CHECK(a.hours == 10);                                                // too low is no fresh air
 #undef AIR
-    CHECK(ASC_UNTIL_H < ASC_PERIOD_H && ASC_PERIOD_H % 4 == 0); CHECK(!aired_store(0, 3)); CHECK(aired_store(0, 4)); CHECK(aired_store(8, 0)); CHECK(aired_store(3, 0)); CHECK(!aired_store(0, 0)); CHECK(!aired_store(250, 252));
+    CHECK(ASC_UNTIL_H < ASC_PERIOD_H && ASC_PERIOD_H % 4 == 0); CHECK(!aired_store(3, 3)); CHECK(aired_store(0, 1)); CHECK(aired_store(8, 0)); CHECK(aired_store(3, 0)); CHECK(!aired_store(0, 0)); CHECK(!aired_store(250, 252));
     cal_t c = {0}; CHECK(cal_step(&c, true, 430, 0) == CAL_OFF); cal_start(&c, 1000); for (int i = 1; i < CAL_READINGS; i++) CHECK(cal_step(&c, true, 480 + i % 50, 1000 + 5000u * (unsigned)i) == CAL_RUNNING);
     CHECK(cal_step(&c, true, 500, 400000) == CAL_READY);
     cal_start(&c, 0); cal_state_t s = CAL_RUNNING; uint32_t k = 0; for (; s == CAL_RUNNING && k < 2000000; k += 5000) s = cal_step(&c, true, 430 + (k / 5000 % 30) * 5, k); CHECK(s == CAL_FAILED && k <= CAL_GIVE_UP_MS + 5000);   // it doesn't keep still

@@ -8,7 +8,7 @@ from math import pi
 
 RADIO_FULL, RADIO = 316, 251                        # mA at 3.3 V sending: 802.11g 19 dBm; 802.11ax 15.5 dBm. Firmware limit 15 dBm. ESP32-C6-MINI-1 p.27
 RADIO_B = 382                                       # 802.11b 20.5 dBm p.27: switched off
-RX, IDLE, LIGHTSLEEP = 82, 38, 0.18                 # receiving HT40 p.27; CPU running, radio asleep p.28; light sleep p.28
+RX, IDLE, REST = 82, 38, (17, 28)                    # receiving HT40 p.27; CPU running, radio asleep p.28; CPU idle, radio off p.28, with the clocks of the peripherals off .. on
 SENSOR_PK, SENSOR_AVG = 205, 18                     # mA at 3.3 V, SCD4x v1.7 p.4
 N, LED_CH, LED_IDLE = 21, 5.0, 0.5                  # SK6805-EC20 p.6; each colour is fully on or off, 1.0 kHz PWM, same page
 LED_BUDGET = 50                                     # mA average, firmware limit, idle included
@@ -90,8 +90,9 @@ if __name__ == "__main__":
     print(f"sensor on: 20 uF in 0.75 ms (TPS7A20 p.7) = {20*3.3/0.75:.0f} mA")
 
     print("\n-- Computer asleep: lights, sensor and radio off --")
-    parts = {"U8 on (TPS2553 p.7)": 0.15, "U3 without load (LMR54410 p.5)": 0.12, "U5 off": 0.001, "U4 off (TPS7A20 p.6)": 0.0002, "module, light sleep (p.28), through U3": buck(LIGHTSLEEP, 4.9), "U9 (APX803S p.3), through U3": buck(0.015, 4.9), "USB pull-up of 1.5 k against 15 k": 0.2}
-    print("; ".join(f"{k} {v:.2f}" for k, v in parts.items())); print(f"together about {sum(parts.values()):.1f} mA; USB allows 2.5 mA. Whether the module wakes up again from this is for the first board to show")
+    parts = {"U8 on (TPS2553 p.7)": (0.15,)*2, "U3 without load (LMR54410 p.5)": (0.12,)*2, "U4 and U5 off": (0,)*2, "module, waiting (p.28), through U3": [buck(x, 4.9) for x in REST], "U9 (APX803S p.3), through U3": (buck(0.015, 4.9),)*2, "USB pull-up of 1.5 k against 15 k": (0.2,)*2}
+    print("; ".join(f"{k} {v[0]:.2f}" + (f" to {v[1]:.2f}" if v[1] != v[0] else "") for k, v in parts.items()))
+    print("together {:.0f} to {:.0f} mA. USB's rules allow a device 2.5 mA then. The module could reach 0.6 mA in light sleep, but that takes it off the USB, and it wouldn't notice that the computer is awake again".format(*(sum(v[i] for v in parts.values()) for i in (0, 1))))
 
     print("\n-- Heat --")
     i = RADIO_FULL/1000; loss = 3.3*i*(1/ETA-1)

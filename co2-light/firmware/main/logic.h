@@ -60,6 +60,7 @@ typedef enum { AIR_DO_NOTHING, AIR_START_SENSOR, AIR_STOP_SENSOR } air_action_t;
 typedef struct { air_state_t state; bool fresh; uint32_t since, wanted; } air_t;
 #define SENSOR_STOP_MS   500    // stop_periodic_measurement, SCD4x v1.7 p.8
 #define RADIO_LINGER_MS 1000    // the last packets leave after the page was handed over
+#define QUIET_TOO_LONG_MS 900000 // setting up takes five minutes at most: after a quarter of an hour the radio hangs
 #define READING_WAIT_MS 15000   // a page waits for the next reading, but not for ever
 air_action_t air_step(air_t *a, bool sensor_on, bool radio_wants, bool new_reading, uint32_t now);
 static inline bool air_may_send(const air_t *a) { return a->state == AIR_QUIET || a->state == AIR_IDLE; }
@@ -73,8 +74,9 @@ uint16_t scd_offset_word(float celsius);
 #define BELIEF_LOW_PPM   300    // outdoor air has 430; the sensor is off by 61 at most there (SCD4x v1.7 p.3). Less than this can't be true
 #define BELIEF_LOW_TIMES  12    // for a minute: say so
 #define BELIEF_SAME_TIMES 180   // a quarter of an hour the same to the last digit, all three values: it hangs
+#define BELIEF_SAME_PPM   720   // an hour the same CO2, whatever the rest does: that half of it hangs. Real air moves, and the sensor repeats to 10 ppm only (p.3)
 typedef enum { BELIEF_GOOD, BELIEF_DOUBT, BELIEF_LOW, BELIEF_STUCK } belief_state_t;
-typedef struct { reading_t last; int same, low; } belief_t;
+typedef struct { reading_t last; int same, same_ppm, low; } belief_t;
 belief_state_t belief_step(belief_t *b, const reading_t *raw);
 
 // ---- fresh air: self-calibration takes the freshest air of a week for outdoor air. In a room that is never aired it would
@@ -87,12 +89,12 @@ belief_state_t belief_step(belief_t *b, const reading_t *raw);
 typedef struct { uint32_t hours, part_ms, last; int calm; } aired_t;
 void aired_step(aired_t *a, bool measuring, bool reading, int ppm, uint32_t now);
 static inline bool aired_asc(const aired_t *a) { return a->hours < ASC_UNTIL_H; }
-bool aired_store(uint32_t stored, uint32_t hours);      // worth a write to the flash?
+bool aired_store(uint32_t stored, uint32_t hours);      // worth a write to the flash? Every hour: a light that is used for two hours a day has to count them too
 
 // ---- calibration in fresh air, when somebody asks for it: five quiet minutes, then the sensor is told that this is outdoor air
 #define CAL_READINGS 60
 #define CAL_SPREAD   60         // ppm between the lowest and the highest of the last three minutes
-#define CAL_MAX_PPM  1000       // more than this is no fresh air, however old the sensor
+#define CAL_MAX_PPM  700        // more than this is no fresh air: 430 outdoors, a city, and 200 for an old sensor
 #define CAL_GIVE_UP_MS 900000
 typedef enum { CAL_OFF, CAL_RUNNING, CAL_READY, CAL_FAILED } cal_state_t;
 typedef struct { cal_state_t state; int n, ring[FRESH_READINGS]; uint32_t since; } cal_t;

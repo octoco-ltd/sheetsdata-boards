@@ -6,7 +6,6 @@
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
-#include "esp_sleep.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
@@ -66,19 +65,12 @@ static unsigned count_this_start(void) {           // starts that lasted less th
     uint8_t n = 0; nvs_get_u8(store, "starts", &n);
     const unsigned before = n;
     switch (esp_reset_reason()) {
-    case ESP_RST_POWERON: case ESP_RST_BROWNOUT: case ESP_RST_PANIC: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: case ESP_RST_PWR_GLITCH:
+    case ESP_RST_POWERON: case ESP_RST_BROWNOUT: case ESP_RST_PANIC: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: case ESP_RST_PWR_GLITCH: case ESP_RST_CPU_LOCKUP:
         if (n < 200) n++;
         nvs_set_u8(store, "starts", n); nvs_commit(store); break;
     default: break;                                // restarted by a computer or by ourselves
     }
     return before;
-}
-
-// ---- the computer sleeps: everything off, look for USB frames once a second
-static void sleep_until_awake(void) {
-    ESP_LOGI(TAG, "the computer sleeps, so do we");
-    esp_sleep_enable_timer_wakeup(1000000);
-    do { esp_task_wdt_reset(); esp_light_sleep_start(); vTaskDelay(pdMS_TO_TICKS(10)); } while (!usb_serial_jtag_is_connected());
 }
 
 void app_main(void) {
@@ -118,7 +110,8 @@ void app_main(void) {
     for (;; vTaskDelay(pdMS_TO_TICKS(10))) {
         const uint32_t now = ms(); esp_task_wdt_reset();
 
-        // may we draw more than 100 mA yet?
+        // may we draw more than 100 mA yet? While a computer sleeps, everything is off but the chip itself. It doesn't sleep too: light sleep takes
+        // the chip off the USB (ESP-IDF 5.5.7, sleep_modes.c), and then nobody tells it that the computer is awake again
         const power_state_t p = power_step(&power, usb_serial_jtag_is_connected(), offer_step(&offer, port_millivolts(), now), now);
         const bool plenty = p == POWER_PLENTY, go = p == POWER_COMPUTER || p == POWER_CHARGER || plenty;
 
@@ -179,8 +172,8 @@ void app_main(void) {
             if (cal.state == CAL_OFF) { aired.hours = aired.part_ms = 0; air.state = AIR_IDLE; air.since = now; ESP_LOGI(TAG, "calibrated: by %d ppm", by); }     // it goes on measuring at once
             else settings_changed = true;                                // start the sensor afresh
         }
+        if (cal_failed_at && now - cal_failed_at > 60000) cal_failed_at = 0;                     // before it is set: now | 1 can be a millisecond ahead
         if (cal.state == CAL_FAILED) { cal.state = CAL_OFF; cal_failed_at = now | 1; ESP_LOGW(TAG, "not calibrated: the air didn't keep still, or it wasn't fresh"); }
-        if (cal_failed_at && now - cal_failed_at > 60000) cal_failed_at = 0;
         if (aired_store(stored_h, aired.hours)) { stored_h = aired.hours > 250 ? 250 : (uint8_t)aired.hours; if (stored_h == 250) aired.hours = 250; nvs_set_u8(store, "unaired", stored_h); nvs_commit(store); }
         xSemaphoreTake(lock, portMAX_DELAY); unaired_h = aired.hours; xSemaphoreGive(lock);
         if (sensor_on && (silent || !go || settings_changed || (asc != aired_asc(&aired) && !calibrating))) {     // silent, asleep or new settings: off for a second
@@ -203,6 +196,7 @@ void app_main(void) {
         default: break;
         }
         may_send = go && (plenty || air_may_send(&air));
+        if (air.state == AIR_QUIET && now - air.since > QUIET_TOO_LONG_MS) { ESP_LOGE(TAG, "the radio never gave the air back"); esp_restart(); }
 
         // an old number is never shown: without a new one the arc goes out
         xSemaphoreTake(lock, portMAX_DELAY); const value_state_t shown = value_step(&value, good, failed || silent, low, now); xSemaphoreGive(lock);
@@ -219,6 +213,7 @@ void app_main(void) {
             rgb_t l[LIGHTS]; const bool blink = now / 500 % 2, slow = now / 1500 % 2; last_draw = now | 1;
             dial_draw(count, (bright_t)bright, l);
             if (!count) l[0] = (rgb_t){10, 10, 10};                                                    // no reading yet: one pale light
+            if (shown == VALUE_NONE && settings.altitude == ALTITUDE_UNKNOWN) l[1] = l[2] = (rgb_t){10, 10, 10};    // and three, if nobody has set the height
             if (shown == VALUE_FAULT) l[0] = slow ? (rgb_t){0} : (rgb_t){20, 20, 20};                  // no answer from the sensor: it blinks slowly
             if (shown == VALUE_LOW) l[0] = slow ? (rgb_t){0} : (rgb_t){0, 0, 60};                      // less than air can have: calibrate it in fresh air
             if (shown == VALUE_GOOD && (aired.hours >= UNAIRED_H || cal_failed_at)) l[0] = (rgb_t){0, 0, 60};   // a week without fresh air, or a calibration that failed
@@ -230,11 +225,8 @@ void app_main(void) {
             lights_show(l); lights_ua = lights_current(l);
         }
         if (!lights_on()) lights_ua = 0;
-        if (now - last_warm >= 1000) { last_warm = now; warm = warmth_step(&warmth, settings.offset, lights_ua, radio_ready && !radio_is_off(), true, now); }
+        if (now - last_warm >= 1000) { last_warm = now; warm = warmth_step(&warmth, settings.offset, lights_ua, radio_ready && !radio_is_off(), p != POWER_ASLEEP, now); }
 
         if (counted && now - begin > 60000) { counted = false; nvs_set_u8(store, "starts", 0); nvs_commit(store); }
-        if (p == POWER_ASLEEP && !sensor_on && !lights_on() && now - begin > 5000 && (!radio_ready || radio_is_off())) {
-            sleep_until_awake(); last_draw = 0; warmth_step(&warmth, 0, 0, false, false, ms());
-        }
     }
 }

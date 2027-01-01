@@ -43,8 +43,8 @@ lights on: 118 uF through U5 at 110 mA: 5.4 ms; U5 reports a fault after 3 to 11
 sensor on: 20 uF in 0.75 ms (TPS7A20 p.7) = 88 mA
 
 -- Computer asleep: lights, sensor and radio off --
-U8 on (TPS2553 p.7) 0.15; U3 without load (LMR54410 p.5) 0.12; U5 off 0.00; U4 off (TPS7A20 p.6) 0.00; module, light sleep (p.28), through U3 0.14; U9 (APX803S p.3), through U3 0.01; USB pull-up of 1.5 k against 15 k 0.20
-together about 0.6 mA; USB allows 2.5 mA. Whether the module wakes up again from this is for the first board to show
+U8 on (TPS2553 p.7) 0.15; U3 without load (LMR54410 p.5) 0.12; U4 and U5 off 0.00; module, waiting (p.28), through U3 13.01 to 21.43; U9 (APX803S p.3), through U3 0.01; USB pull-up of 1.5 k against 15 k 0.20
+together 13 to 22 mA. USB's rules allow a device 2.5 mA then. The module could reach 0.6 mA in light sleep, but that takes it off the USB, and it wouldn't notice that the computer is awake again
 
 -- Heat --
 U3 at 316 mA: 142 mW, +11 C at 80 C/W, +25 C at 173 C/W (LMR54410 p.5); a linear regulator would burn 695 mW

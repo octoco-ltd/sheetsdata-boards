@@ -2,10 +2,13 @@
 <style>body{font:18px system-ui;margin:3em auto;max-width:22em;color:#222}b{font-size:3em}</style>
 <p><b id="n">...</b> ppm CO2<p id="t"><p id="a"><p>Below 1000 is fresh. From 1000, open a window.<p><a href="/values">as JSON</a>
 <script>
-function ask(){fetch("/values").then(r=>r.json()).then(v=>{let ok=v.state=="ok"
+let last=Date.now()
+function none(){n.textContent="?";t.textContent="The light doesn't answer."}
+function ask(){if(Date.now()-last>90000)none()
+fetch("/values").then(r=>r.json()).then(v=>{let ok=v.state=="ok";last=Date.now()
 n.textContent=ok?v.co2_ppm:"?"
 t.textContent=ok?v.temperature_c+" °C, "+v.humidity_percent+" % humidity, "+v.age_s+" seconds old":v.state=="sensor fault"?"The sensor doesn't answer.":v.state=="reads too low"?"It reads less than outdoor air has. Calibrate it in fresh air.":"No reading yet."
 a.textContent=v.unaired_h>=168?"No fresh air for a week. Open the window for a quarter of an hour, or the numbers drift.":""
-}).catch(()=>{n.textContent="?";t.textContent="The light doesn't answer."})}
+}).catch(none)}
 ask();setInterval(ask,30000)
 </script></html>
