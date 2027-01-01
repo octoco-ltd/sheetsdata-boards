@@ -1,0 +1,39 @@
+The soil probe: it starts, is shorted from 60 to 110 ms, and runs again. Run: ngspice -b limiter.cir
+* typical values from the makers' sheets: AO3401A Vth -0.9 V, 47 mOhm at -4.5 V, Ciss 645p, Crss 55p, Coss 80p; AO3400A Vth 1.05, 18-24 mOhm, Ciss 630p, Crss 50p
+.model PFET VDMOS(pchan Vto=-0.9 Kp=14 Rs=8m Rd=22m Rg=6 Cgdmax=250p Cgdmin=50p Cgs=590p Cjo=90p Is=1e-12 Rb=20m BV=33)
+.model NFET VDMOS(nchan Vto=1.05 Kp=30 Rs=4m Rd=8m Rg=3 Cgdmax=250p Cgdmin=45p Cgs=585p Cjo=80p Is=1e-12 Rb=15m BV=33)
+.model Q3906 PNP(Is=1.41f Xti=3 Eg=1.11 Vaf=18.7 Bf=180.7 Ne=1.5 Ise=0 Ikf=80m Xtb=1.5 Br=4.977 Nc=2 Isc=0 Ikr=0 Rc=2.5 Cjc=9.728p Mjc=.5776 Vjc=.75 Fc=.5 Cje=8.063p Mje=.3677 Vje=.75 Tr=33.42n Tf=179.3p Itf=.4 Vtf=4 Xtf=6 Rb=10)
+.model BAT54 D(Is=2e-7 Rs=0.4 N=1.05 Cjo=10p BV=30)
+.param vb=4.2
+Vb bat 0 {vb}
+R1 bat s 18
+M3 tip pg s PFET
+Q9 pg b9 bat Q3906
+Rb9 b9 s 1k
+R19 bat pg 100k
+Rg pg d4 10k
+M4 d4 sense 0 NFET
+Vs sense 0 PULSE(0 3.3 1m 1u 1u 180m 1)
+* the probe: 22 uF, 5 mA
+Cp tip 0 22u
+Rp tip 0 800
+Sx tip x ctl 0 SWM
+Rx x 0 0.1
+.model SWM SW(Ron=1m Roff=1e9 Vt=0.5 Vh=0.1)
+Vc ctl 0 PULSE(0 1 60m 1u 1u 50m 1)
+.tran 2u 200m 0 2u
+.control
+foreach v 3.5 4.2
+alterparam vb = $v
+reset
+run
+meas tran vrun find v(tip) at=50m
+meas tran vse find v(bat,s) at=50m
+meas tran ishort avg i(Vb) from=70m to=100m
+meas tran ipk min i(Vb) from=60m to=60.5m
+meas tran irip pp i(Vb) from=80m to=100m
+meas tran vback find v(tip) at=150m
+meas tran t90 when v(tip)=3.1 rise=1
+end
+.endc
+.end

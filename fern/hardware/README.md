@@ -1,23 +1,18 @@
-# Fern · Rev B
+# Fern · Rev C
 
-Fern measures how wet the soil in a pot is, and the light, temperature and humidity right at the plant. Open `Fern.kicad_pro` in KiCad 10 with the adjacent libraries and tables. The folder includes the [schematic](Fern.pdf), [design](DESIGN.md), [inputs for the case](CASE-INTERFACE.md), [top](build/top.png) and [bottom](build/bottom.png) views, [ERC](build/erc.txt) and [DRC](build/drc.txt). [FIRMWARE.md](FIRMWARE.md) describes the firmware, which is a package of its own.
+Fern measures how wet the soil in a pot is, and the light, temperature and humidity right at the plant. Open `Fern.kicad_pro` in KiCad 10 with the libraries beside it. The folder includes the [schematic](Fern.pdf), [design](DESIGN.md), [measures for a case](CASE-INTERFACE.md), [top](build/top.png) and [bottom](build/bottom.png) views, [ERC](build/erc.txt) and [DRC](build/drc.txt), and [the questions to the solvers with their answers](solver). [FIRMWARE.md](FIRMWARE.md) describes the firmware, which is a package of its own.
+
+**New in revision C:** the USB-C port is on the left side, so Fern can stay in its pot while it charges. The probe's own cable fits, with nothing to cut. Fern charges only while the battery is neither too cold nor too warm, and takes no more than any USB port gives. A short circuit in a wet probe is limited to about 40 mA. It measures its battery more exactly.
 
 ## Order and assemble
 
-1. Zip the contents of `gerbers/` including both drill files. Order 39 × 55 mm, two-layer 1.6 mm FR-4, 1 oz copper, ENIG, black mask and white silk. Keep 6 mm clear beyond the antenna edge. Request top assembly and soldering of J1’s plated shield slots.
-2. Upload [BOM.csv](BOM.csv) and [CPL.csv](CPL.csv) together. Check 25 part numbers and 58 placements in the preview. J1 opens down with its stakes centred in the slots. U5’s four pads sit along the bottom. U1’s antenna points up, J2 and J3 face right, and the cathode bands face left on D1 and down on D3.
-3. Get the other parts yourself: the [protected pack](DESIGN.md), a DFRobot SEN0193 soil probe, a JST PH plug with three wires, one M2 × 6 screw, a USB-C data cable and the printed parts from the case package. Its HOWTO.txt has the full list and the steps.
-4. **Make the probe's cable. The one that comes with the probe does not fit**, because one end is a socket for Arduino pins. Cut that end off and join the wires to a JST PH plug (three pins, 2.0 mm). SOIL runs G, V, S from bottom to top with USB down:
-
-   | Probe | Wire of DFRobot's cable | Pin on Fern's SOIL socket |
-   |---|---|---|
-   | − | black | G (pin 1) |
-   | + | red | V (pin 2) |
-   | A | blue | S (pin 3) |
-
-   A ready-made cable with the same plug on both ends usually swaps G and S. Check with a meter that − reaches G, + reaches V and A reaches S before you connect a battery.
+1. Zip the contents of `gerbers/`, both drill files included. Order 39 × 55 mm, two layers, 1.6 mm FR-4, 1 oz copper, ENIG, black mask, white silk. Order assembly of the top side only, with the through-hole parts J1 and J3. Keep 6 mm clear beyond the edge with the antenna.
+2. Upload [BOM.csv](BOM.csv) and [CPL.csv](CPL.csv) together. Check in the preview that it finds 30 part numbers and 62 placements. Then compare each chip, diode and connector with [PIN1.csv](PIN1.csv): it says where pin 1 has to be, in mm from the board's lower left corner. Assemblers turn some packages in their own way, so correct the angle there if one is off. J1 opens to the left, J2 and J3 to the right, and the antenna of U1 points up.
+3. Get the other parts yourself: the [protected pack](DESIGN.md), a DFRobot SEN0193 soil probe with its cable, a thermistor TDK B57861S0103F040 (or another 10 kΩ bead with B 3950 to 3990 and wires of at least 4 cm), one M2 × 6 screw, a USB-C data cable and the printed parts from the case package. Its HOWTO.txt has the full list and the steps.
+4. Solder the thermistor's two wires into the two holes marked TEMP, from the front. Either way round is right. Without it Fern doesn't charge.
 5. Seal the probe's cut edges and the small parts above its white line with varnish, because the bare edges soak up water.
-6. With USB unplugged, check with a meter that the pack's plus is on the side of CELL marked +, then plug it in. With USB down, plus is the lower pin. Charge indoors at 5–40 °C with a USB charger you trust, and stay in the room, because Fern can't measure the battery's temperature.
+6. Push the black socket of the probe's cable onto the three pins marked SOIL: black to G, red to V, blue to S. The white plug goes into the probe.
+7. With USB unplugged, check with a meter that the pack's plus is on the side of CELL marked +, then plug it in. Plus is the lower pin.
 
 ## Flash and set up
 

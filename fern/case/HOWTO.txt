@@ -91,6 +91,8 @@ CHARGE, about every three months
   Charge it where you would notice if something went wrong, as with anything that has a lithium
   battery.
 
+  Above the port is a small hole. It lets water out, so leave it open.
+
 OPEN
   Unplug USB. Put a coin (up to 2.3 mm thick) or a flat screwdriver into the slot in the right side
   and twist it until that corner comes loose, then lift the front at the top. Change the battery

@@ -54,7 +54,7 @@ With ±0.07 V, the thresholds guarantee this for the voltage on BAT at the momen
 | Reading | True voltage | What follows |
 |---:|---:|---|
 | 3300 mV | 3.23–3.37 V | Fern goes dark with the cell at 3.23 V at the latest, above the usual cut-off of the pack’s protection. |
-| 3600 mV | 3.53–3.67 V | Radio and probe never start below 3.53 V. This is what the regulator needs for 3.0 V at 600 mA. The probe then gets about 3.45 V and needs 3.3 V. |
+| 3600 mV | 3.53–3.67 V | Radio and probe never start below 3.53 V. The regulator then still gives the radio its 3.3 V. The probe gets about 3.44 V and needs 3.3 V. |
 | 3700 mV | 3.63–3.77 V | The low warning comes, and a rested cell may use the radio again. |
 | 3750 mV | 3.68–3.82 V | The radio may start after a brownout. |
 | 3800 mV | 3.73–3.87 V | The low warning ends. |
@@ -137,17 +137,17 @@ The [board budget](DESIGN.md) assumes 700 mAh usable from a nominal 1000 mAh pac
 | Feedback and sleep entry | 0.05 | 30 | 1.5 |
 | Total | 1.96 | | 180.6 |
 
-Normal active charge is 0.0502 mAh or 0.67 J at 3.7 V. Asleep at 4.2 V, R17 and R18 draw 4.2 µA each, the cell divider 5.9, the module 5, the charger at most 1, the regulator 4.1, the sensors 1.5 and the clamp D3 2. With 30 µA in reserve that is 58 µA. Count 60 µA throughout each 900 s cycle, adding 54 mA·s. Mean mA = 0.060 + active mA·s / 900. Days = 700 / (24 × mean mA).
+Normal active charge is 0.0502 mAh or 0.67 J at 3.7 V. Asleep at 4.2 V, R17 and R18 draw 4.2 µA each, the cell divider 5.9, the module 5, the charger at most 1, the regulator 8, the sensors 1.5 and the clamp D3 2. With 30 µA in reserve that is 62 µA. Count 64 µA throughout each 900 s cycle, adding 58 mA·s. Mean mA = 0.064 + active mA·s / 900. Days = 700 / (24 × mean mA).
 
 | Scenario | Active mA·s per scheduled cycle | Mean µA | Days |
 |---|---:|---:|---:|
-| Normal | 180.6 | 261 | 111.9 |
-| Weak signal, successful | 19.6 + 6.05 × 100 + 0.35 × 345 + 1.5 = 746.85 | 890 | 32.8 |
-| Router down, steady backoff | 19.6 + (7 × 100 + 0.25 × 30) / 8 = 108.04 | 180 | 162.0 |
+| Normal | 180.6 | 265 | 110.2 |
+| Weak signal, successful | 19.6 + 6.05 × 100 + 0.35 × 345 + 1.5 = 746.85 | 894 | 32.6 |
+| Router down, steady backoff | 19.6 + (7 × 100 + 0.25 × 30) / 8 = 108.04 | 184 | 158.5 |
 
 Weak reception assumes 6.40 s of radio use, including 0.35 s of equivalent transmit time. A missing router means seven seconds at a blended 100 mA plus two failure flashes, once per eight slots after backoff. Sensing continues each slot. Attempts at slots 0, 1, 3 and 7 cost about 0.59 mAh extra over the steady rate in the first eight slots. The longer outage estimate delivers no reports.
 
-Assume one light range, negligible extra time for daily discovery, no setup, manual wakes or USB and no additional resets. Two extra ranges cost about 15.4 mA·s. Each extra second at 100 mA per cycle adds 111 µA. A 60-day target allows 383.5 mA·s active per cycle. Verify on the bench before promising battery life.
+Assume one light range, negligible extra time for daily discovery, no setup, manual wakes or USB and no additional resets. Two extra ranges cost about 15.4 mA·s. Each extra second at 100 mA per cycle adds 111 µA. A 60-day target allows 380 mA·s active per cycle. Verify on the bench before promising battery life.
 
 ## First flash and updates
 
