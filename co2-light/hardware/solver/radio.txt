@@ -1,7 +1,7 @@
 # The 3.3 V at the module when the radio starts to send: 170 mA more within a microsecond.
 # Below about 50 kHz the converter itself holds the voltage; above that the capacitors do. Run: ac air-dial.kicad_pcb solver/radio.txt
 pin    sending
-hertz  5e4 to 3.5e7
+hertz  5e4 3e5 1.1e6 5e6 3.5e7
 U1.3   U1.2   amps    1
 C17.1  C17.2  farads  9e-8     ohms 0.02   henries 4e-10   # 100 nF
 C16.1  C16.2  farads  1.7e-5   ohms 0.004  henries 7e-10   # 22 uF at 3.3 V (assumed)
