@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Where everything sits, in mm, seen from above. x to the right, y to the back (USB side), centre of the board = 0,0.
-Run it to check the distances that the rules in design-rules.md ask for. The drawings read the same numbers."""
+Run it to check the distances that the design rules in hardware/NOTES.md ask for. The drawings read the same numbers."""
 from math import sin, cos, radians, hypot, pi, sqrt, atan2, degrees
 
 R_BOARD = 31.0

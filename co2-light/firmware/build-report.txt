@@ -1,31 +1,31 @@
-Build of 27 December 2026, version 0.2.0, ESP-IDF v5.5.7, riscv32-esp-elf-gcc 14.4.0 (esp-14.4.0_20261030), target esp32c6.
+Build of 1 January 2027, version 0.3.0, ESP-IDF v5.5.7, target esp32c6, on Linux (x86-64).
 No errors, no warnings; our own files with -Wall -Wextra -Werror.
 
-air-dial.bin       878864 bytes, 58 % of its partition free
+air-dial.bin       885344 bytes, 58 % of its partition free
 bootloader.bin     22016 bytes
 
 SHA-256. The build is repeatable: two builds in two different folders gave the same files
-cc8831838df2db879b45ad4849a2358a6dec575b28f6f905d3578c645e29362b  air-dial.bin
+4bbc12aa152d3782aec9a2303a4a79153ac3b4dc2b6d80e572a3019b6aa7be8b  air-dial.bin
 095fcd370d518f602abe246e126768d468d8a2711bef54e9c543849f4c492bcf  bootloader/bootloader.bin
 5e71c3c890e04714daa03b21a0d23953a2dadf9fdf15eec02b886f7b6e9f8c81  partition_table/partition-table.bin
 
 release/ holds the same bytes: co2-light-esp32c6-app.bin is air-dial.bin, and co2-light-esp32c6.bin is all three in one,
 the bootloader at 0x0, the partition table at 0x8000 and the program at 0x10000 (esptool v4.14.0, merge_bin).
+On another kind of computer the program's record of its ELF file's SHA-256 may differ, with the checksum and hash that cover it.
 
-Built twice again on Linux (x86-64) with the same ESP-IDF and compiler: the same bootloader and partition table, and the same
-bytes of code and data in the program. Only the program's record of its ELF file's SHA-256 differed, with the checksum and
-hash that cover it, because the ELF files of the two computers differ. test/run.sh passed there with GCC 13.3, once five loops
-in test/test_logic.c had braces: GCC warns about a statement after an unbraced loop on the same line, and -Werror stops there.
+Tests (test/run.sh, GCC 13.3): rules 234685 checks, the whole program in a made-up world 109077461, drivers 1472,
+web pages 522, the page in a made-up browser 10. 0 failed.
 
 Memory, bytes
-  Program and constants in flash   748186
-  Memory in use before Wi-Fi       151238  of 452112
+  Program and constants in flash   762352
+  Memory in use before Wi-Fi       143698  of 452112
 
 Our own files, bytes in flash
-  main.c          2901
-  logic.c         2700
-  radio.c         2496
-  scd41.c         1072
-  setup.html       988
-  page.html        768
+  main.c          3953
+  logic.c         3942
+  radio.c         2529
+  scd41.c         1344
+  setup.html      1300
+  page.html       1112
+  port.c           495
   lights.c         470

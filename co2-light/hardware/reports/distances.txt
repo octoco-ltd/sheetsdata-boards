@@ -1,0 +1,79 @@
+ok   antenna line to the middle of a light                              17.03 mm  (at least 15)
+ok   C2 (100 nF) to U3 VIN                                            2.46 mm  (at most 2.6)
+ok   C2's ground to U3's ground pin                                   2.52 mm  (at most 2.6)
+ok   C1 (2.2 uF) to U3 VIN                                            3.77 mm  (at most 4)
+ok   C1's ground to U3's ground pin                                   3.80 mm  (at most 4)
+ok   switch node: U3 SW to L1                                         3.03 mm  (at most 5)
+ok   R7 to U3 FB                                                      2.26 mm  (at most 3)
+ok   R8 to U3 FB                                                      2.10 mm  (at most 3)
+ok   C17 (100 nF) to the module's supply pin, through the board       0.48 mm  (at most 3)
+ok   C16 (22 uF) to the same pin                                      2.35 mm  (at most 3)
+ok   C43 to the limiter U8                                            1.90 mm  (at most 3)
+ok   C13 to the lights' switch U5                                     1.80 mm  (at most 3)
+ok   C10 to the sensor's regulator, out                               2.29 mm  (at most 3)
+ok   C12 (10 uF) to the sensor                                        2.20 mm  (at most 3)
+ok   C11 (100 nF) to the sensor                                       2.16 mm  (at most 3)
+ok   clamp D23 to its contact of the plug                             4.92 mm  (at most 6)
+ok   clamp D24 to its contact of the plug                             4.74 mm  (at most 6)
+ok   regulator U3 to the sensor, middle to middle                    21.88 mm  (at least 20)
+
+net             length  narrowest  widest  vias   mm
+3V3               19.9       0.40    0.80    13
+3V3_S             41.1       0.40    0.50     4
+5V                 9.5       0.50    0.80    16
+5V_LED           181.9       0.30    0.80     7
+BOOT               6.1       0.20    0.20     0
+BUTTON            40.0       0.20    0.20     1
+CB                 2.4       0.25    0.25     0
+CC1                7.4       0.20    0.20     0
+CC1_ADC           58.6       0.20    0.20     2
+CC2                7.4       0.20    0.20     0
+CC2_ADC           55.9       0.20    0.20     2
+EN                 8.6       0.20    0.20     0
+FB                 3.0       0.20    0.20     0
+GND               97.5       0.20    0.50   221
+ILIM_IN            1.6       0.20    0.20     0
+ILIM_LED           2.2       0.20    0.20     0
+IO8                1.4       0.20    0.20     0
+LED_D1             2.9       0.20    0.20     1
+LED_D10            5.4       0.20    0.20     0
+LED_D11            5.7       0.20    0.20     0
+LED_D12            5.8       0.20    0.20     0
+LED_D13            5.4       0.20    0.20     0
+LED_D14            5.4       0.20    0.20     0
+LED_D15            5.4       0.20    0.20     0
+LED_D16            5.4       0.20    0.20     0
+LED_D17            5.4       0.20    0.20     0
+LED_D18            5.4       0.20    0.20     0
+LED_D19            5.4       0.20    0.20     0
+LED_D2             5.4       0.20    0.20     0
+LED_D20            5.4       0.20    0.20     0
+LED_D21            5.4       0.20    0.20     0
+LED_D3             5.4       0.20    0.20     0
+LED_D4             5.4       0.20    0.20     0
+LED_D5             5.4       0.20    0.20     0
+LED_D6             5.4       0.20    0.20     0
+LED_D7             5.4       0.20    0.20     0
+LED_D8             5.4       0.20    0.20     0
+LED_D9             5.4       0.20    0.20     0
+LED_DATA          15.7       0.20    0.20     0
+LED_DATA_5V        1.9       0.20    0.20     0
+LED_EN            33.1       0.20    0.20     2
+LIMIT_N           51.4       0.20    0.20     3
+RST_N              3.8       0.20    0.20     0
+RXD0              13.5       0.20    0.20     2
+SCL               37.1       0.20    0.20     3
+SDA               41.1       0.20    0.20     4
+SENSOR_EN         21.9       0.20    0.20     2
+SW                 4.9       0.20    0.20     0
+TXD0               3.3       0.20    0.20     1
+TX_OUT             4.0       0.20    0.20     1
+USB_DN            52.2       0.20    0.25     0
+USB_DN_M           1.5       0.25    0.25     0
+USB_DP            48.6       0.20    0.25     0
+USB_DP_M           1.5       0.25    0.25     0
+VBUS              23.4       0.40    0.60     2
+VBUS_D             3.5       0.60    0.60     0
+VBUS_IN           13.0       0.50    0.80     4
+all: 1031 mm of track, 291 vias
+18 distances, 0 too long or too short

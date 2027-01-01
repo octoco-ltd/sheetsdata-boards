@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "The dial: 21 lights")
-		(date "2026-12-26")
-		(rev "0.6")
+		(date "2027-01-01")
+		(rev "0.7")
 		(company "SheetsData  |  Air dial, a desk light that shows CO2")
 		(comment 1 "Every pin from its maker's datasheet: page in the field \"Pinout\". Sums: calc/power.py")
 		(comment 2 "NOTES.md has the reason behind every choice")
@@ -3114,7 +3114,7 @@
 			)
 		)
 	)
-	(text "R9 = 210 kΩ: limit 110 / 130 / 150 mA (TPS2553 p.7). The firmware stays at 50 mA on average, idle current (10.5 mA) included.\nThe lights switch fully on and off 1000 times a second (SK6805-EC20 p.6): 17 amber ones draw 180 mA at one instant. C44 gives the\ndifference: lowest supply 4.25 V, 3.7 V while radio and sensor are both busy, 2.8 V without C44; the lights need 3.5 V (p.6).\nR10 keeps the dial dark until the firmware is running: a USB device may not take 100 mA before that (p.24).\nC14 at the first light, C15 at the last. Filling C44 takes 5.4 ms."
+	(text "R9 = 210 kΩ: limit 110 / 130 / 150 mA (TPS2553 p.7). The firmware stays at 50 mA on average, idle current (10.5 mA) included.\nThe lights switch fully on and off 1000 times a second (SK6805-EC20 p.6): 16 amber ones draw 170 mA at one instant. C44 gives the\ndifference: lowest supply 4.2 V with everything at its worst; the lights need 3.5 V (p.6).\nR10 keeps the dial dark until the firmware is running: a USB device may not take 100 mA before that (p.24).\nC14 at the first light, C15 at the last. Filling C44 takes 5.4 ms."
 		(exclude_from_sim no)
 		(at 17.78 71.882 0)
 		(effects

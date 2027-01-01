@@ -5,8 +5,11 @@ the way there and back, from the files a factory gets for the board. The picture
 https://sheetsdata.com/blog/claude-designs-a-co2-light
 
 It is the same solver as for our fan controller. Every step of the slider shows the exact result for that step, not a
-blend of nearby ones: in copper, currents simply add up. The board is a design example and hasn't been built yet. AI can
-make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+blend of nearby ones: in copper, currents simply add up. Use these results at your own risk
+([LICENSE.txt](../../LICENSE.txt)).
+
+These results are for the copper of revision 0.6. Revision 0.7 has the same ring; what its copper does at every step is in
+[hardware/solver/](../hardware/solver).
 
 ## What flows
 
@@ -26,12 +29,12 @@ from 400 to 2,400 ppm. A few of them:
 | CO2 | Lights | Each lit light | The whole ring |
 |---|---|---|---|
 | 400 ppm | 1 green | 6.1 mA | 16.1 mA |
-| 1,000 ppm | 7 green | 6.1 mA | 49.6 mA |
+| 1,000 ppm | 7 amber | 6.1 mA | 49.9 mA |
 | 1,100 ppm | 8 amber | 5.4 mA | 49.7 mA |
 | 1,400 ppm | 11 amber | 4.1 mA | 49.8 mA |
 | 2,400 ppm | 21 red | 2.4 mA | 49.6 mA |
 
-From the eighth light on, the firmware makes all of them darker, so that the ring stays under 50 mA.
+From the seventh light on, the firmware makes all of them darker, so that the ring stays under 50 mA.
 
 ## How we checked it
 
@@ -59,7 +62,7 @@ lights we compared, to half a percent of the current.
 ## What is simplified
 
 - The return leaves through the plug's four ground contacts only. Its metal shell is soldered to the same ground and would carry a part.
-- Everything is an average. Each light really switches fully on and off a thousand times a second. For a moment they can draw 180 mA
+- Everything is an average. Each light really switches fully on and off a thousand times a second. For a moment they can draw 170 mA
   together, which comes out of the capacitor C44.
 - Only the ring's own current is drawn. The radio and the sensor take about 47 mA more, by the design notes. The capacitors and the
   chip that passes on the data for the lights carry nothing here.

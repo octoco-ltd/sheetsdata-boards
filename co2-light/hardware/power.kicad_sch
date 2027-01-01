@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "Power: from the USB plug to 5 V and 3.3 V")
-		(date "2026-12-26")
-		(rev "0.6")
+		(date "2027-01-01")
+		(rev "0.7")
 		(company "SheetsData  |  Air dial, a desk light that shows CO2")
 		(comment 1 "Every pin from its maker's datasheet: page in the field \"Pinout\". Sums: calc/power.py")
 		(comment 2 "NOTES.md has the reason behind every choice")
@@ -437,360 +437,6 @@
 					(at 0 -3.81 90)
 					(length 2.794)
 					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "air-dial:C_Polarized"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0.254)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "C"
-				(at 0.635 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "C_Polarized"
-				(at 0.635 -2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Footprint" ""
-				(at 0.9652 -3.81 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Polarized capacitor"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "cap capacitor"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "CP_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "C_Polarized_0_1"
-				(rectangle
-					(start -2.286 0.508)
-					(end 2.286 1.016)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -1.778 2.286)
-						(xy -0.762 2.286)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy -1.27 2.794)
-						(xy -1.27 1.778)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(rectangle
-					(start 2.286 -0.508)
-					(end -2.286 -1.016)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-			)
-			(symbol "C_Polarized_1_1"
-				(pin passive line
-					(at 0 3.81 270)
-					(length 2.794)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 0 -3.81 90)
-					(length 2.794)
-					(name ""
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "air-dial:D_Schottky"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "D"
-				(at 0 2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "D_Schottky"
-				(at 0 -2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Schottky diode"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "diode Schottky"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "D_Schottky_0_1"
-				(polyline
-					(pts
-						(xy -1.905 0.635)
-						(xy -1.905 1.27)
-						(xy -1.27 1.27)
-						(xy -1.27 -1.27)
-						(xy -0.635 -1.27)
-						(xy -0.635 -0.635)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 1.27)
-						(xy 1.27 -1.27)
-						(xy -1.27 0)
-						(xy 1.27 1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 0)
-						(xy -1.27 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "D_Schottky_1_1"
-				(pin passive line
-					(at -3.81 0 0)
-					(length 2.54)
-					(name "K"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 3.81 0 180)
-					(length 2.54)
-					(name "A"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1959,130 +1605,7 @@
 				)
 			)
 		)
-		(symbol "air-dial:TestPoint"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0.762)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "TP"
-				(at 0 6.858 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "TestPoint"
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "test point"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "test point tp"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "Pin* Test*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "TestPoint_0_1"
-				(circle
-					(center 0 3.302)
-					(radius 0.762)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "TestPoint_1_1"
-				(pin passive line
-					(at 0 0 90)
-					(length 2.54)
-					(name "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "air-dial:USB4105-GF-A-060"
+		(symbol "air-dial:USB4105-GF-A-120"
 			(pin_names
 				(offset 0.762)
 			)
@@ -2098,7 +1621,7 @@
 					(justify left)
 				)
 			)
-			(property "Value" "USB4105-GF-A-060"
+			(property "Value" "USB4105-GF-A-120"
 				(at 2 -26.8 0)
 				(effects
 					(font
@@ -2134,7 +1657,7 @@
 					)
 				)
 			)
-			(property "MPN" "USB4105-GF-A-060"
+			(property "MPN" "USB4105-GF-A-120"
 				(at 0 0 0)
 				(hide yes)
 				(effects
@@ -2152,7 +1675,7 @@
 					)
 				)
 			)
-			(property "LCSC" "C3025063"
+			(property "LCSC" "C5184243"
 				(at 0 0 0)
 				(hide yes)
 				(effects
@@ -2170,7 +1693,7 @@
 					)
 				)
 			)
-			(symbol "USB4105-GF-A-060_0_1"
+			(symbol "USB4105-GF-A-120_0_1"
 				(rectangle
 					(start -12.7 20.32)
 					(end 12.7 -25.4)
@@ -2183,7 +1706,7 @@
 					)
 				)
 			)
-			(symbol "USB4105-GF-A-060_1_1"
+			(symbol "USB4105-GF-A-120_1_1"
 				(pin passive line
 					(at 15.24 17.78 180)
 					(length 2.54)
@@ -2885,6 +2408,169 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "air-dial:PESD5V0S1BL"
+			(pin_names
+				(offset 0.254)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "D"
+				(at 3.81 1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PESD5V0S1BL"
+				(at 10.16 -1.27 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "air-dial:D_SOD-882"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1BA_BB_BL.pdf"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "ESD clamp for one line, 5 V both ways, SOD-882"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PESD5V0S1BL_0_1"
+				(polyline
+					(pts
+						(xy -1.27 2.032)
+						(xy 1.27 2.032)
+						(xy 0 0)
+						(xy -1.27 2.032)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.27 -2.032)
+						(xy 1.27 -2.032)
+						(xy 0 0)
+						(xy -1.27 -2.032)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.778 0.508)
+						(xy -1.27 0)
+						(xy 1.27 0)
+						(xy 1.778 -0.508)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy 0 2.032)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -2.54)
+						(xy 0 -2.032)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PESD5V0S1BL_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "K1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "K2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
 	)
 	(rectangle
 		(start 15.24 20.32)
@@ -2912,7 +2598,7 @@
 		(uuid "11bb86d4-7607-5d19-bc82-8ab0591517b2")
 	)
 	(symbol
-		(lib_id "air-dial:USB4105-GF-A-060")
+		(lib_id "air-dial:USB4105-GF-A-120")
 		(at 40.64 66.04 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -2929,7 +2615,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "USB4105-GF-A-060"
+		(property "Value" "USB4105-GF-A-120"
 			(at 42.64 92.84 0)
 			(effects
 				(font
@@ -2965,7 +2651,7 @@
 				)
 			)
 		)
-		(property "MPN" "USB4105-GF-A-060"
+		(property "MPN" "USB4105-GF-A-120"
 			(at 40.64 66.04 0)
 			(hide yes)
 			(effects
@@ -2983,7 +2669,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C3025063"
+		(property "LCSC" "C5184243"
 			(at 40.64 66.04 0)
 			(hide yes)
 			(effects
@@ -3121,7 +2807,7 @@
 				)
 			)
 		)
-		(property "Value" "0.75 A"
+		(property "Value" "1.5 A"
 			(at 78.6 38.34 90)
 			(effects
 				(font
@@ -3129,7 +2815,7 @@
 				)
 			)
 		)
-		(property "Rating" "16 V, resettable"
+		(property "Rating" "8 V, resettable"
 			(at 76.2 43.04 90)
 			(effects
 				(font
@@ -3164,7 +2850,7 @@
 				)
 			)
 		)
-		(property "Description" "Resettable fuse 0.75 A, 16 V"
+		(property "Description" "Resettable fuse 1.5 A, 8 V"
 			(at 76.2 40.64 90)
 			(hide yes)
 			(effects
@@ -3173,7 +2859,7 @@
 				)
 			)
 		)
-		(property "MPN" "1206L075/16WR"
+		(property "MPN" "1206L150THWR"
 			(at 76.2 40.64 90)
 			(hide yes)
 			(effects
@@ -3191,7 +2877,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C371166"
+		(property "LCSC" "C118413"
 			(at 76.2 40.64 90)
 			(hide yes)
 			(effects
@@ -4505,7 +4191,7 @@
 			)
 		)
 	)
-	(text "F1 holds 0.75 A and opens at 1.5 A; 0.09 to 0.29 Ω (1206L p.1).\nR3, R4: 5.1 kΩ tell the port that a device is there (STUSB4500 p.29).\nU7 lies in the line: tracks go in at pins 1 and 3, out at 6 and 4,\nso that D- and D+ never cross (USBLC6-2 p.5). C7 right beside pin 5.\nBoth D+ and both D- contacts joined: the plug fits either way."
+	(text "F1 holds 1.5 A (1.1 A at 60 °C), opens at 3 A; 0.04 to 0.12 Ω (1206L).\nR3, R4: 5.1 kΩ tell the port that a device is there (STUSB4500 p.29).\nU7 lies in the line: tracks go in at pins 1 and 3, out at 6 and 4,\nso that D- and D+ never cross (USBLC6-2 p.5). C7 right beside pin 5.\nBoth D+ and both D- contacts joined: the plug fits either way."
 		(exclude_from_sim no)
 		(at 60.96 97.282 0)
 		(effects
@@ -4529,7 +4215,7 @@
 		)
 		(uuid "ef00ef81-463d-5daa-b347-07e9eccfecc3")
 	)
-	(text "2  Input limiter: never more than 449 mA"
+	(text "2  Input limiter: about 1 A"
 		(exclude_from_sim no)
 		(at 141.732 22.098 0)
 		(effects
@@ -4715,7 +4401,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2.2 µF"
+		(property "Value" "4.7 µF"
 			(at 155 61.73 0)
 			(effects
 				(font
@@ -4760,7 +4446,7 @@
 				)
 			)
 		)
-		(property "Description" "Capacitor 2.2 uF 25 V X5R"
+		(property "Description" "Capacitor 4.7 uF 25 V X5R"
 			(at 152.4 62.23 0)
 			(hide yes)
 			(effects
@@ -4769,7 +4455,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61E225KA12D"
+		(property "MPN" "GRM188R61E475KE11D"
 			(at 152.4 62.23 0)
 			(hide yes)
 			(effects
@@ -4787,7 +4473,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C77047"
+		(property "LCSC" "C90057"
 			(at 152.4 62.23 0)
 			(hide yes)
 			(effects
@@ -4914,7 +4600,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2.2 µF"
+		(property "Value" "4.7 µF"
 			(at 172.78 61.73 0)
 			(effects
 				(font
@@ -4959,7 +4645,7 @@
 				)
 			)
 		)
-		(property "Description" "Capacitor 2.2 uF 25 V X5R"
+		(property "Description" "Capacitor 4.7 uF 25 V X5R"
 			(at 170.18 62.23 0)
 			(hide yes)
 			(effects
@@ -4968,7 +4654,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM188R61E225KA12D"
+		(property "MPN" "GRM188R61E475KE11D"
 			(at 170.18 62.23 0)
 			(hide yes)
 			(effects
@@ -4986,7 +4672,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C77047"
+		(property "LCSC" "C90057"
 			(at 170.18 62.23 0)
 			(hide yes)
 			(effects
@@ -5537,7 +5223,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "66.5 kΩ"
+		(property "Value" "26.1 kΩ"
 			(at 240.09 54.11 0)
 			(effects
 				(font
@@ -5582,7 +5268,7 @@
 				)
 			)
 		)
-		(property "Description" "Resistor 66.5 kohm 1 %"
+		(property "Description" "Resistor 26.1 kohm 1 %"
 			(at 237.49 54.61 0)
 			(hide yes)
 			(effects
@@ -5591,7 +5277,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0402FR-0766K5L"
+		(property "MPN" "RC0402FR-0726K1L"
 			(at 237.49 54.61 0)
 			(hide yes)
 			(effects
@@ -5609,7 +5295,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C327329"
+		(property "LCSC" "C155697"
 			(at 237.49 54.61 0)
 			(hide yes)
 			(effects
@@ -5749,7 +5435,7 @@
 			)
 		)
 	)
-	(text "R2 = 66.5 kΩ: limit 351 / 397 / 449 mA (TPS2553 p.21). A USB 2.0 port gives 500 mA:\n10 % margin whatever the firmware does. What may last needs 326 mA at most.\nF1, R1, C5, C6 calm the plug-in ringing: 6.2 V instead of 9.0 V (2 µH cable);\nU8 may see 7 V (p.5). Before U8 there are 4.6 µF, 10 allowed (p.24).\nR1 takes 12 W for some µs at every plug-in, it may take 200 W (Vishay 20043 p.5).\nStart-up: 120 to 155 mA for 1 ms, U8 rises in 1.1 ms (p.6).\nLIMIT_N: open drain, pull-up R11 on sheet 3."
+	(text "R2 = 26.1 kΩ: limit 908 / 989 / 1081 mA (TPS2553 p.21). Everything at once needs 468 mA at most:\nit never limits in normal use. It is there for a fault, and for a gentle start.\nIt does NOT keep the light below 500 mA: what the parts take does that (see below).\nF1, R1, C5, C6 calm the plug-in ringing: 6.3 V instead of 10 V (2 µH cable);\nU8 may see 7 V (p.5). Before U8 there are 9.6 µF, 10 allowed (p.24).\nR1 takes 15 W for some µs at every plug-in, it may take 200 W (Vishay 20043 p.5).\nU8 rises in 1.1 ms (p.6). LIMIT_N: open drain, pull-up R11 on sheet 3."
 		(exclude_from_sim no)
 		(at 142.24 77.47 0)
 		(effects
@@ -5773,7 +5459,7 @@
 		)
 		(uuid "f797a1ab-37b5-5d5f-9be6-a29678f01e73")
 	)
-	(text "3  5 V rail and reservoir"
+	(text "3  5 V rail"
 		(exclude_from_sim no)
 		(at 256.032 22.098 0)
 		(effects
@@ -5996,583 +5682,6 @@
 		)
 	)
 	(symbol
-		(lib_id "air-dial:R")
-		(at 289.56 49.53 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "513fa9e6-8c6f-57c7-8e90-d30079928bf1")
-		(property "Reference" "R19"
-			(at 292.16 47.13 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "150 Ω"
-			(at 292.16 49.03 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Rating" "±1 %"
-			(at 292.16 50.93 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Size" "1206"
-			(at 292.16 52.83 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "air-dial:R_1206_3216Metric"
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor 150 ohm 1 % 0.25 W"
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "RC1206FR-07150RL"
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Yageo"
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C137387"
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Pinout" "two equal ends"
-			(at 289.56 49.53 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "fc26590b-3a2d-5ea6-a4de-af3ae3ac796e")
-		)
-		(pin "2"
-			(uuid "eec926ab-c279-59dc-a890-dc706d0ac594")
-		)
-		(instances
-			(project "air-dial"
-				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
-					(reference "R19")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 289.56 40.64)
-			(xy 289.56 45.72)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6274355a-1702-5c3a-b866-c6e3b507784a")
-	)
-	(symbol
-		(lib_id "air-dial:D_Schottky")
-		(at 314.96 49.53 270)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "3e7dbe88-1056-5fde-89a9-2a7f4d30d2a2")
-		(property "Reference" "D22"
-			(at 317.56 47.13 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "MBR0520L"
-			(at 317.56 49.03 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Rating" "20 V 0.5 A"
-			(at 317.56 50.93 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Size" "SOD-123"
-			(at 317.56 52.83 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "air-dial:D_SOD-123_onsemi"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/mbr0520lt1-d.pdf"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Schottky diode 20 V 0.5 A"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "MBR0520LT1G"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "onsemi"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C23848"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Pinout" "MBR0520L datasheet, p.4: pin 1 cathode"
-			(at 314.96 49.53 90)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "38538a0e-eb8c-55a9-b706-ed3422d65182")
-		)
-		(pin "2"
-			(uuid "2966ac4e-9797-5c60-bc42-de91ddf11a99")
-		)
-		(instances
-			(project "air-dial"
-				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
-					(reference "D22")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 314.96 40.64)
-			(xy 314.96 45.72)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "edc56f87-a053-5dd4-8cd7-78c1dc983ec0")
-	)
-	(wire
-		(pts
-			(xy 289.56 53.34)
-			(xy 289.56 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "443afe8b-6577-51e6-bfbe-64bf2a77d390")
-	)
-	(wire
-		(pts
-			(xy 289.56 55.88)
-			(xy 314.96 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7a2ac4e4-a8d5-54a6-9f08-62a2c9ad45f1")
-	)
-	(wire
-		(pts
-			(xy 314.96 55.88)
-			(xy 314.96 53.34)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "99c3ffb8-0902-5bbb-be06-e776b875fcb6")
-	)
-	(symbol
-		(lib_id "air-dial:C_Polarized")
-		(at 302.26 62.23 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "e4dff281-da0f-52b8-84db-f353cc6c943b")
-		(property "Reference" "C42"
-			(at 304.86 59.83 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "330 µF"
-			(at 304.86 61.73 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Rating" "6.3 V polymer"
-			(at 304.86 63.63 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Size" "±20 % D2E"
-			(at 304.86 65.53 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "air-dial:CP_7343-20"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/C79112.pdf"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Capacitor 330 uF 6.3 V polymer, 25 mohm"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "6TPE330MAP"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Panasonic"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C79112"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Pinout" "TPE datasheet, p.1: bar = plus"
-			(at 302.26 62.23 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "909c5b7e-e6d2-5341-8d93-6b80cbe7f1a4")
-		)
-		(pin "2"
-			(uuid "7f297f16-8c7d-511b-a696-4601af527c68")
-		)
-		(instances
-			(project "air-dial"
-				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
-					(reference "C42")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 302.26 55.88)
-			(xy 302.26 58.42)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e33a686b-2816-5d30-8f02-0b029c1df2f0")
-	)
-	(symbol
-		(lib_id "air-dial:GND")
-		(at 302.26 66.04 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(dnp no)
-		(uuid "483123b7-74dc-5aaf-bbb7-16c0dbda189b")
-		(property "Reference" "#PWR015"
-			(at 302.26 66.04 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 302.26 69.85 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 302.26 66.04 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 302.26 66.04 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 302.26 66.04 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "5036e4ac-c706-5cc2-b953-c36a0d55d6f0")
-		)
-		(instances
-			(project "air-dial"
-				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
-					(reference "#PWR015")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(label "5V_RES"
-		(at 290.83 55.88 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "41c4f2cb-cda0-558e-9644-48d440afbf54")
-	)
-	(symbol
-		(lib_id "air-dial:TestPoint")
-		(at 307.34 55.88 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(dnp no)
-		(uuid "02ba8b1d-f5bc-54b3-b14c-3832ff67cb5e")
-		(property "Reference" "TP13"
-			(at 308.94 52.28 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "pad 1.5 mm"
-			(at 308.94 54.18 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "air-dial:TestPad_1.5mm"
-			(at 307.34 55.88 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 307.34 55.88 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Test pad"
-			(at 307.34 55.88 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c0e6fc19-e79a-5283-9f39-aae936eb6522")
-		)
-		(instances
-			(project "air-dial"
-				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
-					(reference "TP13")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "air-dial:5V")
 		(at 340.36 40.64 0)
 		(unit 1)
@@ -6637,7 +5746,7 @@
 			)
 		)
 	)
-	(text "C42 helps out through D22 for a moment when radio and sensor peak together: 471 mA wanted,\n351 mA let through. Enough for 0.5 ms of sending every 20 ms, port at 4.5 V. NOT enough for a\nweb page: the sensor may draw its 205 mA for 0.4 s (SCD4x v1.7 p.4, footnote 11). The firmware\ntherefore stops the sensor before a page, an update or Wi-Fi setup (calc/power.py, NOTES.md).\nR19 refills it slowly; 1206, because it would burn 0.2 W if C42 ever failed as a short.\nD22: 0.30 V at 0.1 A (MBR0520L p.2). C42: 6.3 V up to 85 °C (TPE p.4). TP13: within 0.1 V of 5V."
+	(text "5V stays at 4.35 V or more with radio, sensor and lights at their peak together, with the port\nat 4.5 V and F1 and U8 at their worst. U3 needs 4.0 V. Revision 0.6 sank to 3.74 V there, and\nneeded a reservoir of 330 µF (C42, R19, D22), which is gone now: calc/power.py."
 		(exclude_from_sim no)
 		(at 256.54 76.2 0)
 		(effects
@@ -7730,7 +6839,7 @@
 				)
 			)
 		)
-		(property "MPN" "RC0402FR-0769K8L"
+		(property "MPN" "ERJ2RKF6982X"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(effects
@@ -7739,7 +6848,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Yageo"
+		(property "Manufacturer" "Panasonic"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(effects
@@ -7748,7 +6857,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C185402"
+		(property "LCSC" "C2077107"
 			(at 162.56 158.75 0)
 			(hide yes)
 			(effects
@@ -8366,7 +7475,7 @@
 		)
 		(uuid "ec7bf338-c0d3-559b-b8ef-acd714be4012")
 	)
-	(text "284"
+	(text "281"
 		(exclude_from_sim no)
 		(at 320.04 138.43 0)
 		(effects
@@ -8389,7 +7498,7 @@
 		)
 		(uuid "bc2e99ec-2ebb-59fd-8b29-08fb98e970fc")
 	)
-	(text "326"
+	(text "325"
 		(exclude_from_sim no)
 		(at 320.04 142.494 0)
 		(effects
@@ -8401,7 +7510,7 @@
 		)
 		(uuid "be1b7220-3f5a-5f96-b53d-deba10254b4f")
 	)
-	(text "Both, for 0.5 ms at most"
+	(text "Both at once, as long as they like"
 		(exclude_from_sim no)
 		(at 256.54 146.558 0)
 		(effects
@@ -8412,7 +7521,7 @@
 		)
 		(uuid "ca0accc2-1ef3-5743-89c3-040c440efdb9")
 	)
-	(text "471"
+	(text "468"
 		(exclude_from_sim no)
 		(at 320.04 146.558 0)
 		(effects
@@ -8435,7 +7544,7 @@
 		)
 		(uuid "8e8e2d70-fbb9-516e-9120-9c00404dd81b")
 	)
-	(text "351"
+	(text "908"
 		(exclude_from_sim no)
 		(at 320.04 150.622 0)
 		(effects
@@ -8458,7 +7567,7 @@
 		)
 		(uuid "9deaa32d-fb44-5ff3-8201-498a2ae2efe4")
 	)
-	(text "449"
+	(text "1081"
 		(exclude_from_sim no)
 		(at 320.04 154.686 0)
 		(effects
@@ -8504,7 +7613,7 @@
 		)
 		(uuid "65673008-1c66-5b25-8111-1956f86cce7b")
 	)
-	(text "83"
+	(text "86"
 		(exclude_from_sim no)
 		(at 320.04 162.814 0)
 		(effects
@@ -8700,29 +7809,1239 @@
 		(color 0 0 0 0)
 		(uuid "09ad8905-7558-5fdf-a4c3-f84220fd3b01")
 	)
-	(junction
-		(at 289.56 40.64)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "2ec2d77c-9b3e-53be-8e11-cc39d09ca98a")
+	(rectangle
+		(start 15.24 210.82)
+		(end 251.46 276.86)
+		(stroke
+			(width 0.2)
+			(type dash)
+			(color 120 130 145 1)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "5118df58-e28e-5213-9eb2-2ddeadcf62bd")
+	)
+	(text "4a  What the port offers, and the clamp at its two CC contacts"
+		(exclude_from_sim no)
+		(at 17.272 212.598 0)
+		(effects
+			(font
+				(size 2.2 2.2)
+				(bold yes)
+			)
+			(justify left top)
+		)
+		(uuid "e9fafc22-63f7-5e4a-bed2-bf4ff5a45100")
+	)
+	(symbol
+		(lib_id "air-dial:PESD5V0S1BL")
+		(at 45.72 232.41 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "93fdf896-eebb-5ece-ac7c-54e1f5e64dc6")
+		(property "Reference" "D23"
+			(at 48.32 230.01 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PESD5V0S1BL"
+			(at 48.32 231.91 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Rating" "5 V, both ways"
+			(at 48.32 233.81 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Size" "SOD-882"
+			(at 48.32 235.71 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:D_SOD-882"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1BA_BB_BL.pdf"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "ESD clamp, 5 V, both ways"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PESD5V0S1BL,315"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Nexperia"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C84374"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Pinout" "two equal ends"
+			(at 45.72 232.41 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8431c96f-c59a-5681-aa2c-671f3784a6dd")
+		)
+		(pin "2"
+			(uuid "fa55c457-d6f5-598a-858f-90e974d68d9b")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "D23")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 30.48 226.06)
+			(xy 45.72 226.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "28827ced-f038-5b58-87cb-a6b0704d7b80")
+	)
+	(wire
+		(pts
+			(xy 45.72 226.06)
+			(xy 45.72 228.6)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "915e5a00-892e-5dc0-8f10-0bca2f3a41a3")
+	)
+	(label "CC1"
+		(at 30.48 226.06 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "f6c6555f-fa57-5669-a013-01ee718f1ec9")
+	)
+	(symbol
+		(lib_id "air-dial:GND")
+		(at 45.72 236.22 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "fd1a28e6-e61f-56df-9708-ad965a359ef7")
+		(property "Reference" "#PWR050"
+			(at 45.72 236.22 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 45.72 240.03 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 45.72 236.22 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 45.72 236.22 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 45.72 236.22 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "1aeb000b-146a-572b-b54c-0efec12ada92")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "#PWR050")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "air-dial:PESD5V0S1BL")
+		(at 45.72 255.27 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "b1902236-0bd6-5fe9-9584-1e1692a5f017")
+		(property "Reference" "D24"
+			(at 48.32 252.87 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "PESD5V0S1BL"
+			(at 48.32 254.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Rating" "5 V, both ways"
+			(at 48.32 256.67 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Size" "SOD-882"
+			(at 48.32 258.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:D_SOD-882"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1BA_BB_BL.pdf"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "ESD clamp, 5 V, both ways"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "PESD5V0S1BL,315"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Nexperia"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C84374"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Pinout" "two equal ends"
+			(at 45.72 255.27 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "fd327567-dbb9-5b74-9b2f-15ff724f8f01")
+		)
+		(pin "2"
+			(uuid "390b48c5-4781-5313-a641-adadcccff640")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "D24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 30.48 248.92)
+			(xy 45.72 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f85dfd5b-1fbb-5ff6-b8bd-f0086b19dd3e")
+	)
+	(wire
+		(pts
+			(xy 45.72 248.92)
+			(xy 45.72 251.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9eefc655-6853-5426-9e37-22b8d987a03d")
+	)
+	(label "CC2"
+		(at 30.48 248.92 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "07c51df8-fb40-5c68-a104-195207f92926")
+	)
+	(symbol
+		(lib_id "air-dial:GND")
+		(at 45.72 259.08 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "1caee157-935c-54ae-9528-2702707615af")
+		(property "Reference" "#PWR051"
+			(at 45.72 259.08 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 45.72 262.89 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 45.72 259.08 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 45.72 259.08 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 45.72 259.08 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ef02c709-c18f-5c0f-aa88-2b3b7017c296")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "#PWR051")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "air-dial:R")
+		(at 96.52 226.06 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "2b0c460c-798d-5d91-871a-e718bdec6e42")
+		(property "Reference" "R24"
+			(at 93.12 223.76 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "47 kΩ"
+			(at 98.92 223.76 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Rating" "±1 %"
+			(at 96.52 228.46 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Size" "0402"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "air-dial:R_0402_1005Metric"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor 47 kohm 1 %"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "RC0402FR-0747KL"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Yageo"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C93943"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Pinout" "two equal ends"
+			(at 96.52 226.06 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3356c0f9-a082-56b5-b5b0-d49a6eaf2437")
+		)
+		(pin "2"
+			(uuid "9a95e6f6-8019-523a-9671-8c6a034b7fde")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "R24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 81.28 226.06)
+			(xy 92.71 226.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "58e7a8f2-4a46-5d7d-a3fc-387436069abd")
+	)
+	(label "CC1"
+		(at 81.28 226.06 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "72cedbc6-db97-508d-a9ff-d35b0f973735")
+	)
+	(wire
+		(pts
+			(xy 100.33 226.06)
+			(xy 128.27 226.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a1b37676-8eec-5116-b684-c32116d178e3")
+	)
+	(symbol
+		(lib_id "air-dial:C")
+		(at 113.03 233.68 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "53cbe7dd-2e9d-5c4d-85b7-72c6a6678890")
+		(property "Reference" "C45"
+			(at 115.63 231.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100 nF"
+			(at 115.63 233.18 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Rating" "50 V X7R"
+			(at 115.63 235.08 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Size" "±10 % 0402"
+			(at 115.63 236.98 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:C_0402_1005Metric"
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Capacitor 100 nF 50 V X7R"
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CC0402KRX7R9BB104"
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Yageo"
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C131394"
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Pinout" "two equal ends"
+			(at 113.03 233.68 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "48466fc2-4f37-51f9-a68e-e40525f59d2f")
+		)
+		(pin "2"
+			(uuid "3860d893-40dc-5f97-abae-1226d564dfcb")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "C45")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 113.03 226.06)
+			(xy 113.03 229.87)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "617716d6-cd26-54a9-b8c5-9be7196994e2")
 	)
 	(junction
-		(at 302.26 55.88)
+		(at 113.03 226.06)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "34adb23a-3c8e-5972-b293-d59e05627e1b")
+		(uuid "4c9bd625-db92-5ce8-9559-412b64c4cac6")
+	)
+	(symbol
+		(lib_id "air-dial:GND")
+		(at 113.03 237.49 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "12dc8ec0-f787-5a35-bd85-1728592bcd80")
+		(property "Reference" "#PWR047"
+			(at 113.03 237.49 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 113.03 241.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 113.03 237.49 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 113.03 237.49 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 113.03 237.49 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6af6e71d-ab05-5cf6-a874-e38cd63df1a3")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "#PWR047")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "CC1_ADC"
+		(shape output)
+		(at 128.27 226.06 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "07cc5db8-cfdc-512c-a720-451b7b757390")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 128.27 226.06 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "air-dial:R")
+		(at 96.52 246.38 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ecb1fbb4-a18a-535e-bab6-91438ade1bae")
+		(property "Reference" "R25"
+			(at 93.12 244.08 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "47 kΩ"
+			(at 98.92 244.08 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Rating" "±1 %"
+			(at 96.52 248.78 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Size" "0402"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "air-dial:R_0402_1005Metric"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor 47 kohm 1 %"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "RC0402FR-0747KL"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Yageo"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C93943"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Pinout" "two equal ends"
+			(at 96.52 246.38 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6df99cfc-155c-5d57-adf1-e6bf86ddf6b2")
+		)
+		(pin "2"
+			(uuid "bf157c79-5f7c-5ee7-8ab4-b1f40c1c6174")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "R25")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 81.28 246.38)
+			(xy 92.71 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4fc70edf-d7ce-5cfe-8dc4-fb216683ac94")
+	)
+	(label "CC2"
+		(at 81.28 246.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0adb3bc4-9ce6-5f99-ba43-ffa5aa1af384")
+	)
+	(wire
+		(pts
+			(xy 100.33 246.38)
+			(xy 128.27 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "29c91fdd-984f-54f5-bf7e-e5fb08d101e7")
+	)
+	(symbol
+		(lib_id "air-dial:C")
+		(at 113.03 254 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "e1b7f747-8993-5d99-bb68-17d26579a3d2")
+		(property "Reference" "C46"
+			(at 115.63 251.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100 nF"
+			(at 115.63 253.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Rating" "50 V X7R"
+			(at 115.63 255.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Size" "±10 % 0402"
+			(at 115.63 257.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "air-dial:C_0402_1005Metric"
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Capacitor 100 nF 50 V X7R"
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "CC0402KRX7R9BB104"
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Yageo"
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C131394"
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Pinout" "two equal ends"
+			(at 113.03 254 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "3fb5ef13-8d6d-5cb5-a125-5e987900d0d2")
+		)
+		(pin "2"
+			(uuid "40afb650-9986-5257-8dfa-1cacb2455b0b")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "C46")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 113.03 246.38)
+			(xy 113.03 250.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1bbad199-5b0b-5137-869d-19aefb70bf73")
 	)
 	(junction
-		(at 307.34 55.88)
+		(at 113.03 246.38)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "97797b64-eb3f-53ac-b59f-72c00f03a3c7")
+		(uuid "96ed6ba7-4502-529e-bc6e-76b68e685989")
 	)
-	(junction
-		(at 314.96 40.64)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "2dfee9b0-a2a3-5d7e-aeea-ff5c11c7c594")
+	(symbol
+		(lib_id "air-dial:GND")
+		(at 113.03 257.81 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "7ac8684a-2087-51c7-9a3a-f52c5d7e4fb3")
+		(property "Reference" "#PWR048"
+			(at 113.03 257.81 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 113.03 261.62 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 113.03 257.81 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 113.03 257.81 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 113.03 257.81 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "07bdccc0-c33a-5dd2-a829-6546da0342dd")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/36dfd5eb-c818-5046-b535-07e9f7644427"
+					(reference "#PWR048")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(global_label "CC2_ADC"
+		(shape output)
+		(at 128.27 246.38 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2798f85e-67b1-54a5-a915-60a6d335dc36")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 128.27 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(text "The port says on one of the two contacts how much it gives, by the voltage across R3 or R4\n(ranges from TUSB320 p.6): 0.25 to 0.61 V = the USB standard,\n0.70 to 1.16 V = 1.5 A, 1.31 to 2.04 V = 3 A.\nThe module measures it with IO4 and IO5: above 0.66 V the light may run for ever without\nasking a computer. Its converter is off by 12 mV at most up to 1.3 V (ESP32-C6 p.66).\nR24, C45 and R25, C46: 4.7 ms. They keep the messages of USB Power Delivery\nout of the reading, and the rest of a static discharge out of the module.\nD23, D24: 5 V, at most 45 pF, 14 V at 12 A (PESD5V0S1BL p.6).\nU7 does the same for D+, D- and VBUS."
+		(exclude_from_sim no)
+		(at 155 224 0)
+		(effects
+			(font
+				(size 1.3 1.3)
+			)
+			(justify left top)
+		)
+		(uuid "30de9c3c-98b9-569f-a02e-0a11bfd0fc93")
 	)
 	(embedded_fonts no)
 )

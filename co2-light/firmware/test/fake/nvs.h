@@ -7,4 +7,4 @@ esp_err_t nvs_get_u8(nvs_handle_t h, const char *k, uint8_t *v);
 esp_err_t nvs_set_u8(nvs_handle_t h, const char *k, uint8_t v);
 esp_err_t nvs_get_blob(nvs_handle_t h, const char *k, void *v, size_t *n);
 esp_err_t nvs_set_blob(nvs_handle_t h, const char *k, const void *v, size_t n);
-static inline esp_err_t nvs_commit(nvs_handle_t h) { (void)h; return ESP_OK; }
+esp_err_t nvs_commit(nvs_handle_t h);

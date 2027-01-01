@@ -42,7 +42,7 @@ static esp_err_t send_short(httpd_req_t *q, const char *type, const char *body) 
 static esp_err_t get_page(httpd_req_t *q) { return send_short(q, "text/html; charset=utf-8", page_html); }
 static esp_err_t get_values(httpd_req_t *q) {
     status_t s; status_get(&s); char b[128];
-    values_text(b, sizeof b, s.state, &s.r, s.age_s);
+    values_text(b, sizeof b, s.state, &s.r, s.age_s, s.unaired_h);
     return send_short(q, "application/json", b);
 }
 // ---- setting up: an open network of its own, five minutes at most, only after somebody held the lid
@@ -63,7 +63,9 @@ static esp_err_t post_setup(httpd_req_t *q) {
     const char *wrong = settings_from_form(body, &before, &s);
     if (wrong) return httpd_resp_send_err(q, HTTPD_400_BAD_REQUEST, wrong);
     if (!settings_set(&s)) return httpd_resp_send_err(q, HTTPD_500_INTERNAL_SERVER_ERROR, "Could not be stored");
-    const esp_err_t e = httpd_resp_sendstr(q, "Stored. The light leaves this network now.\n");
+    const bool fresh = form_asks_calibration(body);
+    const esp_err_t e = httpd_resp_sendstr(q, fresh ? "Stored. Leave the light alone in the fresh air until its blue arc is full: five minutes.\n" : "Stored. The light leaves this network now.\n");
+    if (fresh) calibrate_soon();
     saved = true;
     return e;
 }
