@@ -21,8 +21,8 @@ risk.
   from 1.5 A on it stays awake when the computer sleeps.
 - **Air the room once a week.** The sensor sets itself by the freshest air it meets. If a week goes by without fresh
   air, the first light turns blue and asks for a window.
-- If the sensor fails, hangs or reads less than outdoor air can have, the dial goes out and one light blinks. It never
-  shows an old number.
+- If the sensor fails, hangs or reads less than outdoor air can have, the dial goes out and one light blinks. It
+  doesn't go on showing an old number.
 
 It is not a safety device.
 

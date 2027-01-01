@@ -66,6 +66,9 @@ int main(void) {
     ask(get_setup); CHECK(strstr(got, "required value=\"1400\"")); CHECK(!calibrations);
     post("altitude=1400&ssid=Tom+%26+Ann%27s&password=&offset=12.0&fresh=1"); CHECK(!error && saved && calibrations == 1 && strstr(got, "five minutes")); CHECK(strstr(setup_html, "name=\"fresh\" type=\"checkbox\" value=\"1\""));
     post("altitude=&ssid=&password=&offset=4&fresh=1"); CHECK(error == 400 && calibrations == 1);
+    // every field of the form is one that the program reads, and the network's own messages arrive
+    { static const char *const field[] = {"name=\"altitude\"", "name=\"ssid\"", "name=\"password\"", "name=\"offset\"", "name=\"fresh\""}; for (int i = 0; i < 5; i++) CHECK(strstr(setup_html, field[i])); }
+    { ip_event_got_ip_t ip = {0}; online = refused = false; on_event(NULL, IP_EVENT, IP_EVENT_STA_GOT_IP, &ip); CHECK(online && !refused); on_event(NULL, WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, NULL); CHECK(!online && refused); online = refused = false; }
     // joining: a network that is away, one that keeps dropping out, one that holds
     stops = joins = 0; wanted = RADIO_STATION; uint32_t pause = 0; const uint32_t a = clock_ms; while (clock_ms - a < 86400000u) station(&pause);
     CHECK(joins <= 16); CHECK(stops == joins); printf("   a day without the network: %d attempts to join\n", joins);

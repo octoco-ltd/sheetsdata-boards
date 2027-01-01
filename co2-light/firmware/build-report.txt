@@ -1,11 +1,11 @@
 Build of 1 January 2027, version 0.3.0, ESP-IDF v5.5.7, target esp32c6, on Linux (x86-64).
 No errors, no warnings; our own files with -Wall -Wextra -Werror.
 
-air-dial.bin       885312 bytes, 58 % of its partition free
+air-dial.bin       885344 bytes, 58 % of its partition free
 bootloader.bin     22016 bytes
 
 SHA-256. The build is repeatable: two builds in two different folders gave the same files
-402c4fc0267b8ebab28da6568ceee26543f158fb234ee69acc42f34872592938  air-dial.bin
+4bbc12aa152d3782aec9a2303a4a79153ac3b4dc2b6d80e572a3019b6aa7be8b  air-dial.bin
 095fcd370d518f602abe246e126768d468d8a2711bef54e9c543849f4c492bcf  bootloader/bootloader.bin
 5e71c3c890e04714daa03b21a0d23953a2dadf9fdf15eec02b886f7b6e9f8c81  partition_table/partition-table.bin
 
@@ -13,16 +13,16 @@ release/ holds the same bytes: co2-light-esp32c6-app.bin is air-dial.bin, and co
 the bootloader at 0x0, the partition table at 0x8000 and the program at 0x10000 (esptool v4.14.0, merge_bin).
 On another kind of computer the program's record of its ELF file's SHA-256 may differ, with the checksum and hash that cover it.
 
-Tests (test/run.sh, GCC 13.3): rules 234685 checks, the whole program in a made-up world 108448874, drivers 1472,
-web pages 515. 0 failed.
+Tests (test/run.sh, GCC 13.3): rules 234685 checks, the whole program in a made-up world 109077461, drivers 1472,
+web pages 522, the page in a made-up browser 10. 0 failed.
 
 Memory, bytes
-  Program and constants in flash   762328
+  Program and constants in flash   762352
   Memory in use before Wi-Fi       143698  of 452112
 
 Our own files, bytes in flash
   main.c          3953
-  logic.c         3918
+  logic.c         3942
   radio.c         2529
   scd41.c         1344
   setup.html      1300

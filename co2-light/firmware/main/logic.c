@@ -80,13 +80,16 @@ bool offer_step(offer_t *o, int mv, uint32_t now) {
     if (o->above != o->plenty && passed(now, o->since) >= (above ? OFFER_FOR_MS : OFFER_GONE_MS)) o->plenty = above;
     return o->plenty;
 }
-void power_init(power_t *p, uint32_t now) { *p = (power_t){POWER_WAIT, false, now}; }
+void power_init(power_t *p, uint32_t now) { *p = (power_t){.state = POWER_WAIT, .since = now}; }
 power_state_t power_step(power_t *p, bool frames, bool plenty, uint32_t now) {
     if (frames != p->frames) { p->frames = frames; p->since = now; }
     const uint32_t t = passed(now, p->since);
+    if (frames && t >= FRAMES_FOR_MS) p->computer = true;
     if (plenty) return p->state = POWER_PLENTY;
     switch (p->state) {
-    case POWER_PLENTY: p->state = POWER_WAIT; p->since = now; break;        // the port offers less from now on: ask again
+    case POWER_PLENTY:                           // the port offers less from now on. A computer may do that when it goes to sleep, and is no charger then
+        if (p->computer) p->state = POWER_COMPUTER; else { p->state = POWER_WAIT; p->since = now; }
+        break;
     case POWER_WAIT:
         if (frames && t >= FRAMES_FOR_MS) p->state = POWER_COMPUTER;
         if (!frames && t >= NO_FRAMES_FOR_MS) p->state = POWER_CHARGER;

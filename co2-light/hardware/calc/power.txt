@@ -38,7 +38,7 @@ U4, the sensor's regulator, needs 3.6 V for full accuracy (TPS7A20 p.6): it has 
 -- Start-up --
 before U8: 9.6 uF nominal (10 allowed, TPS2553 p.24 and USB 2.0 7.2.4.1)
 behind U8: 18 uF in 1.1 ms (p.6) = 81 mA, 115 mA if the capacitors keep their full value. Sensor (U4) and lights (U5) stay off until the firmware runs
-U3 then fills C4 and C16 in 1.8 ms (soft start, LMR54410 p.18): about 22 mA. Even if both fell together: 102 to 137 mA for a millisecond; above 100 mA that is 3 to 41 uC; USB's yardstick is 50 uC (10 uF at 5 V)
+U3 then fills C4 and C16 in 1.8 ms (soft start, LMR54410 p.17): about 22 mA. Even if both fell together: 102 to 137 mA for a millisecond; above 100 mA that is 3 to 41 uC; USB's yardstick is 50 uC (10 uF at 5 V)
 lights on: 118 uF through U5 at 110 mA: 5.4 ms; U5 reports a fault after 3 to 11 ms (p.7): the firmware ignores it for 20 ms
 sensor on: 20 uF in 0.75 ms (TPS7A20 p.7) = 88 mA
 

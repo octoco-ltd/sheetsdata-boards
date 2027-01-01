@@ -46,7 +46,7 @@ typedef struct { bool plenty, above; uint32_t since; } offer_t;
 bool offer_step(offer_t *o, int millivolts, uint32_t now);   // -1: this board can't measure it
 
 typedef enum { POWER_WAIT, POWER_COMPUTER, POWER_CHARGER, POWER_ASLEEP, POWER_PLENTY } power_state_t;
-typedef struct { power_state_t state; bool frames; uint32_t since; } power_t;
+typedef struct { power_state_t state; bool frames, computer; uint32_t since; } power_t;      // computer: one was seen at this port
 #define FRAMES_FOR_MS    1000   // USB frames for this long: a computer
 #define NO_FRAMES_FOR_MS 2000   // none for this long after the start: a charger
 #define QUIET_FOR_MS     3000   // the computer went quiet: it sleeps

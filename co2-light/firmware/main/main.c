@@ -140,11 +140,12 @@ void app_main(void) {
         bool failed = false, good = false;
         if (!go && (int32_t)(now - sensor_retry) > 0) sensor_retry = now;     // the clock wraps: a computer may sleep for weeks
         if (go && !sensor_on && (int32_t)(now - sensor_retry) >= 0) {
+            settings_changed = false;                                    // first: somebody may store new ones while the sensor starts
             settings_t t; settings_get(&t);
             asc = aired_asc(&aired);
             sensor_on = scd41_on(t.altitude == ALTITUDE_UNKNOWN ? 0 : t.altitude, asc) == ESP_OK;
             if (!sensor_on) { scd41_off(); failed = true; sensor_retry = ms() + 10000; ESP_LOGE(TAG, "no answer from the sensor"); }
-            settings_changed = false; health.last_good = ms();
+            health.last_good = ms();
         }
         bool fresh = false, seen = false, low = false, stuck = false; int ppm = 0;
         if (measuring && now - last_poll >= 100) {

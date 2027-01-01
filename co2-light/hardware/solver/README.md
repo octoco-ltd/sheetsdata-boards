@@ -18,7 +18,7 @@ All limits kept. Only 6 mV of it is lost in the copper, the rest in the fuse and
 
 ## ring.txt: the 21 lights at every CO2 level (`dc`)
 
-21 steps from 400 to 2400 ppm, each light with the current that the firmware gives it. The lights lose 0.6 mV at most on the way from U5 and back. Nobody can see that; the ring needs no more copper.
+21 steps from 400 to 2400 ppm, each light with the current that the firmware gives it. On the way from U5 and back 2.1 mV are lost at most, at the last light when all 21 are on. Nobody can see that; the ring needs no more copper.
 
 ## loop.txt: where the radio's converter switches (`ac`)
 
@@ -33,14 +33,14 @@ Checked by hand with the microstrip formula, 0.21 mm above ground: 1.05 nH if th
 
 ## radio.txt: the 3.3 V when the radio starts to send (`ac`)
 
-| Frequency | What the module sees |
-|---|---|
-| 100 kHz | 7.7 mΩ |
-| 1.1 MHz | 7.5 mΩ |
-| 5 MHz | 11.6 mΩ |
-| 35 MHz | 18 mΩ |
+| Frequency | What the module sees | of that, resistance |
+|---|---|---|
+| 100 kHz | 46 mΩ | 7.7 mΩ |
+| 1.1 MHz | 10.5 mΩ | 7.5 mΩ |
+| 5 MHz | 57 mΩ | 11.6 mΩ |
+| 35 MHz | 245 mΩ | 18 mΩ |
 
-170 mA more times 18 mΩ is 3 mV. Slower than about 50 kHz the converter has to follow; until it does, the capacitors (35 µF left at 3.3 V) give way by some 15 to 50 mV. The supply is at least 3.24 V, and the module needs 3.0 V.
+At low frequencies the capacitors decide, at high ones the inductance, about 1 to 2 nH. A step of 170 mA within a microsecond costs about 4 mV at once. Then the capacitors give way until the converter follows, by some 15 to 50 mV. The supply is at least 3.24 V, and the module needs 3.0 V.
 
 ## What is simplified
 

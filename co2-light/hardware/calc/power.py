@@ -85,7 +85,7 @@ if __name__ == "__main__":
     lo, hi = C5V*5/1.1e-3, 25.4e-6*5/1.1e-3
     print(f"behind U8: {C5V*1e6:.0f} uF in 1.1 ms (p.6) = {lo*1000:.0f} mA, {hi*1000:.0f} mA if the capacitors keep their full value. Sensor (U4) and lights (U5) stay off until the firmware runs")
     buck_start = 0.5*44e-6*0.7*3.33**2/ETA/5/1.8e-3
-    print(f"U3 then fills C4 and C16 in 1.8 ms (soft start, LMR54410 p.18): about {buck_start*1000:.0f} mA. Even if both fell together: {(lo+buck_start)*1000:.0f} to {(hi+buck_start)*1000:.0f} mA for a millisecond; above 100 mA that is {max(0, lo+buck_start-.1)*1.1e3*1000/1000:.0f} to {(hi+buck_start-.1)*1.1e3:.0f} uC; USB's yardstick is 50 uC (10 uF at 5 V)")
+    print(f"U3 then fills C4 and C16 in 1.8 ms (soft start, LMR54410 p.17): about {buck_start*1000:.0f} mA. Even if both fell together: {(lo+buck_start)*1000:.0f} to {(hi+buck_start)*1000:.0f} mA for a millisecond; above 100 mA that is {max(0, lo+buck_start-.1)*1.1e3*1000/1000:.0f} to {(hi+buck_start-.1)*1.1e3:.0f} uC; USB's yardstick is 50 uC (10 uF at 5 V)")
     c = 100+20*0.8+21*0.1; print(f"lights on: {c:.0f} uF through U5 at 110 mA: {c*5/110:.1f} ms; U5 reports a fault after 3 to 11 ms (p.7): the firmware ignores it for 20 ms")
     print(f"sensor on: 20 uF in 0.75 ms (TPS7A20 p.7) = {20*3.3/0.75:.0f} mA")
 

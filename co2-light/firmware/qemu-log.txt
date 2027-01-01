@@ -5,6 +5,8 @@ revision 0.6); colours are printed, not sent to lights. Run 2 also has a hang bu
 THIS DOES NOT SHOW: the image for the ESP32-C6, its clocks, pins, USB, ADC or watchdog hardware, the lights, a sensor that answers,
 a sleeping computer, Wi-Fi, currents, or any time exactly. Those need the board.
 It shows: start, the stored counter of short starts, the path for a dead sensor, and that the watchdog ends a main loop that hangs.
+After these runs two small things changed that they don't touch: what happens when a port takes its offer of 1.5 A back, and the
+moment at which new settings are read.
 "lights:" gives each lit light with its number, 1 to 21, and its colour as red, green, blue. Reset reason 1 is power-on, 6 the watchdog.
 
 == Run 1: no sensor, no height stored, more than 90 seconds. Light 1 blinks, light 21 glows, nothing is green; no restart ==

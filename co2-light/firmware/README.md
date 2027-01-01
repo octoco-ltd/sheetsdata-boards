@@ -19,6 +19,8 @@ python3 -m venv esp
 esp/bin/python -m pip install "esptool>=4.8,<5"
 ```
 
+(Debian and Ubuntu may want `sudo apt install python3-venv` first.)
+
 Windows:
 
 ```
@@ -28,10 +30,22 @@ esp\Scripts\python -m pip install "esptool>=4.8,<5"
 
 **2. Check the files.** The numbers have to agree with those in `release/SHA256SUMS`. Stop if they don't.
 
+Mac:
+
 ```
-shasum -a 256 release/*.bin                                       (Mac)
-sha256sum release/*.bin                                           (Linux)
-certutil -hashfile release\co2-light-esp32c6.bin SHA256           (Windows)
+shasum -a 256 release/*.bin
+```
+
+Linux:
+
+```
+sha256sum release/*.bin
+```
+
+Windows:
+
+```
+certutil -hashfile release\co2-light-esp32c6.bin SHA256
 ```
 
 **3. Plug the board in so that it waits for firmware.**
@@ -41,21 +55,35 @@ certutil -hashfile release\co2-light-esp32c6.bin SHA256           (Windows)
 
 **4. Find its port.** This lists them; the right one has `303A:1001` beside it. It's called `/dev/cu.usbmodem...` on a Mac, `/dev/ttyACM0` or similar on Linux, `COM3` or similar on Windows.
 
-```
-esp/bin/python -m serial.tools.list_ports -v                      (Mac, Linux)
-esp\Scripts\python -m serial.tools.list_ports -v                  (Windows)
-```
-
-**5. Load it,** with your port in the place of PORT:
+Mac and Linux:
 
 ```
-esp/bin/python -m esptool --chip esp32c6 -p PORT write_flash 0x0 release/co2-light-esp32c6.bin                (Mac, Linux)
-esp\Scripts\python -m esptool --chip esp32c6 -p PORT write_flash 0x0 release\co2-light-esp32c6.bin           (Windows)
+esp/bin/python -m serial.tools.list_ports -v
+```
+
+Windows:
+
+```
+esp\Scripts\python -m serial.tools.list_ports -v
+```
+
+**5. Load it,** with your port in the place of PORT.
+
+Mac and Linux:
+
+```
+esp/bin/python -m esptool --chip esp32c6 -p PORT write_flash 0x0 release/co2-light-esp32c6.bin
+```
+
+Windows:
+
+```
+esp\Scripts\python -m esptool --chip esp32c6 -p PORT write_flash 0x0 release\co2-light-esp32c6.bin
 ```
 
 **6. Unplug it** and plug it in where it will live: a phone charger with 5 V and at least 1 A, or a computer's USB-C port. A hub without its own supply is too weak. The first light glows pale, and after some seconds the dial shows the first number.
 
-The full image erases your Wi-Fi and height. To load a new version and keep them, write only the program: `write_flash 0x10000 release/co2-light-esp32c6-app.bin`.
+The full image erases your Wi-Fi and height. To load a new version and keep them, write only the program: `write_flash 0x10000 release/co2-light-esp32c6-app.bin`. If you come from version 0.2.0, open the set-up once afterwards and write 12 into the field for the light's own warmth.
 
 **If no port appears:** try another cable, then step 3 again. On Linux, "permission denied" means that you aren't in the group of the serial ports: `sudo usermod -aG dialout $USER`, then log in again (the group is called `uucp` on Arch).
 
@@ -83,32 +111,34 @@ Afterwards the light has a page in your network: **http://air-dial**, or the add
 {"state":"reads too low","co2_ppm":null}
 ```
 
-`unaired_h` counts the hours of measuring since it last met fresh air; it comes only with "ok". Ask as often as you like, but a new reading comes only every five seconds.
+`unaired_h` counts the hours of measuring since it last met fresh air, up to 250; it comes only with "ok". Ask as often as you like, but a new reading comes only every five seconds.
 
 ## Give it fresh air once a week
 
 A CO2 sensor drifts, by a little every month. This one corrects itself: it takes the freshest air of a week for outdoor air. That works only if the room really is aired now and then.
 
 - **Once a week at least, open the window wide until only one or two lights are left on the dial.** That takes about a quarter of an hour, and it's the better the longer. The light notices it by itself.
-- **The first light turns blue** when it hasn't met fresh air for a week. It goes on measuring, but it has stopped correcting itself, so that it can't take stale air for fresh. Air the room, and the blue goes away.
+- **The first light turns blue** when it hasn't met fresh air for a week of running (168 hours). It goes on measuring, but it has stopped correcting itself, so that it can't take stale air for fresh. Air the room, and the blue goes away.
 - **Blue and blinking, without an arc:** it reads less than outdoor air can have. Then calibrate it by hand.
 
-**Calibrate it by hand** when it blinks blue, or after a month in a room that is never aired:
+**Calibrate it by hand** when it blinks blue, when it stays blue although you have aired well, or after a month in a room that is never aired:
 
 1. The sensor has to be at least five days old. Put the running light outdoors in the shade, or at a wide-open window, and wait ten minutes. Keep people's breath away from it.
 2. Hold the lid for three seconds, join **Air dial**, open http://192.168.4.1, tick "The light stands in fresh air now" and press Store.
 3. Leave it alone. A blue arc grows for five minutes. If the air kept still meanwhile, that was it; otherwise the light goes on waiting for three quiet minutes, up to a quarter of an hour in all. **It is done when the normal dial comes back:** now the sensor knows that this is outdoor air, 430 ppm.
 
-If the first light is blue for a minute then, the air didn't keep still or wasn't fresh, and nothing was changed. Try again.
+If the first light is blue for a minute then, the air didn't keep still or wasn't fresh, and nothing was changed. Try again. But it only notices air above 700 ppm: calibrated in a room that merely looks fresh, it reads too low from then on.
 
 ## What you do, what it does
 
 | You | The light |
 |---|---|
-| plug it in | asks the port how much it gives. A USB-C port that offers 1.5 A or more: it starts at once. Otherwise it waits until it has seen a computer for a second, or two seconds without one (a charger). First number about five seconds later |
+| plug it in | asks the port how much it gives. A USB-C port that offers 1.5 A or more: it starts at once. Otherwise it waits until it has seen a computer for a second, or two seconds without one (a charger). First number about five seconds later; with Wi-Fi on an ordinary charger after 10 to 20, because it joins the network first |
 | press the lid | day, evening, off, day. In the evening every light is about an eighth as bright |
 | hold it for 3 seconds, let go | sets up height and Wi-Fi, and calibrates in fresh air |
 | hold it while plugging in, let go after 1 to 9 seconds | waits for new firmware over USB |
+
+The first light is the one at 400, in front on the left; the middle one is at the back, by the cable; the last one is at 2400.
 
 | A light | means |
 |---|---|
@@ -143,14 +173,14 @@ If the first light is blue for a minute then, the air didn't keep still or wasn'
 - 802.11b is off, 15 dBm at most, set in two places. Bluetooth isn't used.
 - The lights take 50 mA on average, worked out before every message, and 16 mA in the evening. If a current limiter reports, they go darker for ten minutes.
 - The first instruction after a reset takes IO6 and IO7 off their pull-ups, because the sensor has no supply yet.
-- When a computer goes to sleep, the light goes dark and comes back with it. The chip itself stays awake, or it would leave the USB and miss the computer's return: that takes 13 to 22 mA by calculation, more than the 2.5 mA of the USB rules. At a port that offers 1.5 A or more it stays on.
+- When a computer goes to sleep, the light goes dark and comes back with it. The chip itself stays awake, or it would leave the USB and miss the computer's return: that takes 13 to 22 mA by calculation, more than the 2.5 mA of the USB rules. At a port that offers 1.5 A or more it stays on, unless the port takes that offer back when the computer goes to sleep.
 - A reading taken while the lid is pressed is thrown away.
 
 ## The tests, and what they can't show
 
 `test/run.sh` needs only a C compiler. It checks the rules one by one. Then it runs the whole of `main.c` against a made-up port, lid, sensor and radio: a computer, a charger, a sleeping computer, a lid that is jammed or held through the start, a sensor that is dead, falls silent, hangs or drifts, a room that is never aired, a limiter, and two hours of radio traffic. It tries the drivers of the sensor, the lights and the USB-C contacts against models written from the datasheets. At last it asks for the web pages and checks every piece they send.
 
-Somebody else planted 81 faults in the program to see whether the tests notice; where they didn't, a test was added. The same program also ran in an emulator, built for the ESP32-C3, a relative of this chip (`qemu-log.txt`): it started, counted its starts in flash, reported the missing sensor, and restarted by itself when it was made to hang. There is no emulator for the ESP32-C6 that runs the finished image, so these need the board: the real timings, joining a network, a computer that goes to sleep, and the way into the loader.
+Somebody else planted 81 faults in the program to see whether the tests notice; where they didn't, a test was added for each that matters. With Node.js on your computer it also plays the light's page in a made-up browser. The same program also ran in an emulator, built for the ESP32-C3, a relative of this chip (`qemu-log.txt`): it started, counted its starts in flash, reported the missing sensor, and restarted by itself when it was made to hang. There is no emulator for the ESP32-C6 that runs the finished image, so these need the board: the real timings, joining a network, a computer that goes to sleep, and the way into the loader.
 
 **Try these first,** with an oscilloscope on TP10 if you have one: the 5 V while it joins your Wi-Fi and while a page loads, the way into the loader with the case closed, and a computer that goes to sleep.
 

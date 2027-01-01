@@ -1,6 +1,6 @@
 # Air dial, revision 0.7: design notes
 
-Claude designed this board with SheetsData, and other Claude sessions reviewed it. It's a design example and hasn't been built yet. AI can make mistakes, so use it at your own risk.
+Claude designed this board with SheetsData, and other Claude sessions reviewed it. It's a design example: use it at your own risk.
 
 ## Requirements
 
@@ -12,7 +12,7 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 - It never shows an old or an unbelievable number. If the sensor doesn't answer for 20 seconds, repeats the same three values for a quarter of an hour, or reads less than outdoor air can have, the arc goes out and one light blinks. If the program itself hangs, the light restarts.
 - **Blue asks for fresh air.** In a room that hasn't been aired for a week the first light turns blue: see "Calibration" below.
 - **A USB-C port that offers 1.5 A or more** says so on its CC contacts, and the light reads it: then it starts at once, runs for ever, also while the computer sleeps, and the radio never stops the sensor.
-- On any other computer's port it goes dark when the computer goes to sleep: lights, radio and sensor off, by calculation 13 to 22 mA, and back within seconds when the computer wakes. The USB rules allow a sleeping computer's device only 2.5 mA. The module could do that in light sleep, but it would leave the USB and never notice that the computer is awake again (`calc/power.txt`). It can only know all this if it has seen the computer awake: plugged into such a port of a computer that already sleeps, it takes it for a charger and keeps running.
+- On any other computer's port it goes dark when the computer goes to sleep: lights, radio and sensor off, by calculation 13 to 22 mA, and back within seconds when the computer wakes. The USB rules allow a sleeping computer's device only 2.5 mA. The module could do that in light sleep, but it would leave the USB and never notice that the computer is awake again (`calc/power.txt`). The same holds if a port takes its offer of 1.5 A back while the computer sleeps. It can only know all this if it has seen the computer awake: plugged into such a port of a computer that already sleeps, it takes it for a charger and keeps running.
 - With Wi-Fi: a small page on the device itself, and values for a home system. The radio may be off for good. Bluetooth isn't used.
 
 **Limits**
@@ -47,7 +47,7 @@ Claude designed this board with SheetsData, and other Claude sessions reviewed i
 
 ## Design rules
 
-Each rule has its source and the number we use. Page numbers are those of the maker's datasheet. **SD** = read through SheetsData, **out** = read in the maker's own document, **own** = our own choice or calculation. The sums are in `calc/`: `power.py`, `impedance.py`, `geometry.py`, `chamber.py`, each with its output as `.txt`.
+Each rule has its source and the number we use. Page numbers are those of the maker's datasheet. **SD** = read through SheetsData, **out** = read in the maker's own document, **own** = our own choice or calculation. The sums are in `calc/`: `power.py`, `warmth.py` (needs SciPy 1.12 or later), `impedance.py`, `geometry.py`, `chamber.py`, each with its output as `.txt`.
 
 ### 1. Supply
 
@@ -69,6 +69,7 @@ Each rule has its source and the number we use. Page numbers are those of the ma
 | P14 | What the light takes must stay below the 500 mA of a USB 2.0 port | `calc/power.py` | 468 mA at most, port at 4.5 V, fuse at its worst, radio at 15 dBm. |
 | P15 | U3 must get 4.0 V | LMR54410 p.7 (SD) | 4.35 V at worst with the port at 4.5 V; it holds until the plug sinks to 4.15 V. |
 | P16 | A fault between plug and limiter must not last | own | F1: holds 1.5 A, 1.1 A at 60 °C, opens at 3 A, 8 V, 0.12 Ω at most (1206L p.1–2, SD). It is a slow fuse that works by heat, 0.3 s at 8 A: the charger's own protection comes first. |
+| P19 | What neither U8 nor F1 ends | own | a fault on 5V that takes just less than the limiter allows makes 4.2 W for as long as it is plugged in, and C5 or C6 with a short inside puts 1 to 9 W into R1 (0.5 W), depending on the charger. Both are single faults of a few watts. If the light gets hot or smells, unplug it. |
 | P17 | R1 must survive every plug-in | Vishay 20043 p.5: about 200 W for 10 µs (out) | 15 W, 74 µJ (`calc/power.py`). |
 | P18 | Clean restart after a dip or a quick unplugging | Espressif schematic checklist (out) | U9 at 2.89 to 2.97 V, 140 ms (APX803S p.3, SD). Not the 3.08 V version: our supply may be 3.24 V and dips 46 mV when the radio starts. Between 2.97 and 3.0 V the module is just below its own minimum and U9 doesn't act yet. |
 
@@ -175,7 +176,7 @@ At 12 Mbit/s (ESP32-C6-MINI-1 p.20) a pair of 48 mm would also work at another i
 
 The 88 % is a guess on the safe side: the datasheet's curve starts at 8 V input, not 5 V (90–92 % there).
 
-Inside the closed case, room at 40 °C, by `calc/warmth.py`: the chips stay below 61 °C with the radio listening, and below 84 °C if it sent without a break; they may have 125 °C.
+Inside the closed case, room at 40 °C, by `calc/warmth.py`: the chips stay below 61 °C with the radio listening, and below 84 °C if it sent without a break; they may have 125 °C. But the module (92 to 107 °C, 85 °C allowed around it) and the sensor (65 to 76 °C, 60 °C allowed) would be too warm then. The supply could carry that for ever, the heat couldn't: the radio must not send without a break in a hot room. The firmware sends pages of a few milliseconds.
 
 ### 8. Soldering
 
@@ -225,7 +226,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 
 | | |
 |---|---|
-| **0.7, 1 January 2027** | **Radio and sensor may work together:** limiter about 1 A (R2), larger fuse (F1), more damping (C5, C6); reservoir C42 with R19, D22 and TP13 gone. **The light reads what the port offers** (R24, R25, C45, C46, IO4, IO5), with clamps at both CC contacts (D23, D24). C1 and C2 at the end of U3, their ground straight under it. IO23 tells the revision. USB socket with tabs of 1.20 mm (USB4105-GF-A-120). TP9 out from under a support of the case. The SheetsData logo on the front. Firmware 0.3.0, a case to match, and the files for the factory in this folder. Outline, holes, lights, sensor, button and plug are where they were. |
+| **0.7, 1 January 2027** | **Radio and sensor may work together:** limiter about 1 A (R2), larger fuse (F1), more damping (C5, C6); reservoir C42 with R19, D22 and TP13 gone. **The light reads what the port offers** (R24, R25, C45, C46, IO4, IO5), with clamps at both CC contacts (D23, D24). C1 and C2 at the end of U3, their ground straight under it. IO23 tells the revision. USB socket with tabs of 1.20 mm (USB4105-GF-A-120). R7 from Panasonic, because Yageo's was nearly sold out. TP9 out from under a support of the case. The SheetsData logo on the front. Firmware 0.3.0, a case to match, and the files for the factory in this folder. Outline, holes, lights, sensor, button and plug are where they were. |
 | 0.6, fifth issue, 27 December 2026 | Case: the base clips on, the board hangs in the body on four screws M2 x 6, the lid is held from inside, the scale is on the rim, and its source is in the download. Firmware 0.2.0: colours change at 1000 and 2000 ppm, the evening is darker at every value, a silent sensor shows as a fault, pages no longer stop the sensor, height above sea level is asked for, and a ready image is in the download. No change to schematic, board, Gerber files, parts and placement. |
 | 0.6, fourth issue, 26 December 2026 | Firmware added. Its rules are tested on a computer. No change to schematic, board, Gerber files, parts and placement. |
 | 0.6, third issue, 26 December 2026 | USB plug: USB4105-GF-A-060 instead of USB4105-GF-A, because that one isn't for sale at JLCPCB. Same maker's drawing, same pads, shell tabs 0.60 instead of 0.95 mm. The name changes in the drawing, the board file and the lists. **No net, no copper and no Gerber file changes.** |
@@ -311,33 +312,7 @@ Mask: openings as large as the pads (JLCPCB: 1:1 since June 2025); the sensor ha
 
 ## Note for the assembler
 
-*This goes with the order, in the field for remarks and as a file.*
-
-**Board:** Air dial, revision 0.7. **Service:** JLCPCB Standard PCBA, both sides, 5 pieces. Black solder mask, white print, gold finish (ENIG). The white area round the lights is print and belongs there.
-
-1. **Solder the TOP side first** (lights and button). **Send us a photo of the top side and wait for our yes.** Then **solder the BOTTOM side last** (CO2 sensor U2, radio module U1, USB plug, power).
-   - The lights D1 to D21 have **no mark on top**. The small notch is **underneath**, on the side of DOUT and VDD. The dot on our board is at the *other* side, at GND (pin 1). Seen from above, the dark chip inside the light lies on the GND/DIN side, next to our dot (`order/light-direction.png`). Turned by 180 degrees, plus and minus swap on all 21.
-2. The sensor U2 and the module U1 may go through the oven **once only**. Do not send the bottom side through a second time, not for repairs either.
-3. Oven for the bottom side, measured **on the metal cap of the sensor U2**:
-   - peak **235 to 240 °C, never above 245 °C**, less than 30 seconds at the peak
-   - **55 to 60 seconds above 217 °C**
-   - no vapour-phase oven
-4. **Do not wash the boards** and do not put them in an ultrasonic bath. No extra flux on U2 or U1.
-5. The white membrane on top of U2 must stay on. Do not touch it, wet it, tape it or blow on it. Pick U2 up at the centre with a nozzle with a plastic tip, less than 4.4 mm outside diameter, less than 5 N.
-6. The lights D1 to D21 are moisture level 4: solder the second side within 72 hours of opening their bag, otherwise bake first. U1 and C44 are level 3 (168 hours).
-7. Please X-ray U1 and U2: their pads are underneath.
-8. **USB plug J1:** the four shell tabs are soldered with paste, in the same pass as the rest of the bottom side. They are 1.20 mm long and end 0.4 mm inside the board, so please print enough paste to fill the slots. No wave, no soldering iron: two lights sit 0.7 mm from those holes on the other side. **Please inspect these four joints after soldering:** they hold the plug.
-9. **The white marks on the board decide.** Pin 1 is marked in white for every chip (U1 to U9) and for C44 (bar: plus). D23 and D24 have no mark: they work both ways round. `order/underside-marks.png` shows them all. **If our angles disagree with the white marks on the board, the marks are right: please ask us before soldering.**
-   - How our file counts: on the top as KiCad does; on the bottom counterclockwise *as you look at the bottom* (180° minus KiCad's angle, plus the turn of the part in your library).
-   - Right in the preview: the antenna of U1 and the opening of the plug J1 point off the board, and pin 1 of every chip lies at its white dot.
-   - Wrong: the antenna or the plug points into the board. Then the angles of the whole bottom side are being read the other way. Please stop and ask us.
-   - **Also check U2 and C44, even if antenna and plug look right.**
-10. **Place of the plug J1.** Our file puts it 1.31 mm from the middle of KiCad's footprint, worked out for the library part of its sister USB4105-GF-A (C3020560). Please check in the preview that every contact lies on its pad; if not, the pads are right.
-11. No glue and no coating anywhere on the board.
-12. Leave the boards in their frame. We cut them out, all four tabs with cutters: lights sit 1 mm from two of them.
-13. **U2 is often out of stock.** Please order it for these boards before you start. Don't put another part in its place, also not the SCD40, without asking us.
-
-Sources: Sensirion SCD4x datasheet v1.7 p.26 and Handling Instructions v2.0 p.4–5; Espressif ESP32-C6-MINI-1 datasheet v1.5 p.46–47; SK6805-EC20 datasheet p.3.
+It goes with the order: [order/assembly-note.md](order/assembly-note.md), with its two pictures, and [order/remark.txt](order/remark.txt) as the short form.
 
 ## Net list: every pin of every part
 
