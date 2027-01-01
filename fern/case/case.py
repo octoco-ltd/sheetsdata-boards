@@ -1,4 +1,4 @@
-"""Case for Fern, the plant monitor, board revision B. Millimetres.
+"""Case for Fern, the plant monitor, board revision C. Millimetres.
 
 Frame: the board's lower left corner is (0, 0), its front face is z = 0, y is up and
 z points at you. The soil probe is the stake. The front hooks in at the bottom and clips
@@ -9,7 +9,8 @@ roof reaches 3.4 over the white front, so no joint faces up. Behind the front's 
 channel runs across the top and down both sides, and lets out at the bottom what got past.
 The two clips and the slot for a coin lie in that channel, outside the wall that keeps the
 inside dry. The window and the soft button are glued in, and the light shines through a
-thin spot in the front. All other openings are in the bottom.
+thin spot in the front. The USB-C port is in the left side, high above the soil, under a small
+brow; a hole above the brow lets the channel's water out. All other openings are in the bottom.
 
 Print in PETG, 0.2 mm layers. The STL files lie as they are printed, none needs supports:
   back     on its back
@@ -28,7 +29,7 @@ WP=cq.Workplane
 FONT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'font','LiberationSans-Bold.ttf')   # free (SIL Open Font License), Arial's measures
 BX,BY,BT=39.0,55.0,1.6
 ZB,ZF=-14.2,8.1                          # back and front faces
-SPLIT=1.73                               # the USB port's middle
+SPLIT=1.73                               # where back and front meet; the USB port's middle
 BACK=1.8; FRONT=1.8
 ZC=ZB+BACK                               # battery's floor
 ZP0,ZP1=-5.2,-4.0                        # plate
@@ -70,6 +71,11 @@ back=WP(obj=back.val().fillet(1.2,[q for q in back.edges().vals() if rim(q)]))  
 back=back.cut(inside(ZC,SPLIT+0.01)).cut(inset(FI,SPLIT,50,YI))
 back=back.cut(box(CH0,CH1,-20,Y0+FI+2,SPLIT,50))                            # the front reaches down here
 back=back.cut(box(CH0,CH1,-20,YR,ZB+2.8,SPLIT+1))                           # the higher middle of the bottom
+def mark(x,y,z,d=0.4):
+    """The SheetsData mark, 10 mm, pressed d deep into a face that looks down, in the part's own colour: the stroke
+    sinks and its S stays. Its outline is the brand's own, sheetsdata-mark-mono.dxf beside this file."""
+    f=cq.importers.importDXF(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sheetsdata-mark-mono.dxf')).faces().val().mirror('YZ')
+    return cq.Workplane(obj=cq.Solid.extrudeLinear(f,cq.Vector(0,0,d+0.01)).translate(cq.Vector(x,y,z-0.01)))
 def into(s,z0,z1): return s.intersect(inside(z0,z1,-0.4))
 # the battery's pocket: a 503450 pack up to 53.2 x 34.6 x 5.5, with room to swell and for thin tape. It is closed
 # at the bottom and the top; its top falls to the right, where the wet side has a drain of its own
@@ -90,10 +96,20 @@ for x in STOPS: back=back.union(into(box(x-4,x+4,38.6,40.2,ZC-0.1,ZP1).union(box
 back=back.union(box(IX1-3.0,IX1+0.3,8.0,20.0,ZC-0.1,ZP0))                   # and under its right edge
 # openings in the bottom: probe, USB-C, air, water
 back=back.cut(box(PX0-PLAY,PX1+PLAY,-20,IY0+0.6,PZ0-PLAY,50)).cut(box(PX0+2.5,PX1-2.5,-20,IY0,PZ0-0.85,0))   # it touches the case at its two edges only
-UX=16.5; USB=box(UX-7.0,UX+7.0,-20,-1.25,-2.05,5.55).edges('|Y').fillet(2.4)
-UIN=box(UX-4.85,UX+4.85,-20,1.0,SPLIT-1.95,SPLIT+1.95).edges('|Y').fillet(1.6)
-ULIP=box(UX-8.2,UX+8.2,IY0-0.5,-0.25,ZP0-0.1,ROOF+0.1)                      # a thin wall around the port
-back=back.union(ULIP.intersect(box(-9,99,-9,99,ZP0-0.1,SPLIT))).cut(USB).cut(UIN)
+# USB-C, in the left side: a tunnel of its own through the wall and the channel, in one piece with the back. Its top in
+# the channel slopes outwards to a hole, and the brow outside leads what comes out there past the plug
+UY=32.1; UH=6.9; BLK=8.3                 # the port's middle; half the plug's opening; half the block
+USB=box(-20,-1.25,UY-UH,UY+UH,SPLIT-3.5,SPLIT+3.5).edges('|X').fillet(1.6)
+UIN=box(-20,1.0,UY-4.85,UY+4.85,SPLIT-1.95,SPLIT+1.95).edges('|X').fillet(1.6)
+def ublock(g,z0,z1): return WP('XY',origin=(0,0,z0)).polyline([(X0+0.5,UY-BLK-g),(-0.25+g,UY-BLK-g),(-0.25+g,UY+BLK+1.7+g),(X0+0.5,UY+BLK+g)]).close().extrude(z1-z0)
+back=back.union(ublock(0,ZP0-0.1,ROOF-PLAY)).union(into(box(IX0-0.4,-0.25,CY1,UY+BLK+1.4,ZC-0.1,ZP0),ZC-0.1,ZP0))
+brow=WP('XY',origin=(0,0,-6.6)).polyline([(-3.8,UY+UH+0.8),(-6.0,UY+UH+0.8),(-6.0,UY+UH+1.5),(-3.8,UY+UH+2.9)]).close().extrude(6.6+7.6)
+brow=brow.cut(WP('XZ',origin=(0,99,0)).polyline([(-3.8,-6.7),(-7.0,-6.7),(-7.0,-2.6)]).close().extrude(99)).cut(WP('XZ',origin=(0,99,0)).polyline([(-4.5,7.7),(-7.0,7.7),(-7.0,5.2)]).close().extrude(99))   # it grows out of the wall at 45 degrees, and back into it
+back=back.union(brow).cut(USB).cut(UIN)
+WEEP=box(-20,X0+FI+0.3,UY+BLK+0.5,UY+BLK+2.6,SPLIT+0.3,SPLIT+3.3).edges('|X').fillet(0.9)
+back=back.cut(WEEP)
+# keeps the probe's cable, folded up at the right, away from the antenna
+back=back.union(into(box(49.4,50.6,41.0,62.0,ZC-0.1,4.0),ZC-0.1,SPLIT)).union(box(49.4,50.6,41.0,62.0,SPLIT-0.1,4.0))
 VENT=box(4.9,8.1,-20,IY0+0.6,0.35,6.1).edges('|Y').fillet(0.9)
 DRAIN=box(57.2,63.2,-20,IY0+0.6,ZC+1.4,ZC+5.6).edges('|Y').fillet(1.2)      # of the bay beside the battery
 back=back.cut(VENT).cut(DRAIN)
@@ -103,12 +119,15 @@ back=back.union(box(HOOK[0]-1.0,HOOK[1]+1.0,YR+0.2,IY0,-1.0,SPLIT)).cut(box(HOOK
 back=back.cut(box(4,X1-7.75,YI-1,YI+0.5,ZF+1.5,ZF+2.5))
 back=back.cut(WP('XZ',origin=(0,90,0)).polyline([(48.4,-7.6),(55.6,-7.6),(52.0,-1.6)]).close().extrude(90-Y1+0.15))
 
+back=back.cut(mark((X0+X1)/2,(Y0+Y1)/2,ZB))                                # the maker's mark, in the middle of the back
+
 # ── plate ────────────────────────────────────────────
 plate=box(IX0+PLAY,IX1-PLAY,IY0+PLAY,38.4,ZP0,ZP1).intersect(inside(ZP0,ZP1,PLAY))
 hole=rbox(55.6,61.6,24.4,34.6,ZP0-1,ZP1+1,1.5)                              # the battery's wires come up here
-plate=plate.cut(hole); plate=plate.edges(cq.selectors.BoxSelector((55.4,24.2,ZP0-1),(61.8,34.8,ZP1+1))).edges('not |Z').fillet(0.5)
+eye=rbox(41.2,46.4,25.2,34.2,ZP0-1,ZP1+1,1.5)                                # here the thermistor lies on the battery, and its two wires come up
+plate=plate.cut(hole).cut(eye); plate=plate.edges(cq.selectors.BoxSelector((55.4,24.2,ZP0-1),(61.8,34.8,ZP1+1))).edges('not |Z').fillet(0.5)
 for x,y in PINS: plate=plate.union(cyl(x,y,5.0,ZP1-0.1,-BT)).union(cyl(x,y,1.8,-BT-0.1,-0.7)).union(cone(x,y,0.9,0.6,-0.7,-0.3))
-for x,y in ((37.0,26.4),(20.0,34.0)): plate=plate.union(cyl(x,y,3.6,ZP1-0.1,-BT))
+for x,y in ((36.4,21.6),(20.0,34.0)): plate=plate.union(cyl(x,y,3.6,ZP1-0.1,-BT))
 # Holds the probe by its two notches. Measured on DFRobot's photo with a ruler: they open
 # 16.2 to 24.0 from the probe's top edge and are 1.75 deep. The ribs take a notch 0.5
 # further down or 1.5 nearer, and a probe 22.3 to 23.2 wide. Print the plate first and try yours.
@@ -122,7 +141,7 @@ plate=plate.union(keep)
 AX,AY=9.35,9.25
 def corner(z0,z1,t=1.0): return box(AX-t/2,AX+t/2,IY0-0.4,AY+t/2,z0,z1).union(box(IX0-0.4,AX+t/2,AY-t/2,AY+t/2,z0,z1))
 plate=plate.union(corner(ZP1-0.1,-BT-0.1).intersect(inside(ZP1-0.1,0,PLAY)))
-plate=plate.cut(box(UX-8.5,UX+8.5,-9,0.05,-9,9)).intersect(inside(-9,9,PLAY))
+plate=plate.cut(box(-9,0.05,UY-BLK-0.3,UY+BLK+2.1,-9,9)).intersect(inside(-9,9,PLAY))
 
 # ── front ────────────────────────────────────────────
 face=inset(FI+PLAY,ROOF,ZF,YI-0.35).union(box(CH0+PLAY,CH1-PLAY,-20,3,ROOF,ZF))
@@ -159,13 +178,13 @@ back=back.cut(box(X1-FI-0.1,99,*COIN).edges('|X').fillet(0.8))
 for x,y in PINS: front=front.union(cyl(x,y,4.6,0.25,ROOF+0.2)).cut(cyl(x,y,2.4,-1,0.8))
 front=front.union(corner(0.25,ROOF+0.2).intersect(inset(SI-0.1,-9,99).union(box(0,99,-9,99,-9,99))).cut(box(AX-2,AX+2,-9,0.05,-1,SPLIT)))
 front=front.union(prism([(0.35,0.3),(1.35,0.3),(1.35,ROOF+0.1),(0.35,ROOF+0.1)],3.4,8.4))      # keeps splashes from below off the air sensor
-front=front.union(ULIP.intersect(box(-9,99,-9,99,SPLIT,ROOF+0.1)))
+front=front.cut(ublock(PLAY,-9,ROOF).union(box(X0-2,0.05,UY-BLK-0.9,UY+BLK+PLAY,-9,ROOF)))       # the port's block stands here; 0.9 below it, because the front swings up when it opens
 # closes the slot in front of the probe and holds its edges down. Between them 1.9 stay open: for water, and for the
 # probe's lowest part, a diode 1.1 high that must not catch when Fern is pulled out of the pot
 tongue=box(PX0,PX1,YR,IY0-0.4,PZ1+0.1,SPLIT+0.3).cut(box(PX0+2.5,PX1-2.5,-9,9,-9,0.3))
 front=front.union(tongue)
 for x0,x1,y in ((PX0+0.1,PX0+1.2,13.5),(PX1-1.2,PX1-0.1,19.5)): front=front.union(box(x0,x1,6.0,y,PZ1+0.1,ROOF+0.2))   # the left one ends below the battery's plug
-front=front.cut(box(-0.35,BX+0.35,-0.35,0.6,-1.95,0.1)).cut(USB).cut(UIN).cut(VENT)
+front=front.cut(box(-0.35,BX+0.35,-0.35,0.6,-1.95,0.1)).cut(VENT)
 # hook at the lower edge
 hk=prism([(-2.3,-0.15),(-1.35,0.8),(-1.35,ROOF+0.1),(1.0,ROOF+0.1),(1.0,0.25),(-0.45,0.25),(-0.45,0.0),(-0.95,-0.5),(-2.3,-0.5)],*HOOK)
 front=front.union(hk).union(box(*HOOK,IY0-0.4,-1.0,SPLIT,ROOF+0.1))
@@ -174,7 +193,7 @@ front=front.union(hk).union(box(*HOOK,IY0-0.4,-1.0,SPLIT,ROOF+0.1))
 # flat, a groove over the edge of the hollow would cut the skin loose. It stands over the window, 1.7 from the switch:
 # nearer the switch its rim would cover the white the light shines through, and the ring of glue that keeps the water
 # out would have to stay thin there. How hard it is to press: fit.py works it out, HOWTO.txt gives it
-SW=(8.0,37.6); BC=(6.6,38.5); BR,BH,BA=6.3,5.3,4.7; WEB=0.4      # the rim, the hole in the front, the hollow
+SW=(8.0,39.4); BC=(6.6,40.3); BR,BH,BA=6.3,5.3,4.7; WEB=0.4      # the rim, the hole in the front, the hollow
 SWTOP=2.5                                # the switch's top, +0.2/-0.1
 front=front.cut(cyl(*BC,2*BH,ROOF-1,ZF+1))
 button=cyl(*BC,2*BR,ZF,ZF+1.0).faces('>Z').edges().chamfer(0.3).cut(cyl(*BC,2*BA,ZF-1,ZF+1.0-WEB))
@@ -188,7 +207,7 @@ for k in range(3):                       # three feet centre it in the hole, 0.2
 # window: a disc with a sloping edge, glued in from the front. The front stays closed over the
 # light: 0.6 of white, three layers, so not thinner than one printed line: unlike the button's skin it need not bend.
 # Behind it 6.3 mm of the clear filament itself as the light guide
-LED=(14.5,37.6); LH,LS=2.3,0.6; LX=(6.6,25.95); WR,WT=5.2,1.2   # LH: the hole of the light; LS: the white over it
+LED=(14.5,37.6); LH,LS=2.3,0.6; LX=(6.6,25.05); WR,WT=5.2,1.2   # LH: the hole of the light; LS: the white over it
 front=front.cut(cone(*LX,WR-WT,WR,ZF-WT,ZF)).cut(cone(*LX,WR,WR+0.3,ZF-0.2,ZF+0.1)).cut(cone(*LX,WR-WT+0.7,WR-WT,ROOF-0.01,ZF-WT+0.01))
 front=front.union(cyl(*LX,12.0,4.2,ROOF+0.2).cut(cyl(*LX,10.2,3,ROOF+1)).cut(cyl(*BC,2*BH,3,9)).intersect(box(X0+SI-0.1,99,-9,99,0,9)))
 window=cone(*LX,WR-WT-PLAY,WR-PLAY,ZF-WT,ZF).faces('>Z').edges().chamfer(0.25)
