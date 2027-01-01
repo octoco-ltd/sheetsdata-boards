@@ -1,5 +1,6 @@
 #include "logic.h"
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,11 +74,19 @@ lid_event_t lid_step(lid_t *l, bool closed, uint32_t now) {
 }
 
 // ---- power
+bool offer_step(offer_t *o, int mv, uint32_t now) {
+    const bool above = mv >= OFFER_FROM_MV;
+    if (above != o->above) { o->above = above; o->since = now; }
+    if (o->above != o->plenty && passed(now, o->since) >= (above ? OFFER_FOR_MS : OFFER_GONE_MS)) o->plenty = above;
+    return o->plenty;
+}
 void power_init(power_t *p, uint32_t now) { *p = (power_t){POWER_WAIT, false, now}; }
-power_state_t power_step(power_t *p, bool frames, uint32_t now) {
+power_state_t power_step(power_t *p, bool frames, bool plenty, uint32_t now) {
     if (frames != p->frames) { p->frames = frames; p->since = now; }
     const uint32_t t = passed(now, p->since);
+    if (plenty) return p->state = POWER_PLENTY;
     switch (p->state) {
+    case POWER_PLENTY: p->state = POWER_WAIT; p->since = now; break;        // the port offers less from now on: ask again
     case POWER_WAIT:
         if (frames && t >= FRAMES_FOR_MS) p->state = POWER_COMPUTER;
         if (!frames && t >= NO_FRAMES_FOR_MS) p->state = POWER_CHARGER;
@@ -104,7 +113,9 @@ air_action_t air_step(air_t *a, bool sensor_on, bool radio_wants, bool new_readi
         }
         break;
     case AIR_STOPPING:
-        if (passed(now, a->since) >= SENSOR_STOP_MS) { a->state = AIR_QUIET; a->since = a->wanted = now; }
+        if (passed(now, a->since) > SENSOR_STOP_MS) {   // milliseconds round down: one more, so that it is the whole time
+            a->state = AIR_QUIET; a->since = a->wanted = now;
+        }
         break;
     case AIR_QUIET:
         if (!radio_wants && passed(now, a->wanted) >= RADIO_LINGER_MS) {
@@ -136,6 +147,58 @@ uint16_t scd_offset_word(float celsius) {
     if (celsius > 20) celsius = 20;
     return (uint16_t)(celsius * 65535.0f / 175.0f + 0.5f);
 }
+belief_state_t belief_step(belief_t *b, const reading_t *r) {
+    const bool same = r->ppm == b->last.ppm && r->celsius == b->last.celsius && r->humidity == b->last.humidity;
+    b->last = *r;
+    b->same = same ? b->same + 1 : 1;
+    b->low = r->ppm < BELIEF_LOW_PPM ? b->low + 1 : 0;
+    if (b->same >= BELIEF_SAME_TIMES) { b->same = BELIEF_SAME_TIMES; return BELIEF_STUCK; }     // until something moves
+    return !b->low ? BELIEF_GOOD : b->low < BELIEF_LOW_TIMES ? BELIEF_DOUBT : BELIEF_LOW;
+}
+
+// ---- fresh air
+void aired_step(aired_t *a, bool measuring, bool reading, int ppm, uint32_t now) {
+    if (measuring) a->part_ms += passed(now, a->last);
+    a->last = now;
+    if (!measuring) a->calm = 0;
+    while (a->part_ms >= 3600000) { a->part_ms -= 3600000; a->hours++; }
+    if (!reading) return;
+    a->calm = ppm >= BELIEF_LOW_PPM && ppm <= FRESH_BELOW_PPM ? a->calm + 1 : 0;
+    if (a->calm >= FRESH_READINGS) { a->hours = a->part_ms = 0; }
+}
+bool aired_store(uint32_t stored, uint32_t hours) { return hours >= stored + 4 || hours + 4 <= stored || (!hours && stored); }
+
+// ---- calibration
+void cal_start(cal_t *c, uint32_t now) { *c = (cal_t){.state = CAL_RUNNING, .since = now}; }
+cal_state_t cal_step(cal_t *c, bool reading, int ppm, uint32_t now) {
+    if (c->state != CAL_RUNNING) return c->state;
+    if (reading) c->ring[c->n++ % FRESH_READINGS] = ppm;
+    if (reading && c->n >= CAL_READINGS) {
+        int lo = ppm, hi = ppm;
+        for (int i = 0; i < FRESH_READINGS; i++) { if (c->ring[i] < lo) lo = c->ring[i]; if (c->ring[i] > hi) hi = c->ring[i]; }
+        if (hi - lo <= CAL_SPREAD && hi <= CAL_MAX_PPM) return c->state = CAL_READY;
+    }
+    if (passed(now, c->since) >= CAL_GIVE_UP_MS) c->state = CAL_FAILED;
+    return c->state;
+}
+
+// ---- warmth
+void warmth_init(warmth_t *w, bool cold, uint32_t now) { *w = (warmth_t){.share = cold ? 0 : 1, .last = now}; }
+float warmth_step(warmth_t *w, float offset, uint32_t lights_ua, bool radio, bool awake, uint32_t now) {
+    const float part = 1 - expf(-(float)passed(now, w->last) / WARMTH_LAG_MS);
+    const float more = WARMTH_RING_K * ((float)lights_ua * 5e-6f - WARMTH_RING_W) + (radio ? WARMTH_RADIO_K * (WARMTH_ONLINE_W - WARMTH_RADIO_W) : 0);
+    w->last = now;
+    w->share += part * ((awake ? 1 : 0) - w->share);
+    w->more += part * ((awake ? more : 0) - w->more);
+    const float k = offset * w->share + w->more;
+    return k > 0 ? k : 0;
+}
+static float saturation(float c) { return expf(17.62f * c / (243.12f + c)); }      // Magnus, over water
+void warmth_correct(reading_t *r, float k) {
+    const float air = r->celsius - k, h = r->humidity * saturation(r->celsius) / saturation(air);
+    r->celsius = air;
+    r->humidity = h > 100 ? 100 : h;
+}
 bool health_step(health_t *h, bool measuring, bool new_reading, uint32_t now) {
     if (!measuring || new_reading) { h->last_good = now; return false; }
     if (passed(now, h->last_good) < SENSOR_SILENT_MS) return false;
@@ -144,15 +207,16 @@ bool health_step(health_t *h, bool measuring, bool new_reading, uint32_t now) {
 }
 
 // ---- value
-value_state_t value_step(value_t *v, bool reading, bool failed, uint32_t now) {
+value_state_t value_step(value_t *v, bool reading, bool failed, bool low, uint32_t now) {
     if (reading) { v->state = VALUE_GOOD; v->at = now; }
     else if (failed) v->state = VALUE_FAULT;
+    else if (low) v->state = VALUE_LOW;
     else if (v->state == VALUE_GOOD && passed(now, v->at) >= VALUE_OLD_MS) v->state = VALUE_NONE;
     return v->state;
 }
-int values_text(char *to, size_t size, value_state_t state, const reading_t *r, uint32_t age_s) {
-    if (state != VALUE_GOOD) return snprintf(to, size, "{\"state\":\"%s\",\"co2_ppm\":null}\n", state == VALUE_FAULT ? "sensor fault" : "no reading yet");
-    return snprintf(to, size, "{\"state\":\"ok\",\"co2_ppm\":%d,\"temperature_c\":%.1f,\"humidity_percent\":%.0f,\"age_s\":%u}\n", r->ppm, r->celsius, r->humidity, (unsigned)age_s);
+int values_text(char *to, size_t size, value_state_t state, const reading_t *r, uint32_t age_s, uint32_t unaired_h) {
+    if (state != VALUE_GOOD) return snprintf(to, size, "{\"state\":\"%s\",\"co2_ppm\":null}\n", state == VALUE_FAULT ? "sensor fault" : state == VALUE_LOW ? "reads too low" : "no reading yet");
+    return snprintf(to, size, "{\"state\":\"ok\",\"co2_ppm\":%d,\"temperature_c\":%.1f,\"humidity_percent\":%.0f,\"age_s\":%u,\"unaired_h\":%u}\n", r->ppm, r->celsius, r->humidity, (unsigned)age_s, (unsigned)unaired_h);
 }
 
 // ---- radio
@@ -199,6 +263,7 @@ const char *settings_from_form(const char *body, const settings_t *old, settings
     to->offset = strtof(number, &end);
     return *end || to->offset > 20 ? "The temperature correction must be 0 to 20 degrees." : NULL;
 }
+bool form_asks_calibration(const char *body) { char v[4]; return form_field(body, "fresh", v, sizeof v) && !strcmp(v, "1"); }
 int setup_text(char *to, size_t size, const char *html, const settings_t *s) {
     char name[6 * 32 + 1], height[8] = "", *w = name;              // a network can have any name, also one that looks like HTML
     for (const char *p = s->ssid; *p; p++) {

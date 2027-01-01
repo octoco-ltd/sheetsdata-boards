@@ -35,6 +35,7 @@ esp_err_t esp_wifi_connect(void) { joins++; if (online_for) online = true; retur
 bool air_take(uint32_t w) { (void)w; stops++; return true; }
 void air_give(void) {}
 void status_get(status_t *out) { *out = now_; }
+static int calibrations; void calibrate_soon(void) { calibrations++; }
 void settings_get(settings_t *out) { *out = kept; }
 bool settings_set(const settings_t *in) { kept = *in; return true; }
 
@@ -44,9 +45,9 @@ static const char *body(void) { const char *b = strstr(got, "\r\n\r\n"); return 
 
 int main(void) {
     // /values and the page: never a stop of the sensor, only short pieces with air between them
-    now_ = (status_t){.r = {1234, 21.5f, 45}, .state = VALUE_GOOD, .age_s = 3};
+    now_ = (status_t){.r = {1234, 21.5f, 45}, .state = VALUE_GOOD, .age_s = 3, .unaired_h = 12};
     for (int i = 0; i < 100; i++) { ask(get_values); CHECK(pieces == 1 && longest <= MESSAGE_MAX && shortest_gap >= MESSAGE_GAP_MS); }
-    CHECK(!strcmp(body(), "{\"state\":\"ok\",\"co2_ppm\":1234,\"temperature_c\":21.5,\"humidity_percent\":45,\"age_s\":3}\n"));
+    CHECK(!strcmp(body(), "{\"state\":\"ok\",\"co2_ppm\":1234,\"temperature_c\":21.5,\"humidity_percent\":45,\"age_s\":3,\"unaired_h\":12}\n"));
     now_.state = VALUE_FAULT; ask(get_values); CHECK(!strcmp(body(), "{\"state\":\"sensor fault\",\"co2_ppm\":null}\n"));
     ask(get_page); CHECK(pieces > 2 && longest <= MESSAGE_MAX && shortest_gap >= MESSAGE_GAP_MS); CHECK(message_us(longest) <= 500);
     unsigned length = 0; const char *l = strstr(got, "Content-Length: "); CHECK(l && sscanf(l, "Content-Length: %u", &length) == 1); CHECK(length == strlen(page_html) && !strcmp(body(), page_html));
@@ -56,7 +57,9 @@ int main(void) {
     ask(get_setup); CHECK(strstr(got, "value=\"Tom &#38; Ann&#39;s\"")); CHECK(!strstr(got, "secret")); CHECK(strstr(got, "stored; leave empty to keep it")); CHECK(strstr(got, "max=\"3000\" required value=\"\"")); CHECK(strstr(got, "width:100%;"));
     post("altitude=&ssid=Tom+%26+Ann%27s&password=&offset=4.0"); CHECK(error == 400 && !saved && kept.altitude == ALTITUDE_UNKNOWN);
     post("altitude=1400&ssid=Tom+%26+Ann%27s&password=&offset=4.0"); CHECK(!error && saved); CHECK(kept.altitude == 1400 && !strcmp(kept.password, "a secret 1") && !strcmp(kept.ssid, "Tom & Ann's"));
-    ask(get_setup); CHECK(strstr(got, "required value=\"1400\""));
+    ask(get_setup); CHECK(strstr(got, "required value=\"1400\"")); CHECK(!calibrations);
+    post("altitude=1400&ssid=Tom+%26+Ann%27s&password=&offset=12.0&fresh=1"); CHECK(!error && saved && calibrations == 1 && strstr(got, "five minutes")); CHECK(strstr(setup_html, "name=\"fresh\" type=\"checkbox\" value=\"1\""));
+    post("altitude=&ssid=&password=&offset=4&fresh=1"); CHECK(error == 400 && calibrations == 1);
     // joining: a network that is away, one that keeps dropping out, one that holds
     stops = joins = 0; wanted = RADIO_STATION; uint32_t pause = 0; const uint32_t a = clock_ms; while (clock_ms - a < 86400000u) station(&pause);
     CHECK(joins <= 16); CHECK(stops == joins); printf("   a day without the network: %d attempts to join\n", joins);

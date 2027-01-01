@@ -61,13 +61,15 @@ static void lid_through_the_start(void) {
     lid_init(&l, false, START_RUN, t); CHECK(!l.stuck && !l.down); CHECK(hold(&l, &t, false, 5000) == LID_NOTHING);
 }
 static void values(void) {
-    value_t v = {0}; const reading_t r = {1234, 21.46f, 45.2f}; char b[128];
-    CHECK(value_step(&v, false, false, 0) == VALUE_NONE); CHECK(value_step(&v, true, false, 1000) == VALUE_GOOD); CHECK(value_step(&v, false, false, 60999) == VALUE_GOOD);
-    CHECK(value_step(&v, false, false, 61000) == VALUE_NONE); CHECK(value_step(&v, true, false, 70000) == VALUE_GOOD); CHECK(value_step(&v, false, true, 90000) == VALUE_FAULT);
-    CHECK(value_step(&v, false, false, 95000) == VALUE_FAULT); CHECK(value_step(&v, true, false, 0xFFFFFFFFu) == VALUE_GOOD); CHECK(value_step(&v, false, false, 5000) == VALUE_GOOD);    // over the end of the clock
-    values_text(b, sizeof b, VALUE_GOOD, &r, 3); CHECK(!strcmp(b, "{\"state\":\"ok\",\"co2_ppm\":1234,\"temperature_c\":21.5,\"humidity_percent\":45,\"age_s\":3}\n"));
-    values_text(b, sizeof b, VALUE_FAULT, &r, 3); CHECK(!strcmp(b, "{\"state\":\"sensor fault\",\"co2_ppm\":null}\n"));
-    values_text(b, sizeof b, VALUE_NONE, &r, 3); CHECK(!strcmp(b, "{\"state\":\"no reading yet\",\"co2_ppm\":null}\n"));
+    value_t v = {0}; const reading_t r = {1234, 21.46f, 45.2f}; char b[160];
+    CHECK(value_step(&v, false, false, false, 0) == VALUE_NONE); CHECK(value_step(&v, true, false, false, 1000) == VALUE_GOOD); CHECK(value_step(&v, false, false, false, 60999) == VALUE_GOOD);
+    CHECK(value_step(&v, false, false, false, 61000) == VALUE_NONE); CHECK(value_step(&v, true, false, false, 70000) == VALUE_GOOD); CHECK(value_step(&v, false, true, false, 90000) == VALUE_FAULT);
+    CHECK(value_step(&v, false, false, false, 95000) == VALUE_FAULT); CHECK(value_step(&v, true, false, false, 0xFFFFFFFFu) == VALUE_GOOD); CHECK(value_step(&v, false, false, false, 5000) == VALUE_GOOD);    // over the end of the clock
+    values_text(b, sizeof b, VALUE_GOOD, &r, 3, 12); CHECK(!strcmp(b, "{\"state\":\"ok\",\"co2_ppm\":1234,\"temperature_c\":21.5,\"humidity_percent\":45,\"age_s\":3,\"unaired_h\":12}\n"));
+    values_text(b, sizeof b, VALUE_FAULT, &r, 3, 12); CHECK(!strcmp(b, "{\"state\":\"sensor fault\",\"co2_ppm\":null}\n"));
+    values_text(b, sizeof b, VALUE_NONE, &r, 3, 12); CHECK(!strcmp(b, "{\"state\":\"no reading yet\",\"co2_ppm\":null}\n"));
+    CHECK(value_step(&v, false, false, true, 6000) == VALUE_LOW); CHECK(value_step(&v, false, false, false, 90000) == VALUE_LOW); CHECK(value_step(&v, true, false, false, 90001) == VALUE_GOOD);
+    values_text(b, sizeof b, VALUE_LOW, &r, 3, 12); CHECK(!strcmp(b, "{\"state\":\"reads too low\",\"co2_ppm\":null}\n"));
 }
 static void messages(void) {
     CHECK(message_us(MESSAGE_MAX) <= 500); CHECK(message_us(MESSAGE_MAX) > 400); CHECK(message_us(600) > 900); CHECK(MESSAGE_GAP_MS >= 20);        // the limits of calc/power.txt
@@ -84,10 +86,11 @@ static void form(void) {
     CHECK(settings_from_form("altitude=-5&ssid=home&password=&offset=4", &old, &s)); CHECK(settings_from_form("altitude=5&ssid=home&password=short&offset=4", &old, &s)); CHECK(settings_from_form("altitude=5&ssid=home&password=&offset=21", &old, &s));
     CHECK(settings_from_form("altitude=5&ssid=123456789012345678901234567890123&password=&offset=4", &old, &s)); CHECK(!form_field("ssidx=1", "ssid", v, sizeof v)); CHECK(!form_field("a=%4", "a", v, sizeof v)); CHECK(!form_field("a=%00", "a", v, sizeof v));
     const char *page = "h=%s n=%s p=%s o=%.1f";
+    CHECK(form_asks_calibration("altitude=5&fresh=1&offset=12")); CHECK(!form_asks_calibration("altitude=5&offset=12")); CHECK(!form_asks_calibration("fresh=0")); CHECK(!form_asks_calibration("fresh=11111111"));
     setup_text(b, sizeof b, page, &old); CHECK(!strcmp(b, "h=1400 n=home p=stored; leave empty to keep it o=4.0")); CHECK(!strstr(b, "secret"));
     const settings_t odd = {.ssid = "\"><b>&'", .altitude = ALTITUDE_UNKNOWN}; setup_text(b, sizeof b, page, &odd); CHECK(!strcmp(b, "h= n=&#34;&#62;&#60;b&#62;&#38;&#39; p= o=0.0"));
 }
-static power_state_t run(power_t *p, uint32_t *t, bool frames, uint32_t ms) { for (uint32_t e = *t + ms; *t != e; *t += 10) power_step(p, frames, *t); return p->state; }
+static power_state_t run(power_t *p, uint32_t *t, bool frames, uint32_t ms) { for (uint32_t e = *t + ms; *t != e; *t += 10) power_step(p, frames, false, *t); return p->state; }
 static void power(void) {
     power_t p; uint32_t t = 5000; power_init(&p, t);
     CHECK(run(&p, &t, false, 1500) == POWER_WAIT); CHECK(run(&p, &t, true, 900) == POWER_WAIT); CHECK(run(&p, &t, true, 200) == POWER_COMPUTER);
@@ -95,6 +98,54 @@ static void power(void) {
     CHECK(run(&p, &t, true, 20) == POWER_COMPUTER);
     power_init(&p, t); CHECK(run(&p, &t, false, 1990) == POWER_WAIT); CHECK(run(&p, &t, false, 50) == POWER_CHARGER); CHECK(run(&p, &t, false, 1000000) == POWER_CHARGER);
     CHECK(run(&p, &t, true, 1100) == POWER_COMPUTER);
+}
+static void offer(void) {
+    offer_t o = {0}; uint32_t t = 0xFFFFFF00u; bool p = false;                                       // over the end of the clock
+#define FOR(mv, ms) for (uint32_t e = t + (ms); t != e; t += 10) p = offer_step(&o, mv, t)
+    FOR(-1, 5000); CHECK(!p); FOR(0, 1000); CHECK(!p); FOR(610 + 12, 5000); CHECK(!p);               // the most of a port with the USB standard, and the converter's error
+    FOR(700 - 12, 190); CHECK(!p); FOR(700 - 12, 30); CHECK(p); FOR(1300, 1000); CHECK(p);            // the least at 1.5 A
+    FOR(400, 20); CHECK(p); FOR(900, 20); CHECK(p); FOR(400, 50); CHECK(!p);                          // a needle, and a port that takes it back
+    FOR(900, 150); FOR(400, 20); FOR(900, 150); CHECK(!p);
+#undef FOR
+    power_t w; power_init(&w, 0); CHECK(power_step(&w, false, true, 10) == POWER_PLENTY); CHECK(power_step(&w, true, true, 5000) == POWER_PLENTY);
+    for (uint32_t k = 5000; k < 50000; k += 10) CHECK(power_step(&w, false, true, k) == POWER_PLENTY);         // the computer sleeps: with plenty nobody has to
+    CHECK(power_step(&w, false, false, 50000) == POWER_WAIT); uint32_t k = 50000; while (power_step(&w, false, false, k) == POWER_WAIT && k < 60000) k += 10;
+    CHECK(w.state == POWER_CHARGER && k >= 52000 && k < 52100);
+}
+static void belief(void) {
+    belief_t b = {0}; belief_state_t s = BELIEF_GOOD; reading_t r = {800, 30, 40};
+    for (int i = 1; i < 1000; i++) { s = belief_step(&b, &r); CHECK((s == BELIEF_STUCK) == (i >= BELIEF_SAME_TIMES)); }        // a sensor that hangs
+    for (int i = 0; i < 1000; i++) { r.celsius += i % 2 ? .01f : -.01f; CHECK(belief_step(&b, &r) == BELIEF_GOOD); }
+    r.ppm = 299; for (int i = 1; i <= 30; i++) { r.celsius += .01f; CHECK(belief_step(&b, &r) == (i < BELIEF_LOW_TIMES ? BELIEF_DOUBT : BELIEF_LOW)); }
+    r.ppm = 300; CHECK(belief_step(&b, &r) == BELIEF_GOOD); r.ppm = 0; CHECK(belief_step(&b, &r) == BELIEF_DOUBT);
+}
+static void fresh_air(void) {
+    aired_t a = {.last = 0xFFFF0000u}; uint32_t t = 0xFFFF0000u; CHECK(aired_asc(&a));
+#define AIR(ppm, n, m) for (int i = 0; i < (n); i++) { t += 5000; aired_step(&a, m, m, ppm, t); }
+    AIR(900, 720 * 100, true); CHECK(a.hours == 100 && aired_asc(&a)); AIR(0, 7200, false); CHECK(a.hours == 100);      // only measuring counts
+    AIR(900, 720 * 44, true); CHECK(a.hours == 144 && !aired_asc(&a));                                                  // off before its 156 hours are over
+    AIR(580, 35, true); AIR(581, 1, true); AIR(580, 35, true); CHECK(a.hours == 144); AIR(580, 1, true); CHECK(!a.hours && aired_asc(&a));
+    AIR(900, 720 * 10, true); AIR(250, 100, true); CHECK(a.hours == 10);                                                // too low is no fresh air
+#undef AIR
+    CHECK(ASC_UNTIL_H < ASC_PERIOD_H && ASC_PERIOD_H % 4 == 0); CHECK(!aired_store(0, 3)); CHECK(aired_store(0, 4)); CHECK(aired_store(8, 0)); CHECK(aired_store(3, 0)); CHECK(!aired_store(0, 0)); CHECK(!aired_store(250, 252));
+    cal_t c = {0}; CHECK(cal_step(&c, true, 430, 0) == CAL_OFF); cal_start(&c, 1000); for (int i = 1; i < CAL_READINGS; i++) CHECK(cal_step(&c, true, 480 + i % 50, 1000 + 5000u * (unsigned)i) == CAL_RUNNING);
+    CHECK(cal_step(&c, true, 500, 400000) == CAL_READY);
+    cal_start(&c, 0); cal_state_t s = CAL_RUNNING; uint32_t k = 0; for (; s == CAL_RUNNING && k < 2000000; k += 5000) s = cal_step(&c, true, 430 + (k / 5000 % 30) * 5, k); CHECK(s == CAL_FAILED && k <= CAL_GIVE_UP_MS + 5000);   // it doesn't keep still
+    cal_start(&c, 0); s = CAL_RUNNING; for (k = 0; s == CAL_RUNNING && k < 2000000; k += 5000) s = cal_step(&c, true, 1100, k); CHECK(s == CAL_FAILED);                     // a stale room
+    cal_start(&c, 0); s = CAL_RUNNING; for (k = 0; s == CAL_RUNNING && k < 600000; k += 5000) s = cal_step(&c, true, k < 200000 ? 900 : 480, k); CHECK(s == CAL_READY && k > 200000 + 5000 * (FRESH_READINGS - 2));     // carried outside first
+    cal_start(&c, 0); CHECK(cal_step(&c, false, 0, CAL_GIVE_UP_MS) == CAL_FAILED);                                                                                      // no sensor
+}
+static void warmth(void) {
+    warmth_t w; warmth_init(&w, true, 0); CHECK(warmth_step(&w, 12, 38000, false, true, 0) < .1f);                       // just plugged in: nothing is warm yet
+    float k = 0; for (uint32_t t = 1000; t <= 600000; t += 1000) k = warmth_step(&w, 12, 38000, false, true, t);
+    CHECK(fabsf(k - 12 * .632f) < .1f); for (uint32_t t = 601000; t <= 6000000; t += 1000) k = warmth_step(&w, 12, 38000, false, true, t);
+    CHECK(fabsf(k - 12) < .1f); for (uint32_t t = 6001000; t <= 12000000; t += 1000) { k = warmth_step(&w, 12, 0, false, true, t); } CHECK(fabsf(k - (12 - 14 * .19f)) < .1f);
+    for (uint32_t t = 12001000; t <= 18000000; t += 1000) { k = warmth_step(&w, 12, 50000, true, true, t); } CHECK(fabsf(k - (12 + 14 * .06f + 15 * .05f)) < .1f);
+    CHECK(fabsf(warmth_step(&w, 10, 50000, true, true, 18000000) - (k - 2)) < .01f);                                      // somebody corrects the offset: at once
+    warmth_step(&w, 0, 0, false, false, 18000000 + 7200000); CHECK(warmth_step(&w, 12, 0, false, true, 25200000) < .2f);   // two hours asleep: cold again
+    warmth_init(&w, false, 0); CHECK(warmth_step(&w, 12, 38000, false, true, 0) == 12); CHECK(warmth_step(&w, 0, 0, false, true, 600000) == 0);          // never warmer than the sensor says
+    reading_t r = {800, 34, 25}; warmth_correct(&r, 12); CHECK(r.celsius == 22 && r.ppm == 800); CHECK(fabsf(r.humidity - 50.3f) < .3f);                    // 53.2 hPa at 34 C, 26.4 at 22 C
+    r = (reading_t){800, 34, 60}; warmth_correct(&r, 12); CHECK(r.humidity == 100);
 }
 // A small world: the sensor needs 5 s for a reading; the radio wants to send in a random pattern. Never both.
 static void air(void) {
@@ -107,7 +158,7 @@ static void air(void) {
         case AIR_STOP_SENSOR: CHECK(sensor); sensor = false; stopped = t; if (!between) starved++; break;
         default: break;
         }
-        if (wants && air_may_send(&a)) { sent++; CHECK(!sensor); if (stopped) CHECK(t - stopped >= SENSOR_STOP_MS); wait = 0; }
+        if (wants && air_may_send(&a)) { sent++; CHECK(!sensor); if (stopped) CHECK(t - stopped > SENSOR_STOP_MS); wait = 0; }
         else if (wants) { wait += 10; if (wait > longest) longest = wait; } else wait = 0;
     }
     CHECK(readings > 200); CHECK(sent > 1000); CHECK(starved == 0); CHECK(longest <= READING_WAIT_MS + SENSOR_STOP_MS + 20);
@@ -131,4 +182,4 @@ static void limiter(void) {
     for (uint32_t t = 2000; t < 2005; t++) { n += limit_step(&l, true, 1000, t); } limit_step(&l, false, 1000, 2005); CHECK(n == 0);  // a needle
     for (uint32_t t = 3000; t < 3012; t++) { n += limit_step(&l, true, 1000, t); } CHECK(n == 1);
 }
-int main(void) { dial(); start(); lid(); lid_through_the_start(); values(); messages(); form(); power(); air(); sensor(); limiter(); printf("%d checks, %d failed\n", done, failed); return failed != 0; }
+int main(void) { dial(); start(); lid(); lid_through_the_start(); values(); messages(); form(); power(); offer(); belief(); fresh_air(); warmth(); air(); sensor(); limiter(); printf("%d checks, %d failed\n", done, failed); return failed != 0; }
