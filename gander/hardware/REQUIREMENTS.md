@@ -1,25 +1,25 @@
 # Gander · indoor alarm controller
 
-The controller raises alarms locally even if both networks fail. It is for indoor low-voltage use. It has no alarm certification. It excludes fire and life safety, mains switching, AC input and sirens with their own batteries.
+The controller raises alarms locally even if both networks fail. It is for indoor low-voltage use. It has no alarm certification. It excludes fire and life safety, mains switching and sirens with their own batteries.
 
 ## Electrical limits
 
 |Interface|Design requirement|
 |---|---|
 |J1–J4|Eight dry normally closed loops use individual returns and two remote resistors each. The cable run is at most 50 m each way.|
-|J5|An isolated, regulated source supplies 12.0–13.8 V DC at the terminals and can deliver at least 2.5 A. AC destroys the board.|
-|J10|USB-C requests 15 V at 1.5 A. A dedicated 5 V, 0.5 A supply permits limited operation. The sources share a negative and must block reverse current.|
+|J5|An isolated, regulated source supplies 12.0–13.8 V DC at the terminals and can deliver at least 2 A. The input takes at most 2 A. It stays shut for alternating current up to 20 V, for a reversed supply and outside 10–17 V.|
+|J10|USB-C requests 15 V at 1.5 A. A dedicated 5 V, 0.5 A supply permits limited operation. The sources share a negative. The board takes one at a time.|
 |J6 and J7|A 12 V electronic siren draws up to 1 A. The detectors share 300 mA. Each output has independent current limiting.|
-|J8 and J9|Each isolated normally open contact switches a resistive load up to 0.5 A at 12 V DC.|
-|J13 and J14|Use a finished, protected 2S1P 18650 pack with two leads, 7.2–7.4 V nominal, at least 3 Ah and 4 A continuous. It must accept the autonomous charge profile in POWER. A separate 10 kΩ bead senses cell temperature.|
+|J8 and J9|Each isolated normally open contact switches a resistive load up to 0.5 A at 12 V DC, behind a fuse that resets itself.|
+|J13 and J14|Use a finished, protected 2S1P 18650 pack with two leads, 7.2–7.4 V nominal, at least 3 Ah and 4 A continuous. It must accept the charge profile in POWER. A separate 10 kΩ bead senses cell temperature.|
 
 The reserve target starts with a service-full pack at 10–35 °C. It includes 15 minutes of siren and detector power within 12 hours of supervision. The enclosure design ambient is 40 °C. Charge only from surplus power. Report deficits locally and remotely. Inhibit new arming if the pack is missing, too hot, too cold, flat or failed its last load check. Remind of the monthly check and show trouble when it is late.
 
 ## Operation
 
-Detect closed, alarm, short and cut states held for 350 ms. Log line and lid tamper even while disarmed. Supervise the idle siren for a cut. The lights distinguish power, charge and armed state. The buzzer announces local events. A five-second press on PAIR while disarmed opens authenticated setup. The first setup stays open until settings are saved, later ones for ten minutes. FIRMWARE describes the Wi-Fi setup that version 1.1 uses. The button cannot disarm the panel. BOOT is inside the lid.
+Detect closed, alarm, short and cut states held for 350 ms. Log line and lid tamper even while disarmed. Supervise the idle siren for a cut and a short, and the sounding one for its voltage. Report a box taken off the wall as tamper. The lights distinguish power, charge and armed state. The buzzer announces local events. A five-second press on PAIR while disarmed opens authenticated setup. The first setup stays open until settings are saved, later ones for ten minutes. FIRMWARE describes the Wi-Fi setup that version 1.1 uses. The button cannot disarm the panel. BOOT is inside the lid.
 
-Keep the arm state, event sequence, zone map, pending alarms and network counters in durable storage. Preserve the outage timer through intermittent power. Drop both relays on a sustained deficit. Stop the siren within 15 minutes. On reserve, shed the detectors then or at 6.6 V loaded battery voltage, whichever comes first. Continue contact supervision and mark affected detectors unavailable until powered and warmed up. Allow arming without them.
+Keep the arm state, event sequence, zone map, pending alarms and network counters in durable storage. Preserve the outage timer through intermittent power. Drop both relays on a sustained deficit. Stop the siren within 15 minutes, and within 31 if the processor hangs. On reserve, shed the detectors then or at 6.6 V loaded battery voltage, whichever comes first. Continue contact supervision and mark affected detectors unavailable until powered and warmed up. Allow arming without them.
 
 ## Communications
 

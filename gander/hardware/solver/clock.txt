@@ -1,0 +1,4 @@
+pin               runs       # the 4 MHz clock to the LoRa module and its way back
+U1.17    U1.57    amps  -1   # the processor pushes one ampere into the line, to see its way home
+U2.18    U2.20    amps  1    # and it goes back to ground at the module
+hertz 4e6

@@ -1,0 +1,11 @@
+pin               edge       # the loop in which the boost converter switches: output pin, capacitors, power ground
+U7.5     U7.3     amps  1    # one ampere, to see what the loop puts in its way
+C67.1    C67.2    farads 9e-8   ohms 0.02   henries 4e-10
+C33.1    C33.2    farads 9e-6   ohms 0.003  henries 9e-10   # 22 uF, less at 12.6 V
+C34.1    C34.2    farads 9e-6   ohms 0.003  henries 9e-10
+C35.1    C35.2    farads 9e-6   ohms 0.003  henries 9e-10
+C36.1    C36.2    farads 9e-6   ohms 0.003  henries 9e-10
+C37.1    C37.2    farads 9e-6   ohms 0.003  henries 9e-10
+C38.1    C38.2    farads 9e-6   ohms 0.003  henries 9e-10
+C66.1    C66.2    farads 1e-4   ohms 0.03   henries 3e-9
+hertz 5e5 3e7

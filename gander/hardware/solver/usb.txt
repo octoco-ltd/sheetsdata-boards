@@ -1,0 +1,9 @@
+pin               pd     five      # USB: 15 V with 1.45 A, and a 5 V supply with 1.85 A
+J10.A4+J10.B9 J10.A1  volts  14.25  4.75
+J10.A4+J10.B9 J10.A9+J10.B4 ohms 0.0001  # both pairs of supply contacts sit in one plug
+F2.1     F2.2     ohms   0.03      # fuse
+U10.5    U10.6    ohms   0.045     # input switch, hot
+U5.2     U5.27    amps   1.45  1.85
+copper celsius    80
+limit U5.2 U5.27  volts  4.4
+limit copper      A/mm2  35

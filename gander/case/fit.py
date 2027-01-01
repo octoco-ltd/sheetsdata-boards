@@ -198,7 +198,7 @@ def main(c):
     say(over(pin.translate((-0.35,0,0)),fixed)>0.02 or over(pin.translate((-0.8,0,0)),fixed)>0.02,'it cannot fall out')
     click=[over(pin.translate((0,0,z)),fixed) for z in (0.4,1,2,4,8)]; say(0.01<click[0]<0.3 and max(click)<0.3 and click[-1]<0.001,'with the cover off it goes in from above and clicks behind two bumps, 0.10 mm a side')
     usb=block(24-6.0,24+6.0,-90,-0.6,1.63-3.25,1.63+3.25); say(over(usb,cov)+over(usb,parts['base'])<0.02,'a USB-C plug 12 mm wide and 6.5 mm high goes in with the cover shut')
-    P=[(2.75,2),(11.25,2),(32.75,4),(48.25,4),(63.75,4),(79.25,4),(94.75,2),(103.25,2),(111.75,2)]
+    P=[(2.75,2),(11.25,2),(32.75,4),(48.25,4),(63.75,4),(79.25,4),(94.75,2),(103.25,2),(111.75,3)]
     plugs=m3.Manifold()
     for x,n in P: plugs+=block(x-2.1,x+3.5*(n-1)+2.1,-16.3,-0.2,0.0,7.8)
     say(over(plugs,cov)+over(plugs,parts['base'])<0.02,'all nine plugs fit')

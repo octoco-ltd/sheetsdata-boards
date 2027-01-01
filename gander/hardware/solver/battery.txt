@@ -1,0 +1,17 @@
+pin               alarm    watch     # on the battery at its lowest, all at once. U5 gives up the siren below 5.8 V at SYS
+J13.1    J13.2    volts    6.2   6.2 # the pack at its plug, under load
+F3.1     F3.2     ohms     0.012     # fuse
+U5.22+U5.23 U5.25 ohms     0.016     # the charger's battery switch: 11 milliohms at 25 degrees (BQ25798 p12), warm
+L3.1     L3.2     ohms     0.012     # the boost converter's coil
+U7.4+U7.9 U7.3    amps     3.78  0.9 # what the boost converter draws (POWER, load model)
+U7.5     U7.3     volts    12.6      # and what it makes of it
+U8.8     U8.7     ohms     0.4       # siren switch, hot
+U9.8     U9.7     ohms     0.4       # sensor switch, hot
+J6.1     J6.2     amps     1.0   0   # the siren
+J7.1     J7.2     amps     0.3   0.3 # the detectors
+U3.3     U3.1     amps     0.35  0.1 # the 3.3 V converter's input
+copper celsius    80
+limit J6.1  J6.2  volts    11.5
+limit J7.1  J7.2  volts    11.5
+limit U5.25 U5.27 volts    5.8
+limit copper      A/mm2    35

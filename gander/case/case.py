@@ -61,7 +61,7 @@ for x,y in HOLES:
     base=base.union(cyl(x,y,8.0,ZI-0.1,-BT)).union(WP('XY',origin=(x,y,ZI-0.1)).circle(5.0).workplane(offset=1.1).circle(4.0).loft())
     base=base.cut(cyl(x,y,2.7,ZI-0.3,0))
 # under the terminals, in front of their solder tails: they are pushed and pulled
-for x0,x1 in ((1,17),(31,60),(62,91),(93,117.5)): base=base.union(box(x0,x1,0.8,3.6,ZI-0.1,-BT))
+for x0,x1 in ((1,17),(31,60),(62,91),(93,121)): base=base.union(box(x0,x1,0.8,3.6,ZI-0.1,-BT))
 # the battery's corner stops and two bridges for a 16 mm strap
 px0,px1,py0,py1=PACK
 for x,s in ((px0-0.8,-1),(px1+0.8,1)):

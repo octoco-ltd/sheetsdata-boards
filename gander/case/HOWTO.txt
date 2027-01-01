@@ -1,23 +1,25 @@
-Case for Gander, the alarm controller, board revision A
+Case for Gander, the alarm controller, board revision B
 https://sheetsdata.com/blog/astra-designs-an-alarm-controller
 
 130 x 165 x 27.5 mm, for dry rooms indoors (like IP20). Keep your old alarm working until this
 one has proven itself. Licence and terms: LICENSE.txt
 
 
-NEVER CONNECT THE TRANSFORMER OF THE OLD PANEL. It usually gives 16 V AC, and that destroys the board.
 NEVER CONNECT MAINS to any terminal, not to the relays either.
+DO NOT USE THE TRANSFORMER OF THE OLD PANEL. It usually gives 16 V AC. Gander does not run from that:
+its 12 V input stays shut, and the setup page says so.
 
 
 WHAT TO BUY
   Supply    a USB-C charger that offers 15 V at 1.5 A or more (most laptop chargers do), or an
-            isolated, regulated 12 V DC adapter for at least 2.5 A
+            isolated, regulated 12 V DC adapter for at least 2 A
   Battery   a finished pack of two 18650 cells in series (2S, 7.2 to 7.4 V) with a protection
             circuit, at least 3 Ah and 4 A continuous, at most 72 x 39 x 20 mm, with two bare wires
-            of 0.5 to 0.8 mm2. It has to accept 8.4 V and 1 A when it charges. A shop that builds
+            of 0.5 to 0.8 mm2. It has to accept 8.3 V and 0.6 A when it charges. A shop that builds
             packs can make one from these lines.
   Sensor    NTCLE100E3103JB0, a 10 kOhm temperature bead, with an insulated two-wire lead
-  Plugs     4 x KF2EDGKN-3.5-4P and 5 x KF2EDGKN-3.5-2P for the field cables
+  Plugs     for the field cables 4 x KF2EDGKN-3.5-4P, 4 x KF2EDGKN-3.5-2P and, for the 12 V adapter,
+            1 x KF2EDGKN-3.5-3P, which fits none of the two-way sockets
             VHR-2N-BK with 2 contacts SVH-21T-P1.1 for the battery
             PHR-2 with 2 contacts SPH-002T-P0.5S for the sensor
             Without a crimping tool, buy the last two as ready-made leads: JST VH 3.96 mm and PH 2.0 mm.
@@ -28,8 +30,11 @@ WHAT TO BUY
             to lock the cover, if you want that: 1 x M3 x 10
             For the wall: 4 with a thread of up to 4 mm and a flat or pan head of 7 to 8 mm, with
             plugs that suit your wall
+  Magnet    1 round magnet, 10 mm wide and 3 mm thick, N35 or stronger, without a hole. It goes on
+            the wall behind the box and tells Gander when somebody takes the box off
   Small     a hook and loop strap with hooks on one side and loops on the other, 16 mm wide,
-            25 cm long and at most 1.5 mm thick, cable ties 2.5 mm wide, polyimide tape, clear glue
+            25 cm long and at most 1.5 mm thick, cable ties 2.5 mm wide, polyimide tape, clear glue,
+            and a two-part epoxy or mounting glue for the magnet
   Tools     a meter, a small Phillips screwdriver, a flat screwdriver of up to 5.5 x 1 mm, a computer
             and a USB data cable to load the firmware
   Network   For Home Assistant you need an MQTT broker. For LoRa you need a LoRaWAN gateway for
@@ -103,12 +108,17 @@ WALL
   Look for cables and pipes in the wall first.
   Leave the two upper screws 2 mm out, hang the base on them and push it down. The left one sets
   the place, the right one has room to the side. Then lock it with the two lower screws.
+  Glue the magnet onto the wall, flat side down, at the fifth mark of the template. Either side may
+  face you. It sits in the tall slot in the back of the case, so the box goes on and off over it.
+  Let the glue set before you hang the box.
   Mount it on brick, concrete or plaster and not on wood or wallpaper over wood: it holds a lithium
   battery. Choose a dry, cool place, never above 35 C, away from sun, heaters and stoves. Leave 5 cm
   free on every side.
   While the pack charges, the air around it gets 8 to 10 C warmer than the room. In a room above about 27 C it
   charges more slowly, and above about 30 C charging may pause until it is cooler.
-  Gander notices an open cover. It does not notice when somebody pulls the whole box off the wall.
+  Gander notices an open cover, and it notices when the box leaves the wall. It starts to watch the
+  wall once it has seen the magnet. To take the box down yourself, disarm it, take it off and use
+  Clear faults on its page with your code. Without a magnet it never watches the wall.
 
 
 WIRING, with the terminals towards you, from left to right
@@ -119,9 +129,11 @@ WIRING, with the terminals towards you, from left to right
             across the contact, which has to be closed when all is quiet
   SENSORS   12 V out for motion sensors, up to 0.3 A together. In a power cut they stop after 15 minutes
   SIREN     12 V out, up to 1 A. At the siren, two 1 kOhm in series across + and -
-  12 V IN   12.0 to 13.8 V DC in, nothing else
-  The relay contacts have no fuse on the board. Put one of 0.5 A into each circuit.
-  The five two-way plugs look alike. Label them, and look twice before you push one in.
+  12 V IN   12.0 to 13.8 V DC in, nothing else. Plus on the left, minus in the middle, the third place
+            stays empty
+  A fuse on the board protects each relay contact. It opens on a short and closes again by itself
+  once the short is gone and the circuit has been off for a minute.
+  The four two-way plugs look alike. Label them, and look twice before you push one in.
 
 
 LOOK AFTER IT

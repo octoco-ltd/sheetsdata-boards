@@ -181,6 +181,8 @@ async def run(work):
 
     async def crash(mode, after):
         write('CRASH in', mode)
+        # Writing a new state to flash takes a moment. A cut within it finds the state before.
+        await asyncio.sleep(.5)
         await send('!crash')
         await wait_for(serial, lambda s: s.startswith('abort()'))
         await within(proc.wait(), 12)

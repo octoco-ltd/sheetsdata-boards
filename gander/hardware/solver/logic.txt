@@ -1,0 +1,9 @@
+pin               both       # 3.3 V with both radios sending at once, which the firmware avoids
+L1.2     U3.1     volts 3.35
+U1.2+U1.3 U1.57   amps  0.36       # ESP32-S3 sending on Wi-Fi
+U2.9     U2.10    amps  0.14       # the LoRa module at 22 dBm
+U13.10   U13.9    amps  0.005
+copper celsius    80
+limit U1.2 U1.57  volts 3.2
+limit U2.9 U2.10  volts 3.2
+limit copper      A/mm2 35
