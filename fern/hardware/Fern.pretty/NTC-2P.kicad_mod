@@ -1,0 +1,8 @@
+(footprint "NTC-2P" (version 20241229) (generator "fern") (layer "F.Cu")
+  (descr "Two holes for the leads of a thermistor")
+  (property "Reference" "REF**" (at 0 -6 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (property "Value" "NTC-2P" (at 0 6 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+  (attr through_hole exclude_from_pos_files)
+  (pad "1" thru_hole circle (at 0 -1.27) (size 1.7 1.7) (drill 0.9) (layers "*.Cu" "*.Mask"))
+  (pad "2" thru_hole circle (at 0 1.27) (size 1.7 1.7) (drill 0.9) (layers "*.Cu" "*.Mask"))
+)
