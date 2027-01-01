@@ -16,11 +16,11 @@ the hash of its ELF file, and the ELF files differ.
 Offset       Bytes    Contents
 0x000000    13,408    Bootloader
 0x008000     3,072    Partition table
-0x010000   890,720    Application
-0x000000   956,256    Merged image
+0x010000   891,408    Application
+0x000000   956,944    Merged image
 
-4050dbcb8a6f2002d3332cb0120e833d02f11421b5a77c14442fc5dc79267013  gander-esp32s3-app.bin
-9f35cf743fb50dbf71131339152b2fdbabe488e54fff45341d80f8050604fb9e  gander-esp32s3.bin
+957792f12f016b0155716d840168e8f447477f01e8f8e48d54fd13cf24a2bf5b  gander-esp32s3-app.bin
+0b6c66f0007cf714506cb4f688f55dbde38b1b18bb52e7e1c5f595b29e619a69  gander-esp32s3.bin
 
 test/installer.py used the NVS generator and an in-memory programmer.
 It verified a blank identity write and readback, refusal to overwrite
@@ -78,6 +78,11 @@ detectors off, and no battery at all in an alarm. With a 5 % bead, 1 %
 resistors and a reading error of five codes, charging stops between 39.8
 and 44.5 degrees and starts between 7.7 and 12.5 degrees.
 
+Ways out. A country that the Wi-Fi driver doesn't know and a broken entry
+for the home network leave the setup network working. A zone that was cut
+and is then set to unused gives up its tamper. With unreadable memory the
+alarm sounds, and PAIR silences it.
+
 The MQTT model observed a QoS 1 subscription to the device's /ha topic
 and checked retained and duplicate commands, slow receipts and a full
 outbox. HTTP checks covered setup access, request markers, idle expiry
@@ -118,7 +123,7 @@ OpenETH scenarios
 
 test/qemu.py passed with a local MQTT broker, HTTP, a simulated board,
 preset settings and pack proof. Deliberate crashes in every state shared
-a temporary flash file. The broker saw 35 event publications. The public
+a temporary flash file. The broker saw 34 event publications. The public
 state exposed only the panel mode. Reconnection succeeded with eight idle
 web clients. Interrupted exit resumed armed and interrupted entry resumed
 in alarm. Retained and duplicate disarm commands left the alarm active.
@@ -127,7 +132,7 @@ The run went through a change of supply, 16 V AC at the 12 V terminals,
 the box leaving the wall, a measuring chip that falls silent, Home,
 motion bypass, bus loss, sag, AUX, lid, siren fault and clearing via /ha.
 With the network task suspended and the broker connected, the simulated
-radio reported fallback after 5,064 ms.
+radio reported fallback after 5,094 ms.
 
 A second run, test/qemu.py battery, went through every state of the
 battery: good, cold, frozen, hot, without its sensor, pulled out while
