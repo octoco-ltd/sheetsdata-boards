@@ -219,7 +219,7 @@ Net list, schematic, placement and routing were each reviewed against the makers
 | Schematic | all 214 pins, the limits of every new part | the sensor may draw 205 mA for 0.4 s at a time, so the firmware keeps long sending away from it; a test pad for the reservoir |
 | Placement | 33 distances, a trial routing of the whole board | every test pad beside the tracks it measures, wide ground contact under the regulator, ground along the antenna's edge, a table of how the factory's library turns each part |
 | Routing and files | 368 of 368 pins, and the copper joined again from the Gerber files alone: no break, no short | the angles of the underside in the placement file count as seen from below, the way two established KiCad exporters write them for JLCPCB, and the white marks on the board have the last word; all four tabs of the frame are cut, not snapped |
-| Revision 0.7 | schematic, placement and routing, each by somebody who got only the files the C1 and C2 loop measured against 0.6, a support of the case kept clear of the test pad TP9, rules that guard the screw posts, the supports and the USB pair. For the firmware: 81 faults planted by somebody else, and a test for each that matters |
+| Revision 0.7 | schematic, placement and routing, each by somebody who got only the files | the C1 and C2 loop measured against 0.6, a support of the case kept clear of the test pad TP9, rules that guard the screw posts, the supports and the USB pair. For the firmware: 81 faults planted by somebody else, and a test for each that matters |
 
 ## Changes
 
