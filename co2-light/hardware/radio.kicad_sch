@@ -8245,7 +8245,7 @@
 		)
 		(uuid "2ff39e81-d5a2-5c70-9194-3faea2e54c38")
 	)
-	(global_label "CC1_ADC"
+	(global_label "CC2_ADC"
 		(shape input)
 		(at 248.92 127 0)
 		(fields_autoplaced yes)
@@ -8255,7 +8255,7 @@
 			)
 			(justify left)
 		)
-		(uuid "69304f6f-689f-5d15-a7ca-5a2700e4d8bb")
+		(uuid "213ba451-78b8-5a48-a124-678bb9053992")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 248.92 127 0)
 			(hide yes)
@@ -8277,7 +8277,7 @@
 		)
 		(uuid "9e9eece4-1299-50ac-9ce9-4e330d6655cf")
 	)
-	(global_label "CC2_ADC"
+	(global_label "CC1_ADC"
 		(shape input)
 		(at 248.92 129.54 0)
 		(fields_autoplaced yes)
@@ -8287,7 +8287,7 @@
 			)
 			(justify left)
 		)
-		(uuid "d4b18f52-24ef-51ab-b98f-d7e650eea8b9")
+		(uuid "48ec99c8-737d-591a-8494-044bf0a0333f")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 248.92 129.54 0)
 			(hide yes)

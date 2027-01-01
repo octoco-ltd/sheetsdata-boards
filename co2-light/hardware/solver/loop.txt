@@ -1,0 +1,8 @@
+# The loop in which the 3.3 V converter switches: out of its input capacitors, through U3, back to their ground.
+# Run: ac air-dial.kicad_pcb solver/loop.txt      (this solver is new: loop.txt was checked against a formula, see README.md)
+pin    switching
+hertz  1e6 to 1e8
+U3.5   U3.2   amps    1                                    # what U3 takes in pulses
+C2.1   C2.2   farads  9e-8     ohms 0.02   henries 4e-10   # 100 nF, 0402
+C1.1   C1.2   farads  1.6e-6   ohms 0.005  henries 6e-10   # 2.2 uF, 0603, at 5 V (assumed)
+C20.1  C20.2  farads  1.5e-5   ohms 0.004  henries 7e-10   # 22 uF, 0805, at the limiter

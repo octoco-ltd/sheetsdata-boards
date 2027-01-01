@@ -1,0 +1,42 @@
+# The supply of the CO2 light, from the USB socket to every chip and back. Port at 4.5 V, fuse and limiter at their worst.
+# Currents from calc/power.py. Run: dc air-dial.kicad_pcb solver/supply.txt --why U3.5 --against U3.2   (github.com/octoco-ltd/board-solvers)
+pin                    everything  sending   night
+copper celsius         60          60        40
+J1.A4+J1.A9  J1.A1+J1.A12  volts  4.5                     # the port: both 5 V contacts, both ground contacts
+F1.1   F1.2    ohms    0.12                               # fuse, 1206L150TH at its worst
+U8.1   U8.6    ohms    0.135                              # limiter, hot
+U3.5   U3.2    amps    0.217       0.217     0.033        # what the 3.3 V converter takes: 251 mA (sending) or 38 mA at 3.3 V, 88 %
+L1.2   U3.2    volts   3.3                                # and what it makes of that
+U1.3   U1.2    amps    0.251       0.251     0.038        # the radio module
+U4.1   U4.2    amps    0.205       0.018     0.018        # the sensor's regulator: as much as the sensor takes
+U4.5   U4.2    volts   3.3
+U2.19  U2.20   amps    0.205       0.018     0.018        # the sensor
+U5.1   U5.6    ohms    0.135                              # the lights' switch
+D1.3   D1.1   amps   0.00714   0.00238   0
+D2.3   D2.1   amps   0.00714   0.00238   0
+D3.3   D3.1   amps   0.00714   0.00238   0
+D4.3   D4.1   amps   0.00714   0.00238   0
+D5.3   D5.1   amps   0.00714   0.00238   0
+D6.3   D6.1   amps   0.00714   0.00238   0
+D7.3   D7.1   amps   0.00714   0.00238   0
+D8.3   D8.1   amps   0.00714   0.00238   0
+D9.3   D9.1   amps   0.00714   0.00238   0
+D10.3   D10.1   amps   0.00714   0.00238   0
+D11.3   D11.1   amps   0.00714   0.00238   0
+D12.3   D12.1   amps   0.00714   0.00238   0
+D13.3   D13.1   amps   0.00714   0.00238   0
+D14.3   D14.1   amps   0.00714   0.00238   0
+D15.3   D15.1   amps   0.00714   0.00238   0
+D16.3   D16.1   amps   0.00714   0.00238   0
+D17.3   D17.1   amps   0.00714   0.00238   0
+D18.3   D18.1   amps   0.00714   0.00238   0
+D19.3   D19.1   amps   0.00714   0.00238   0
+D20.3   D20.1   amps   0.00714   0.00238   0
+D21.3   D21.1   amps   0.00714   0.00238   0
+limit  U3.5  U3.2   volts  4.0                            # LMR54410 p.7
+limit  U4.1  U4.2   volts  3.6                            # full accuracy, TPS7A20 p.6
+limit  U1.3  U1.2   volts  3.25
+limit  U2.19 U2.20  volts  3.28
+limit  D1.3  D1.1   volts  3.5                            # SK6805-EC20 p.6
+limit  D21.3 D21.1  volts  3.5
+limit  copper       A/mm2  35

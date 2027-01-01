@@ -5715,30 +5715,31 @@
 			)
 		)
 	)
-	(symbol "PESD5V0S2BT"
+	(symbol "PESD5V0S1BL"
 		(pin_names
-			(offset 0.762)
+			(offset 0.254)
+			(hide yes)
 		)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(property "Reference" "D"
-			(at -7.62 6.35 0)
+			(at 3.81 1.27 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Value" "PESD5V0S2BT"
-			(at 0 -6.35 0)
+		(property "Value" "PESD5V0S1BL"
+			(at 10.16 -1.27 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "air-dial:SOT-23_Diodes"
+		(property "Footprint" "air-dial:D_SOD-882"
 			(at 0 0 0)
 			(hide yes)
 			(effects
@@ -5747,7 +5748,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S2BT.pdf"
+		(property "Datasheet" "https://assets.nexperia.com/documents/data-sheet/PESD5V0S1BA_BB_BL.pdf"
 			(at 0 0 0)
 			(hide yes)
 			(effects
@@ -5756,7 +5757,7 @@
 				)
 			)
 		)
-		(property "Description" "Two bidirectional ESD clamps, 5 V, SOT-23"
+		(property "Description" "ESD clamp for one line, 5 V both ways, SOD-882"
 			(at 0 0 0)
 			(hide yes)
 			(effects
@@ -5765,23 +5766,83 @@
 				)
 			)
 		)
-		(symbol "PESD5V0S2BT_0_1"
-			(rectangle
-				(start -7.62 5.08)
-				(end 7.62 -5.08)
+		(symbol "PESD5V0S1BL_0_1"
+			(polyline
+				(pts
+					(xy -1.27 2.032)
+					(xy 1.27 2.032)
+					(xy 0 0)
+					(xy -1.27 2.032)
+				)
 				(stroke
 					(width 0.254)
 					(type default)
 				)
 				(fill
-					(type background)
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.27 -2.032)
+					(xy 1.27 -2.032)
+					(xy 0 0)
+					(xy -1.27 -2.032)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -1.778 0.508)
+					(xy -1.27 0)
+					(xy 1.27 0)
+					(xy 1.778 -0.508)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 2.54)
+					(xy 0 2.032)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0 -2.54)
+					(xy 0 -2.032)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
 				)
 			)
 		)
-		(symbol "PESD5V0S2BT_1_1"
+		(symbol "PESD5V0S1BL_1_1"
 			(pin passive line
-				(at -10.16 2.54 0)
-				(length 2.54)
+				(at 0 3.81 270)
+				(length 1.27)
 				(name "K1"
 					(effects
 						(font
@@ -5798,8 +5859,8 @@
 				)
 			)
 			(pin passive line
-				(at -10.16 -2.54 0)
-				(length 2.54)
+				(at 0 -3.81 90)
+				(length 1.27)
 				(name "K2"
 					(effects
 						(font
@@ -5808,24 +5869,6 @@
 					)
 				)
 				(number "2"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 0 -7.62 90)
-				(length 2.54)
-				(name "K"
-					(effects
-						(font
-							(size 1.27 1.27)
-						)
-					)
-				)
-				(number "3"
 					(effects
 						(font
 							(size 1.27 1.27)

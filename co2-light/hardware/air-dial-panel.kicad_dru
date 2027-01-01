@@ -1,0 +1,13 @@
+(version 1)
+
+# J1 keeps the land pattern from its maker's drawing (GCT USB4105, the same pads as KiCad's own footprint).
+# Its two 0.65 mm locating holes sit 0.194 mm from the rounded corners of its own ground pads, just under
+# the board's 0.2 mm from hole to copper. The exception holds only between J1's own holes and J1's own pads.
+(rule "J1: locating pegs to its own pads"
+	(constraint hole_clearance (min 0.19mm))
+	(condition "A.memberOfFootprint('J1') && B.memberOfFootprint('J1')"))
+
+# No part but the screw hole itself may stand where a post of the case, or a screw head, presses on the board.
+(rule "Screw posts: nothing but the hole"
+	(constraint disallow footprint)
+	(condition "A.intersectsArea('Screw post*') && A.Reference != 'H1' && A.Reference != 'H2' && A.Reference != 'H3' && A.Reference != 'H4'"))
