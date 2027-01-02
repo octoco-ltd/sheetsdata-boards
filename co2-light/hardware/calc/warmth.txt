@@ -1,0 +1,84 @@
+The light's own heat at its air sensor, revision 0.7. Calculated. Sensor = the average inside its cap; rises are above the air of the room.
+
+-- Can the model be trusted to add up? --
+heat balance, 644 mW in: side 217, top 192, cable 57, desk 178, together 643.7 mW out
+outside it is 5.0 K warm on top and 4.1 K at the side; still air would then take 5.7 and 5.6 W/m2K, radiation 5.4 more. Set: 10.5 and 11.5 together
+thickest layer of air over the board 8.2 mm: Rayleigh number 363 at 7 K across it; air starts to move above about 1700.
+grid: 35448 cells, then 283808 (every cell cut in eight). K/W at the sensor: ring 13.84 -> 13.77, radio 14.90 -> 15.03, U4 19.49 -> 19.99, sensor 120.00 -> 109.86
+the finer grid is used below; the other cases run on the first grid and are scaled by the same change
+
+-- K at the sensor for every watt --
+                                                 ring  5 green    radio   module       U3       U4       U8   sensor
+usual values                                     13.8     16.4     15.0     15.3     12.7     20.0     14.6    109.9
+likely low (squares added)                       11.5     14.0     12.8     13.1     10.5     17.5     12.3    102.3
+likely high                                      16.3     19.1     17.6     17.9     15.1     22.9     17.2    120.6
+everything cools                                 10.1     12.5     11.1     11.4      9.1     15.5     10.8     92.4
+everything keeps warm                            19.2     22.1     20.9     21.2     18.1     26.6     20.3    139.8
+one at a time, K/W for ring / radio / U4 / sensor:
+  film    1.5 .. 1 .. 0.75 air and radiation outside, times the usual value                           12.2 / 13.5 / 18.3 / 108.2  to  15.1 / 16.4 / 21.4 / 111.2
+  desk    0.2 .. 0.077 .. 0.035 W/K, from under the light into the desk and the room                       12.9 / 14.1 / 19.1 / 108.7  to  14.9 / 16.4 / 21.3 / 111.5
+  petg    0.25 .. 0.18 .. 0.12 W/mK, printed plastic                                                      12.8 / 14.1 / 18.8 / 105.8  to  14.9 / 16.2 / 21.4 / 114.6
+  inside  6 .. 5 .. 3.5 W/m2K, radiation across the air inside                                     13.2 / 14.4 / 19.3 / 107.4  to  14.8 / 16.1 / 21.3 / 114.2
+  copper  1 .. 0.8 .. 0.6 share of the board's copper that carries heat; the rest is cut by gaps     14.1 / 15.1 / 19.8 / 105.8  to  13.3 / 15.0 / 20.3 / 114.7
+  fr4     0.9 .. 0.6 .. 0.3 W/mK, board without copper, along the board                                13.9 / 15.2 / 20.3 / 106.9  to  13.5 / 14.8 / 19.7 / 114.5
+  sensor  10 .. 3 .. 1 W/mK, inside of the sensor                                                 13.8 / 15.1 / 20.1 / 107.8  to  13.6 / 14.9 / 19.7 / 114.9
+  cable   0.02 .. 0.008 .. 0.003 W/K, into plug and cable                                                   12.9 / 14.4 / 19.3 / 109.4  to  14.5 / 15.6 / 20.6 / 110.3
+a watt in the sensor warms its island by 87 K and its inside by 110
+ring = all 21 alike, 5 green = the first five, front left; radio = module and its regulator U3 together, 88 : 12
+
+-- Rise at the sensor (K): usual (everything cools .. everything keeps warm) --
+                                    radio off, 38 mA     asleep between beacons, 50 mA           always listening, 82 mA
+lights off                         8.7 (6.5 .. 12.4)                 9.4 (7.0 .. 13.4)                11.2 (8.3 .. 16.2)
+evening, 16 mA                     9.8 (7.3 .. 13.9)                10.5 (7.8 .. 15.0)                12.3 (9.1 .. 17.7)
+5 green                           11.9 (8.9 .. 16.6)                12.5 (9.4 .. 17.7)               14.4 (10.7 .. 20.4)
+day, 50 mA                        12.2 (9.0 .. 17.2)                12.8 (9.5 .. 18.2)               14.7 (10.8 .. 21.0)
+where it comes from, 5 green, radio off: ring 192 mW 3.15 K, module 126 mW 1.94 K, U3 17 mW 0.22 K, U4 28 mW 0.56 K, sensor 54 mW 5.98 K, U8 1 mW 0.01 K, F1 0 mW 0.00 K, U5 0 mW 0.00 K
+its thermometer may sit in a cooler spot than the average: on the island it is 1.2 K less
+measuring every 30 s and not every 5 s (3.2 mA, SCD4x v1.7 p.4) would take 5.3 K off in every state
+
+-- How long it takes --
+ring    63 % after   10 min, 90 % after   25 min; a single lag of that length is at most 8 % off on the way
+radio   63 % after   11 min, 90 % after   25 min; a single lag of that length is at most 9 % off on the way
+U4      63 % after    8 min, 90 % after   21 min; a single lag of that length is at most 4 % off on the way
+sensor  63 % after    3 min, 90 % after    9 min; a single lag of that length is at most 6 % off on the way
+little to warm up: desk 40 J/K, everything cools: ring 7 min, radio 8 min
+much to warm up: desk 200 J/K, everything keeps warm: ring 16 min, radio 16 min
+the sensor's own lag of 120 s (SCD4x v1.7 p.3) comes on top
+
+-- Hottest parts (C), room at 40 C: usual / everything keeps warm --
+usual worst: 50 mA of light, always listening, 0.64 W:
+  chip of U3 53 / 60, chip of U4 55 / 61, chip of U5 52 / 58, chip of U8 51 / 57, module 61 / 67, F1 51 / 56, board at the lights 52 / 58, sensor 55 / 62, top of the case 45 / 47
+sending without a break at 15 dBm (251 mA, p.27), 50 mA of light, 1.29 W:
+  chip of U3 67 / 84, chip of U4 68 / 79, chip of U5 63 / 74, chip of U8 61 / 72, module 92 / 107, F1 60 / 72, board at the lights 63 / 75, sensor 65 / 76, top of the case 50 / 55
+firmware fault: lights at U5's limit of 150 mA, sending at 19 dBm (316 mA), 2.04 W:
+  chip of U3 83 / 108, chip of U4 83 / 100, chip of U5 78 / 95, chip of U8 76 / 94, module 112 / 134, F1 74 / 93, board at the lights 79 / 97, sensor 75 / 92, top of the case 56 / 64
+limits: chip of U3 125 (LMR54410 p.25), U4 125 (TPS7A20 p.5), U5 and U8 125 (TPS2553 p.6), module 85 around it (ESP32-C6-MINI-1 p.26), lights 80 (SK6805-EC20 p.5), sensor 60 (SCD4x v1.7 p.4). The lights' datasheet gives no thermal resistance; one light takes 30 mW at most while the firmware works
+the sensor promises +-0.8 C only from 15 to 35 C at itself, +-1.5 C beyond (p.3)
+
+-- A rule for the firmware --
+T_shown = T_sensor - 11.9 - 14.0 x (ring - 0.19) - 15.0 x (radio - 0.14) with ring and radio in W, both through a first-order lag of 10 min
+After plugging in, everything is still warming up: show the temperature only after 30 min
+T_sensor = with the sensor's own offset at 0. ring = 5 V x the average current that the firmware has added up. radio = module and U3: radio off 0.14, asleep between beacons 0.19, always listening 0.31
+how wrong each may be: 11.9 is 8.9 to 16.6; 14.0 is 10.1 to 19.2; 15.0 is 11.1 to 20.9 K/W; 10 min is 7 to 16
+
+once warm, offset set beside a thermometer   usual change |  no rule  lights only  lights and radio   K wrong, the worse of both extreme cases
+lights off, radio off                                -3.2 |     -4.3         -1.6              -1.6
+lights off, asleep between beacons                   -2.5 |     -3.2         +0.8              -1.2
+lights off, always listening                         -0.7 |     -0.7         +2.2              -0.5
+evening, 16 mA, radio off                            -2.1 |     -2.7         -1.1              -1.1
+evening, 16 mA, asleep between beacons               -1.4 |     -1.7         +0.5              -0.8
+evening, 16 mA, always listening                     +0.4 |     +1.1         +2.6              -0.7
+5 green, radio off                                   +0.0 |     +0.0         +0.0              +0.0
+5 green, asleep between beacons                      +0.7 |     +1.0         +1.0              +0.4
+5 green, always listening                            +2.5 |     +3.8         +3.8              +1.3
+day, 50 mA, radio off                                +0.3 |     +0.6         -0.7              -0.7
+day, 50 mA, asleep between beacons                   +1.0 |     +1.6         +0.8              -0.9
+day, 50 mA, always listening                         +2.8 |     +4.4         +3.5              -1.4
+largest                                                   |      4.4          3.8               1.6
+without that thermometer the fixed part alone may be -3.0 to +4.8 K wrong, whatever the rule does
+
+Is it worth having? The sensor itself is +-0.8 C typical from 15 to 35 C (p.3), but it repeats to +-0.1 C.
+- The lights: yes. From dark to full they move the reading by 3.4 K, 4 times what the sensor promises. 1 K too warm also reads about 3 % too dry at 50 % humidity.
+- The radio asleep between beacons: 0.7 K, less than the sensor's own error. Its term may be left out, but it costs nothing. Listening without a break: 2.5 K, so let it sleep first and correct second.
+- None of it replaces the thermometer. Without that, no number here makes the temperature better than about 5 K, and it shouldn't be shown as a measured value.
+- With it and the rule: about 2 K at the edges of what is assumed here. Fine for a hint, not for a thermostat. The sensor's default offset of 4 C looks too small for this case.

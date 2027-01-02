@@ -1,21 +1,24 @@
-Fern merged image in ESP32-C3 QEMU with GDB input overrides
-fc1e9a2add6eeca83022e07c64eb7776bf5320979a2d3a3b75440f7fabcfc887  fern-esp32c3.bin
+Fern 2.0 merged image in ESP32-C3 QEMU with GDB input overrides
+fa8f1df782538f38be5f969a7544a01d7c9212b1d61971d718233bad5e17ee2f  fern-esp32c3.bin
 
 Case: missing sensors
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xb22
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
+External input after MMIO load at 0x42013048: a5 = 0xf0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xb59
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
 306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
 a4             0x60008018	1610645528
 t0             0x80000000	-2147483648
 ADC loads 48
@@ -32,29 +35,31 @@ load:0x403cbf10,len:0x9ac
 load:0x403ce710,len:0x26d4
 entry 0x403cbf10
 Fern: no valid settings
-Fern: BAT 3868 mV, USB 0
-Fern: air unavailable
+Fern: BAT 3845 mV, USB 0
 Fern: light unavailable
 Fern: light shutdown not acknowledged
 Fern: deep sleep, timer 900000 ms, GPIO mask 0x30
-qemu-system-riscv32: terminating on signal 15 from pid 45871 (<unknown process>)
+qemu-system-riscv32: terminating on signal 15 from pid 6687 (python)
 
 Case: --transient
 Override ADC load 2 with saturation (4095) for one acquisition.
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xb22
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
+External input after MMIO load at 0x42013048: a5 = 0xf0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xb59
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
 306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
 a4             0x60008018	1610645528
 t0             0x80000000	-2147483648
 ADC loads 50
@@ -71,28 +76,30 @@ load:0x403cbf10,len:0x9ac
 load:0x403ce710,len:0x26d4
 entry 0x403cbf10
 Fern: no valid settings
-Fern: BAT 3868 mV, USB 0
-Fern: air unavailable
+Fern: BAT 3845 mV, USB 0
 Fern: light unavailable
 Fern: light shutdown not acknowledged
 Fern: deep sleep, timer 900000 ms, GPIO mask 0x30
-qemu-system-riscv32: terminating on signal 15 from pid 45917 (<unknown process>)
+qemu-system-riscv32: terminating on signal 15 from pid 6839 (python)
 
 Case: --invalid-battery
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xfff
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
+External input after MMIO load at 0x42013048: a5 = 0xf0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xfff
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
 306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
 a4             0x60008018	1610645528
 t0             0x80000000	-2147483648
 ADC loads 4
@@ -112,131 +119,26 @@ Fern: no valid settings
 Fern: BAT -1 mV, USB 0
 Fern: invalid battery, retry in three hours
 Fern: deep sleep, timer 10800000 ms, GPIO mask 0x20
-qemu-system-riscv32: terminating on signal 15 from pid 45978 (<unknown process>)
+qemu-system-riscv32: terminating on signal 15 from pid 6999 (python)
 
-Case: --invalid-battery
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xfff
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
+Case: --revision-b
+External input after MMIO load at 0x42013048: a5 = 0xf0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xd15
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
 306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
-a4             0x60008018	1610645528
-t0             0x80000000	-2147483648
-ADC loads 4
-
-Debugger exit status 0
-Adding SPI flash device
-ESP-ROM:esp32c3-api1-20210207
-Build:Feb  7 2021
-rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
-SPIWP:0xee
-mode:DIO, clock div:1
-load:0x3fcd5820,len:0x340
-load:0x403cbf10,len:0x9ac
-load:0x403ce710,len:0x26d4
-entry 0x403cbf10
-Fern: no valid settings
-Fern: BAT -1 mV, USB 0
-Fern: invalid battery, retry in three hours
-Fern: deep sleep, timer 10800000 ms, GPIO mask 0x20
-qemu-system-riscv32: terminating on signal 15 from pid 46027 (<unknown process>)
-
-Case: --invalid-battery
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xfff
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
-0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
-306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
-a4             0x60008018	1610645528
-t0             0x80000000	-2147483648
-ADC loads 4
-
-Debugger exit status 0
-Adding SPI flash device
-ESP-ROM:esp32c3-api1-20210207
-Build:Feb  7 2021
-rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
-SPIWP:0xee
-mode:DIO, clock div:1
-load:0x3fcd5820,len:0x340
-load:0x403cbf10,len:0x9ac
-load:0x403ce710,len:0x26d4
-entry 0x403cbf10
-Fern: no valid settings
-Fern: BAT -1 mV, USB 0
-Fern: invalid battery, retry in three hours
-Fern: deep sleep, timer 10800000 ms, GPIO mask 0x20
-qemu-system-riscv32: terminating on signal 15 from pid 46063 (<unknown process>)
-
-Case: --invalid-battery
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xfff
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
-0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
-306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
-a4             0x60008018	1610645528
-t0             0x80000000	-2147483648
-ADC loads 4
-
-Debugger exit status 0
-Adding SPI flash device
-ESP-ROM:esp32c3-api1-20210207
-Build:Feb  7 2021
-rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
-SPIWP:0xee
-mode:DIO, clock div:1
-load:0x3fcd5820,len:0x340
-load:0x403cbf10,len:0x9ac
-load:0x403ce710,len:0x26d4
-entry 0x403cbf10
-Fern: no valid settings
-Fern: BAT -1 mV, USB 0
-Fern: invalid battery, retry in three hours
-Fern: deep sleep, timer 10800000 ms, GPIO mask 0x20
-qemu-system-riscv32: terminating on signal 15 from pid 46100 (<unknown process>)
-
-Case: --low-battery
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0x898
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
-0x40000000 in ?? ()
-Breakpoint 1 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 2 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 3 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 4 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 5 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-
-Breakpoint 5, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
-306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
 a4             0x60008018	1610645528
 t0             0x80000000	-2147483648
 ADC loads 32
@@ -253,35 +155,77 @@ load:0x403cbf10,len:0x9ac
 load:0x403ce710,len:0x26d4
 entry 0x403cbf10
 Fern: no valid settings
-Fern: BAT 3002 mV, USB 0
+Fern: BAT -1 mV, USB 0
+Fern: invalid battery, retry in three hours
+Fern: deep sleep, timer 10800000 ms, GPIO mask 0x20
+qemu-system-riscv32: terminating on signal 15 from pid 7089 (python)
+
+Case: --low-battery
+External input after MMIO load at 0x42013048: a5 = 0xf0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0x8d8
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
+0x40000000 in ?? ()
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
+
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+306	    asm volatile(
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
+a4             0x60008018	1610645528
+t0             0x80000000	-2147483648
+ADC loads 32
+
+Debugger exit status 0
+Adding SPI flash device
+ESP-ROM:esp32c3-api1-20210207
+Build:Feb  7 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fcd5820,len:0x340
+load:0x403cbf10,len:0x9ac
+load:0x403ce710,len:0x26d4
+entry 0x403cbf10
+Fern: no valid settings
+Fern: BAT 3010 mV, USB 0
 Fern: empty battery, waiting for USB
 Fern: deep sleep, timer 0 ms, GPIO mask 0x20
-qemu-system-riscv32: terminating on signal 15 from pid 46143 (<unknown process>)
+qemu-system-riscv32: terminating on signal 15 from pid 7224 (python)
 
 Case: --fault
 Override esp_reset_reason after app_main entry with ESP_RST_WDT.
-External input after MMIO load at 0x42012f3e: a5 = 0xf0
-External input after MMIO load at 0x42016aee: a5 = 0x80000000
-External input after MMIO load at 0x42016b06: a5 = 0xb22
-Supply RTC memory CRC completion bit at 0x420ac6e8; stop after SLEEP_EN at 0x420ac720.
+External input after MMIO load at 0x42013048: a5 = 0xf0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xb59
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
 Temporary breakpoint 1 at 0x42008aa4: file /COMPONENT_MAIN_DIR/main.c, line 44.
 
 Temporary breakpoint 1, app_main () at /COMPONENT_MAIN_DIR/main.c:44
 44	    pins_init();
-Temporary breakpoint 2 at 0x420acb0c: file /COMPONENT_ESP_SYSTEM_DIR/port/soc/esp32c3/reset_reason.c, line 76.
+Temporary breakpoint 2 at 0x420acc16: file /COMPONENT_ESP_SYSTEM_DIR/port/soc/esp32c3/reset_reason.c, line 76.
 
 Temporary breakpoint 2, esp_reset_reason () at /COMPONENT_ESP_SYSTEM_DIR/port/soc/esp32c3/reset_reason.c:76
 76	    return s_reset_reason;
-Breakpoint 3 at 0x42012f3e: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
-Breakpoint 4 at 0x42016aee: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
-Breakpoint 5 at 0x42016b06: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
-Breakpoint 6 at 0x420ac6e8: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
-Breakpoint 7 at 0x420ac720: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 3 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 4 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 5 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 6 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 7 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 8 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Breakpoint 7, 0x420ac720 in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+Breakpoint 8, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
 306	    asm volatile(
-pc             0x420ac720	0x420ac720 <rtc_deep_sleep_start+194>
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
 a4             0x60008018	1610645528
 t0             0x80000000	-2147483648
 ADC loads 16
@@ -300,22 +244,31 @@ load:0x403ce710,len:0x26d4
 entry 0x403cbf10
 Fern: unexpected reset, sleeping before retry
 Fern: deep sleep, timer 900000 ms, GPIO mask 0x10
-qemu-system-riscv32: terminating on signal 15 from pid 46181 (<unknown process>)
+qemu-system-riscv32: terminating on signal 15 from pid 7313 (python)
 
-
-Settings write and application-only load in QEMU
-Write settings in merged image 19457c7fe0a5af521eb28c5b88db72529465b0e4317223001e144aeb6db02c46
+Case: --hold
+External input after MMIO load at 0x42013048: a5 = 0xe0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xb59
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
-Temporary breakpoint 1 at 0x4200a0a6: file /COMPONENT_MAIN_DIR/power.c, line 121.
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Temporary breakpoint 1, read_cable () at /COMPONENT_MAIN_DIR/power.c:121
-121	    usb_enable(false);
-Temporary breakpoint 2 at 0x42008ccc: file /COMPONENT_MAIN_DIR/main.c, line 135.
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+306	    asm volatile(
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
+a4             0x60008018	1610645528
+t0             0x80000000	-2147483648
+ADC loads 80
 
-Temporary breakpoint 2, 0x42008ccc in app_main () at /COMPONENT_MAIN_DIR/main.c:135
-135	            int64_t check = esp_timer_get_time() + 5000000;
-store_settings returned 1
- Debugger exit status 0
+Debugger exit status 0
 Adding SPI flash device
 ESP-ROM:esp32c3-api1-20210207
 Build:Feb  7 2021
@@ -327,17 +280,36 @@ load:0x403cbf10,len:0x9ac
 load:0x403ce710,len:0x26d4
 entry 0x403cbf10
 Fern: no valid settings
-qemu-system-riscv32: terminating on signal 15 from pid 45802 (<unknown process>)
+Fern: BAT 3845 mV, USB 0
+Setup could not start. Check the setup password installation.
+Fern: light unavailable
+Fern: light shutdown not acknowledged
+Fern: deep sleep, timer 30000 ms, GPIO mask 0x20
+qemu-system-riscv32: terminating on signal 15 from pid 7383 (python)
 
-NVS 0x9000..0xefff after store 8de2f5d0b42790d48eaacc0d7bfde47ecc2d1b467cb50016591edfe38c30a8ea
-Write application at 0x10000 31c819107eeed8b886faaa189e5a2ab7404cfc4e4b473fc0e2be8529721de2c1
+Case: --usb
+External input after MMIO load at 0x42013048: a5 = 0xd0
+External input after MMIO load at 0x42016bf8: a5 = 0x80000000
+External input after MMIO load at 0x42016c10: a5 = 0xb59
+Supply RTC memory CRC completion bit at 0x420ac7f2; stop after SLEEP_EN at 0x420ac82a.
 0x40000000 in ?? ()
-Temporary breakpoint 1 at 0x4200a0d6: file /COMPONENT_MAIN_DIR/power.c, line 121.
+Breakpoint 1 at 0x4200d8d8: file /COMPONENT_ESP_ADC_DIR/adc_oneshot.c, line 191.
+Breakpoint 2 at 0x42013048: file /COMPONENT_HAL_DIR/esp32c3/include/hal/gpio_ll.h, line 334.
+Breakpoint 3 at 0x42016bf8: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 896.
+Breakpoint 4 at 0x42016c10: file /COMPONENT_HAL_DIR/esp32c3/include/hal/adc_ll.h, line 910.
+Breakpoint 5 at 0x420ac7f2: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+Breakpoint 6 at 0x420ac82a: file /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c, line 306.
+ADC channel 0 attenuation 3
+ADC channel 3 attenuation 2
 
-Temporary breakpoint 1, read_cable () at /COMPONENT_MAIN_DIR/power.c:121
-121	    usb_enable(false);
-configured 1, name Test fern, broker port 1887, dry 1450, wet 810
- Debugger exit status 0
+Breakpoint 6, 0x420ac82a in rtc_deep_sleep_start (wakeup_opt=<optimized out>, reject_opt=reject_opt@entry=0) at /COMPONENT_ESP_HW_SUPPORT_DIR/port/esp32c3/rtc_sleep.c:306
+306	    asm volatile(
+pc             0x420ac82a	0x420ac82a <rtc_deep_sleep_start+194>
+a4             0x60008018	1610645528
+t0             0x80000000	-2147483648
+ADC loads 256
+
+Debugger exit status 0
 Adding SPI flash device
 ESP-ROM:esp32c3-api1-20210207
 Build:Feb  7 2021
@@ -348,137 +320,23 @@ load:0x3fcd5820,len:0x340
 load:0x403cbf10,len:0x9ac
 load:0x403ce710,len:0x26d4
 entry 0x403cbf10
-Fern: settings loaded
-qemu-system-riscv32: terminating on signal 15 from pid 45802 (<unknown process>)
+Fern: no valid settings
+Fern: BAT 3845 mV, USB 1
+Fern: light unavailable
+Fern: light shutdown not acknowledged
+Fern: BAT 3845 mV, USB 1
+Fern: deep sleep, timer 60000 ms, GPIO mask 0x10
+qemu-system-riscv32: terminating on signal 15 from pid 8675 (python)
 
-NVS 0x9000..0xefff after load  8de2f5d0b42790d48eaacc0d7bfde47ecc2d1b467cb50016591edfe38c30a8ea
-Matched all 648 Settings bytes and all 24576 NVS bytes.
 
-OpenETH and MQTT loopback in QEMU
-
-[fine]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: DHCP lease received
-Fern: broker lookup complete
-Fern: broker login accepted
-Fern: discovery confirmed
-Fern: report confirmed
-Fern: clock unanswered
-TEST radio_us=791031 joins=1
-Fern: radio stopped
-TEST sleep failures=0 error=None.
-fine: radio 791.0 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
-Gateway SNTP requests: 1
-
-[silent]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: DHCP lease received
-Fern: broker lookup complete
-Fern: Broker did not answer. Check host and port.
-Fern: network attempt 2
-Fern: broker lookup complete
-Fern: Broker did not answer. Check host and port.
-Fern: clock unanswered
-TEST radio_us=4226495 joins=1
-Fern: radio stopped
-TEST sleep failures=1 error=Broker did not answer. Check host and port.
-silent: radio 4226.5 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
-
-[slow600]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: DHCP lease received
-Fern: broker lookup complete
-Fern: broker login accepted
-Fern: discovery confirmed
-Fern: report confirmed
-Fern: clock unanswered
-TEST radio_us=1429327 joins=1
-Fern: radio stopped
-TEST sleep failures=0 error=None.
-slow600: radio 1429.3 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
-Gateway SNTP requests: 1
-
-[slow1500]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: DHCP lease received
-Fern: broker lookup complete
-Fern: broker login accepted
-Fern: discovery confirmed
-Fern: report confirmed
-Fern: clock unanswered
-TEST radio_us=2290189 joins=1
-Fern: radio stopped
-TEST sleep failures=0 error=None.
-slow1500: radio 2290.2 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
-Gateway SNTP requests: 1
-
-[refused]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: DHCP lease received
-Fern: broker lookup complete
-Fern: Broker refused login. Check account and permissions.
-Fern: network attempt 2
-Fern: broker lookup complete
-Fern: Broker refused login. Check account and permissions.
-Fern: clock unanswered
-TEST radio_us=240636 joins=1
-Fern: radio stopped
-TEST sleep failures=1 error=Broker refused login. Check account and permissions.
-refused: radio 240.6 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
-
-[gone]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: DHCP lease received
-Fern: broker lookup complete
-Fern: Broker did not answer. Check host and port.
-Fern: network attempt 2
-Fern: broker lookup complete
-Fern: Broker did not answer. Check host and port.
-Fern: clock unanswered
-TEST radio_us=232899 joins=1
-Fern: radio stopped
-TEST sleep failures=1 error=Broker did not answer. Check host and port.
-gone: radio 232.9 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
-
-[no DHCP]
-Fern: settings loaded
-Fern: BAT 3850 mV, USB 0
-Fern: network attempt 1
-Fern: Wi-Fi joined
-Fern: The router gave no address. Check DHCP.
-TEST radio_us=6080669 joins=1
-Fern: radio stopped
-TEST sleep failures=1 error=The router gave no address. Check DHCP.
-no DHCP: radio 6080.7 ms, joins 1, CONNECTs 0, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 0
-
-OpenETH baseline and network mutants in QEMU
+Ethernet and MQTT in QEMU
 
 [fine]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -486,16 +344,18 @@ Fern: broker login accepted
 Fern: discovery confirmed
 Fern: report confirmed
 Fern: clock unanswered
-TEST radio_us=799575 joins=1
+TEST radio_us=746378 joins=1
 Fern: radio stopped
 TEST sleep failures=0 error=None.
-fine: radio 799.6 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
-Gateway SNTP requests: 1
+fine: radio 746.4 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
+Gateway SNTP requests: 2
 
 [silent]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -504,16 +364,18 @@ Fern: network attempt 2
 Fern: broker lookup complete
 Fern: Broker did not answer. Check host and port.
 Fern: clock unanswered
-TEST radio_us=4255676 joins=1
+TEST radio_us=4235597 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=Broker did not answer. Check host and port.
-silent: radio 4255.7 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
+silent: radio 4235.6 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
 
 [slow600]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -521,16 +383,18 @@ Fern: broker login accepted
 Fern: discovery confirmed
 Fern: report confirmed
 Fern: clock unanswered
-TEST radio_us=1463605 joins=1
+TEST radio_us=1349560 joins=1
 Fern: radio stopped
 TEST sleep failures=0 error=None.
-slow600: radio 1463.6 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
-Gateway SNTP requests: 1
+slow600: radio 1349.6 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
+Gateway SNTP requests: 2
 
 [slow1500]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -538,16 +402,18 @@ Fern: broker login accepted
 Fern: discovery confirmed
 Fern: report confirmed
 Fern: clock unanswered
-TEST radio_us=2216303 joins=1
+TEST radio_us=2251626 joins=1
 Fern: radio stopped
 TEST sleep failures=0 error=None.
-slow1500: radio 2216.3 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
-Gateway SNTP requests: 1
+slow1500: radio 2251.6 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
+Gateway SNTP requests: 2
 
 [refused]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -556,16 +422,18 @@ Fern: network attempt 2
 Fern: broker lookup complete
 Fern: Broker refused login. Check account and permissions.
 Fern: clock unanswered
-TEST radio_us=223356 joins=1
+TEST radio_us=242911 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=Broker refused login. Check account and permissions.
-refused: radio 223.4 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
+refused: radio 242.9 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
 
 [gone]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -574,44 +442,184 @@ Fern: network attempt 2
 Fern: broker lookup complete
 Fern: Broker did not answer. Check host and port.
 Fern: clock unanswered
-TEST radio_us=221513 joins=1
+TEST radio_us=235688 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=Broker did not answer. Check host and port.
-gone: radio 221.5 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
+gone: radio 235.7 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
 
 [no DHCP]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: The router gave no address. Check DHCP.
-TEST radio_us=6077924 joins=1
+TEST radio_us=6102344 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=The router gave no address. Check DHCP.
-no DHCP: radio 6077.9 ms, joins 1, CONNECTs 0, publishes 0, DISCONNECTs 0
+no DHCP: radio 6102.3 ms, joins 1, CONNECTs 0, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 0
+exit 0
+
+Network faults
+
+[fine]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: DHCP lease received
+Fern: broker lookup complete
+Fern: broker login accepted
+Fern: discovery confirmed
+Fern: report confirmed
+Fern: clock unanswered
+TEST radio_us=742326 joins=1
+Fern: radio stopped
+TEST sleep failures=0 error=None.
+fine: radio 742.3 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
+Gateway SNTP requests: 2
+
+[silent]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: DHCP lease received
+Fern: broker lookup complete
+Fern: Broker did not answer. Check host and port.
+Fern: network attempt 2
+Fern: broker lookup complete
+Fern: Broker did not answer. Check host and port.
+Fern: clock unanswered
+TEST radio_us=4236469 joins=1
+Fern: radio stopped
+TEST sleep failures=1 error=Broker did not answer. Check host and port.
+silent: radio 4236.5 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
+
+[slow600]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: DHCP lease received
+Fern: broker lookup complete
+Fern: broker login accepted
+Fern: discovery confirmed
+Fern: report confirmed
+Fern: clock unanswered
+TEST radio_us=1348107 joins=1
+Fern: radio stopped
+TEST sleep failures=0 error=None.
+slow600: radio 1348.1 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
+Gateway SNTP requests: 2
+
+[slow1500]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: DHCP lease received
+Fern: broker lookup complete
+Fern: broker login accepted
+Fern: discovery confirmed
+Fern: report confirmed
+Fern: clock unanswered
+TEST radio_us=2252238 joins=1
+Fern: radio stopped
+TEST sleep failures=0 error=None.
+slow1500: radio 2252.2 ms, joins 1, CONNECTs 1, publishes 11, DISCONNECTs 1
+Gateway SNTP requests: 2
+
+[refused]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: DHCP lease received
+Fern: broker lookup complete
+Fern: Broker refused login. Check account and permissions.
+Fern: network attempt 2
+Fern: broker lookup complete
+Fern: Broker refused login. Check account and permissions.
+Fern: clock unanswered
+TEST radio_us=244809 joins=1
+Fern: radio stopped
+TEST sleep failures=1 error=Broker refused login. Check account and permissions.
+refused: radio 244.8 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
+
+[gone]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: DHCP lease received
+Fern: broker lookup complete
+Fern: Broker did not answer. Check host and port.
+Fern: network attempt 2
+Fern: broker lookup complete
+Fern: Broker did not answer. Check host and port.
+Fern: clock unanswered
+TEST radio_us=252196 joins=1
+Fern: radio stopped
+TEST sleep failures=1 error=Broker did not answer. Check host and port.
+gone: radio 252.2 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
+
+[no DHCP]
+TEST AP right
+Fern: settings loaded
+Fern: BAT 3850 mV, USB 0
+Fern: network attempt 1
+TEST station right
+Fern: Wi-Fi joined
+Fern: The router gave no address. Check DHCP.
+TEST radio_us=6102030 joins=1
+Fern: radio stopped
+TEST sleep failures=1 error=The router gave no address. Check DHCP.
+no DHCP: radio 6102.0 ms, joins 1, CONNECTs 0, publishes 0, DISCONNECTs 0
 Gateway SNTP requests: 0
 
 [silent]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
 Fern: Broker did not answer. Check host and port.
 Fern: clock unanswered
-TEST radio_us=2168296 joins=1
+TEST radio_us=2180697 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=Broker did not answer. Check host and port.
-silent: radio 2168.3 ms, joins 1, CONNECTs 1, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
-caught i < ATTEMPTS -> i < 1: silent: 1 CONNECTs, 1 joins, 2168296 us
+silent: radio 2180.7 ms, joins 1, CONNECTs 1, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
+caught i < ATTEMPTS -> i < 1: silent: 1 CONNECTs, 1 joins, 2180697 us
 
 [slow600]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: DHCP lease received
 Fern: broker lookup complete
@@ -620,23 +628,26 @@ Fern: network attempt 2
 Fern: broker lookup complete
 Fern: Broker did not answer. Check host and port.
 Fern: clock unanswered
-TEST radio_us=1023342 joins=1
+TEST radio_us=1034111 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=Broker did not answer. Check host and port.
-slow600: radio 1023.3 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
-Gateway SNTP requests: 1
-caught .timeout_ms = LOGIN_MS -> .timeout_ms = 400: slow600: 2 CONNECTs, 1 joins, 1023342 us
+slow600: radio 1034.1 ms, joins 1, CONNECTs 2, publishes 0, DISCONNECTs 0
+Gateway SNTP requests: 2
+caught .timeout_ms = LOGIN_MS -> .timeout_ms = 400: slow600: 2 CONNECTs, 1 joins, 1034111 us
 
 [no DHCP]
+TEST AP right
 Fern: settings loaded
 Fern: BAT 3850 mV, USB 0
 Fern: network attempt 1
+TEST station right
 Fern: Wi-Fi joined
 Fern: The router gave no address. Check DHCP.
-TEST radio_us=7907727 joins=1
+TEST radio_us=7932563 joins=1
 Fern: radio stopped
 TEST sleep failures=1 error=The router gave no address. Check DHCP.
-no DHCP: radio 7907.7 ms, joins 1, CONNECTs 0, publishes 0, DISCONNECTs 0
+no DHCP: radio 7932.6 ms, joins 1, CONNECTs 0, publishes 0, DISCONNECTs 0
 Gateway SNTP requests: 0
-caught SESSION_MS * 1000 -> SESSION_MS * 1300: no DHCP: 0 CONNECTs, 1 joins, 7907727 us
+caught SESSION_MS * 1000 -> SESSION_MS * 1300: no DHCP: 0 CONNECTs, 1 joins, 7932563 us
 3/3 network faults caught
+exit 0

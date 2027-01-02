@@ -70,15 +70,15 @@ static Journal saved;
 void checkpoint(Journal *j){++j->revision;++writes;saved=*j;}
 uint32_t committed(void){return broken?0:journal.revision;}
 void drive(const View *v){ms+=20*v->bell;tx+=v->tx;}
-static Sample supply={.valid=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
+static Sample supply={.valid=true,.guarded=true,.usb=true,.pd1=0x48,.pd0=0x44,.status=9,
                       .bat=8000,.sys=7900,.ts=560,.bus=15000};
 static Supply monitor;
 static void run_ms(unsigned len){
     for(unsigned k=0;k<len;k+=20){
         t+=20;
-        supply.at=t;
+        if(supply.valid)supply.at=t;
         Power state={.sample=supply,.failed=!supply.valid,
-            .budget=budget(&monitor,&supply,t,view.bell,view.proof)};
+            .budget=budget(&monitor,&supply,t,view.bell,view.tested)};
         post_power(state);
         if(!setjmp(tick))guard(NULL);
         assert(watched && fed);
@@ -99,7 +99,7 @@ static void begin(void){
     commands=xQueueCreate(8,sizeof(Action));receipts=xQueueCreate(4,sizeof(uint32_t));
     samples=xQueueCreate(1,sizeof(Power));views=xQueueCreate(1,sizeof(View));
     configure();
-    proof_end=100000000;storage_ok=true;
+    journal.pack_test=PASSED;journal.due=40*day;storage_ok=true;
     run_ms(8000);
     assert(view.ready);
 }
@@ -179,7 +179,10 @@ static void after_boot(int test){
     reset_reason=test==47?ESP_RST_POWERON:2;
     if(test==51)input.lid=true;
     else supply.status=0;
+    if(test==61)supply.valid=false;
+    if(test==47)journal.floor=true;
     app_main();
+    assert(journal.floor==(test==61));
     if(test==51){
         assert(view.tamper==256&&priority(&journal));
         uint32_t seq=priority(&journal)->seq;
@@ -190,7 +193,11 @@ static void after_boot(int test){
         return;
     }
     run_ms(20);
-    assert(journal.outage&&view.mode==ALARM);
+    assert(journal.outage&&view.mode==ALARM&&journal.pack_test==(test==47?UNTESTED:PASSED));
+    if(test==61){
+        run_ms(5000);assert(!view.bell&&view.floor);
+        supply.valid=true;run_ms(100);assert(view.bell);return;
+    }
     if(test==47){assert(journal.shed&&!view.aux);return;}
     assert(view.aux&&!journal.shed);
     delivery(priority(&journal)->seq);
@@ -213,10 +220,10 @@ int main(int argc,char **argv){
     begin();
     switch(test){
     case 2:arm();trip();supply.valid=false;run_ms(5000);assert(view.bell&&view.tx&&view.aux);break;
-    case 3:supply.ts=660;run_ms(1000);arm();supply.status=0;trip();assert(view.bell&&view.tx);break;
+    case 3:supply.ts=720;run_ms(1000);assert(!power.budget.charge);arm();supply.status=0;trip();assert(view.bell&&view.tx);break;
     case 4:arm();broken=true;trip();assert(view.bell&&view.pending);break;
     case 5:for(int i=0;i<100;i++){request(DENIED);run_ms(20);}arm();assert(journal.count<10);break;
-    case 6:proof_end=0;supply.bat=6100;run_ms(2000);assert(power.budget.charge);break;
+    case 6:journal.pack_test=UNTESTED;supply.bat=6100;run_ms(2000);assert(power.budget.charge);break;
     case 7:arm();trip();run_ms(1500000);assert(!view.bell);input.mv[4]=1800;run_ms(300);
         assert(view.bell && view.trigger==5);break;
     case 10:arm();trip();assert(view.tx);break;
@@ -253,7 +260,9 @@ int main(int argc,char **argv){
     case 21:arm();input.mv[0]=-1;run_ms(20);assert(view.mode==AWAY);run_ms(140);
         assert(view.mode==ALARM);break;
     case 22:arm();trip();supply.sys=5799;run_ms(40);assert(!view.bell&&view.tx);
-        supply.valid=false;run_ms(40);assert(view.bell&&view.tx);break;
+        supply.valid=false;run_ms(60000);assert(!view.bell&&view.tx&&view.trouble);
+        supply.valid=true;supply.sys=6099;run_ms(100);assert(!view.bell);
+        supply.sys=6100;run_ms(100);assert(view.bell);break;
     case 24:{
         input.mv[1]=1800;run_ms(100);
         request(ARM_AWAY);run_ms(1000);
@@ -269,9 +278,10 @@ int main(int argc,char **argv){
     case 25:input.key=true;run_ms(5200);assert(view.setup);
         request(USB_ON);run_ms(40);assert(usb);arm();
         assert(!usb&&!view.setup);
-        request(DISARM);run_ms(60);input.key=false;run_ms(61000);
-        input.key=true;run_ms(5500);assert(!view.setup);
-        break;
+        request(DISARM);run_ms(60);input.key=false;run_ms(60);
+        input.key=true;run_ms(4900);assert(!view.setup);run_ms(200);assert(view.setup);
+        input.key=false;run_ms(599000);assert(view.setup);run_ms(1000);assert(!view.setup);
+        input.key=true;run_ms(5100);assert(view.setup);break;
     case 26:supply.valid=false;run_ms(100);assert(!view.ready);
         supply.valid=true;run_ms(3100);assert(view.ready);arm();break;
     case 27:supply.fault[0]=4;run_ms(20);supply.fault[0]=0;
@@ -337,7 +347,7 @@ int main(int argc,char **argv){
     case 43:case 44:case 45:
         if(test==45)settings=(Settings){0};
         input.lid=test!=44;input.key=test!=45;run_ms(5100);
-        if(test==44){request(USB_ON);run_ms(90000);input.lid=true;}
+        if(test==44){request(USB_ON);run_ms(90000);pair_end=t;input.lid=true;}
         run_ms(60060);
         assert(view.rescue&&!resets&&!journal.restarts);
         if(test==45){run_ms(600000);assert(!resets);break;}
@@ -378,6 +388,107 @@ int main(int argc,char **argv){
     case 51:
         input.lid=true;run_ms(60060);
         assert(resets==1&&saved.tamper==256&&priority(&saved)->reason==SABOTAGE);
+        reboot(argv);break;
+    case 52:{
+        // Fifteen minutes into an outage the detectors are off. Arming still works.
+        supply.status=0;run_ms(1000);input.mv[2]=1800;run_ms(900000);
+        assert(journal.shed&&!view.aux&&(view.unavailable&4)&&view.ready);
+        request(ARM_HOME);run_ms(1100);assert(view.mode==HOME&&!view.bypass);
+        request(DISARM);run_ms(1000);
+        request(ARM_AWAY);run_ms(1000);
+        unsigned chirps=0;bool tone=false;
+        for(int i=0;i<40;i++){run_ms(20);if(!tone&&view.chirp)++chirps;tone=view.chirp;}
+        assert(view.mode==AWAY&&view.bypass==4&&chirps==3);
+        assert(journal.history[(journal.cursor+14)%16].reason==BYPASS||journal.history[(journal.cursor+15)%16].reason==BYPASS);
+        input.mv[2]=1200;run_ms(1000);assert(view.bypass==4);
+        input.mv[2]=1800;run_ms(1000);assert(view.mode==AWAY);
+        // The mains comes back. The detector counts again once it is on and quiet.
+        supply.status=9;run_ms(12000);assert(view.aux&&view.bypass==4&&view.mode==AWAY);
+        input.mv[2]=1200;run_ms(100);assert(!view.bypass);
+        input.mv[2]=1800;run_ms(100);assert(view.mode==ALARM&&view.trigger==3);break;}
+    case 53:
+        // A cut detector loop refuses, also while the detectors are off.
+        supply.status=0;run_ms(1000);run_ms(900000);input.mv[2]=2400;run_ms(100);
+        request(ARM_AWAY);run_ms(100);assert(view.mode==OFF&&view.refusal==4);break;
+    case 54:
+        // Readings stop 800 s into an outage. The detectors still go off at 895 s.
+        arm();supply.status=0;run_ms(800000);assert(view.aux&&journal.outage);
+        supply.valid=false;run_ms(94000);assert(view.aux);
+        run_ms(1100);assert(!view.aux&&journal.shed&&view.mode==AWAY&&view.trouble);
+        run_ms(600000);assert(!view.aux);
+        supply.valid=true;supply.status=9;run_ms(6000);assert(view.aux&&!journal.outage);break;
+    case 55:
+        // Readings stop first. Nobody knows about the mains, so count from there.
+        arm();supply.valid=false;run_ms(894000);assert(view.aux&&!journal.outage);
+        run_ms(1600);assert(!view.aux&&journal.shed);
+        supply.valid=true;run_ms(6000);assert(view.aux&&!journal.shed);break;
+    case 56:{
+        static const struct {int ts,warmth;} at[]={{350,HOT},{360,HOT},{760,COLD},{740,COLD},{880,NO_SENSOR},{0,NO_SENSOR}};
+        for(unsigned i=0;i<sizeof at/sizeof *at;i++){
+            supply.ts=at[i].ts;run_ms(100);
+            assert(view.warmth==at[i].warmth&&view.trouble&&!view.ready&&!power.budget.charge);
+            request(ARM_AWAY);run_ms(100);assert(view.mode==OFF&&view.refusal==8);
+        }
+        supply.ts=560;run_ms(100);assert(!view.warmth&&view.ready&&!view.trouble);arm();
+        supply.ts=350;run_ms(100);assert(view.mode==AWAY&&view.trouble&&priority(&journal));
+        trip();assert(view.bell);break;}
+    case 57:
+        // Too warm to charge for four hours. Trouble, but no lock-out.
+        supply.ts=400;supply.bat=8100;run_ms(14500000);assert(!view.warmth&&!view.trouble&&view.aux);
+        supply.bat=7900;run_ms(14399000);assert(!view.warmth&&!power.budget.charge);
+        run_ms(1100);assert(view.warmth==IDLE&&view.trouble&&view.ready);
+        supply.ts=500;run_ms(100);assert(!view.warmth&&power.budget.charge&&!view.trouble);
+        supply.ts=400;run_ms(100);assert(!view.warmth);arm();break;
+    case 58:{
+        // Warn a week ahead. An overdue test is trouble, but it arms and charges.
+        unsigned seen=journal.sequence;
+        journal.due=t+7*day+1000;run_ms(900);assert(view.days==8&&journal.sequence==seen);
+        run_ms(200);assert(view.days==7&&journal.sequence==seen+1&&!view.trouble);
+        const Event *e=&journal.history[(journal.cursor+15)%16];assert(e->reason==DUE&&e->zone==7);
+        journal.due=t+1000;run_ms(900);assert(view.days==1&&!view.trouble&&journal.sequence==seen+1);
+        run_ms(200);assert(!view.days&&view.trouble&&view.proof&&view.ready&&power.budget.charge&&!power.budget.slow);
+        assert(journal.sequence==seen+3);run_ms(60000);assert(journal.sequence==seen+3);
+        arm();break;}
+    case 59:{
+        settings.sag_mv=500;settings.recovery_mv=100;
+        static const struct {int load,after,ibat,mains,result;} run[]={
+            {7600,7950,-900,0,PASSED},{7600,7950,-900,9,PASSED},{7400,7950,-900,0,FAILED},
+            {7600,7950,-900,9,FAILED},{7600,7950,-900,0,PASSED},{7600,7850,-900,0,FAILED},
+            {7600,7950,-100,0,FAILED},{5900,5900,-900,0,FAILED},{7600,7950,-900,0,PASSED}};
+        input.key=true;run_ms(5100);input.key=false;journal.due=t+1000;
+        for(unsigned i=0;i<sizeof run/sizeof *run;i++){
+            supply.status=0;supply.bat=8000;supply.ibat=-60;run_ms(1000);
+            uint64_t due=journal.due;
+            assert(begin_test());run_ms(40);assert(view.testing&&!view.ready&&saved.pack_test==FAILED);
+            supply.bat=run[i].load;supply.ibat=run[i].ibat;run_ms(1000);
+            supply.bat=run[i].after;supply.ibat=-60;supply.status=run[i].mains;run_ms(2500);
+            assert(!view.testing&&journal.pack_test==run[i].result&&view.tested==run[i].result);
+            assert(run[i].result==PASSED&&!run[i].mains?view.days==30&&journal.due>due:journal.due==due);
+            supply.status=9;supply.bat=8000;run_ms(7000);
+            request(ARM_AWAY);run_ms(20);
+            assert(run[i].result==PASSED?view.mode==EXITING:view.mode==OFF&&view.refusal==3);
+            assert(power.budget.charge==(run[i].result==PASSED));
+            request(DISARM);run_ms(100);input.key=true;run_ms(5100);input.key=false;run_ms(40);
+        }
+        supply.bat=2500;run_ms(200);assert(journal.pack_test==UNTESTED);
+        supply.bat=8000;run_ms(6000);assert(power.budget.charge&&power.budget.slow&&!view.ready);break;}
+    case 60:
+        // Nothing saved yet. Setup stays open, also without a battery test or supply.
+        settings=(Settings){0};input.key=true;run_ms(5100);input.key=false;assert(view.setup);
+        run_ms(7200000);assert(view.setup&&!resets);break;
+    case 62:{
+        // The relay of a detector without power can also stay closed.
+        supply.status=0;run_ms(1000);run_ms(900000);request(ARM_AWAY);run_ms(1200);
+        assert(view.mode==AWAY&&view.bypass==4&&view.lines[2]==CLOSED);break;}
+    case 63:
+        // A battery that collapses in its test stays failed until it is changed.
+        settings.sag_mv=500;settings.recovery_mv=100;input.key=true;run_ms(5100);
+        supply.status=0;run_ms(1000);assert(begin_test());run_ms(40);
+        supply.bat=5900;run_ms(4000);assert(journal.pack_test==FAILED);
+        supply.bat=8000;run_ms(1000);assert(view.tested==FAILED&&!view.ready);
+        supply.status=9;supply.bat=2500;run_ms(1000);assert(view.tested==UNTESTED);break;
+    case 61:
+        arm();trip();supply.status=0;supply.sys=5700;run_ms(40000);assert(!view.bell&&saved.floor);
         reboot(argv);break;
 #endif
     default:abort();

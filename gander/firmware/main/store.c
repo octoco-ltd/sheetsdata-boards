@@ -109,8 +109,8 @@ void checkpoint(Journal *j)
 static bool valid(const Journal *j)
 {
     for (int i = 0; i < j->count && i < QUEUE_SIZE; ++i)
-        if (j->events[i].reason > ALIVE || j->events[i].mode > ALARM) return false;
-    return j->panel.mode <= ALARM && j->panel.spent <= 15 &&
+        if (j->events[i].reason > DUE || j->events[i].mode > ALARM) return false;
+    return j->panel.mode <= ALARM && j->panel.spent <= 15 && j->pack_test <= FAILED &&
            j->head < QUEUE_SIZE && j->count <= QUEUE_SIZE && j->revision != UINT32_MAX;
 }
 
@@ -140,6 +140,8 @@ bool store_init(Journal *j)
     cached = settings;
     settings_crc = esp_crc32_le(0, (uint8_t *)&cached, sizeof cached);
     bool found = read_data("guard2", j, sizeof *j, &empty);
+    if (!found && !empty)
+        found = read_data("guard2", j, offsetof(Journal, due), &empty);
     if (!found && !empty)
         found = read_data("guard2", j, offsetof(Journal, last_edge), &empty);
     if (!found && empty) {

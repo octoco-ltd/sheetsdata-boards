@@ -1,31 +1,130 @@
-Case for Fern, the plant monitor, board revision B
-https://sheetsdata.com/blog/astra-designs-a-plant-monitor
+Case for Fern, the plant monitor, board revision C
+https://sheetsdata.com/blog/astra-designs-a-plant-monitor (if that page still shows an older
+revision, go by the files in this folder)
 
-A design example, not printed yet. AI can make mistakes: use it at your own risk (LICENSE.txt).
+PRINT (PETG, 0.4 mm nozzle, 0.2 mm layers, no supports; the files lie the way they are printed)
+  All of it takes about five hours and 50 g of PETG. The slicer may warn of long bridges or advise
+  supports for front.stl: leave them out.
+  plate.stl    Print this one first and try your soil probe in it.
+  back.stl     The SheetsData mark is pressed into the middle of its outside.
+  front.stl    In white or another light colour: the red light shines through it.
+  leaf.stl     Goes with the front, in green, if your printer can change the filament: load both
+               as one object with two parts. Otherwise leave it out and fill the leaf with paint.
+               Scrape off loose threads in it first.
+  window.stl   In clear filament. It is the light sensor's window.
+  button.stl   In soft TPU, Shore 95A or softer. A hard plastic would not bend far enough.
+               fit.py works the force out from the skin's size, the stiffness of TPU and
+               the switch's datasheet: it takes 3 to 4 N to press, and up to 11.5 N with a
+               stiff TPU when every tolerance adds up. If your first one is too stiff,
+               print it again in a softer TPU.
 
-PRINT (the files in print/ lie the way they are printed), PETG, 0.2 mm layers, no supports
-  plate.stl    print this one first and try your soil probe in it
-  back.stl
-  front.stl
-  leaf.stl     together with the front, in green; or leave it out and fill the leaf with paint
-  window.stl   clear plastic: the light sensor's window and the light guide
-
-YOU ALSO NEED
-  2 screws M2 x 10
-  a soil probe DFRobot SEN0193 (98 x 23 mm) with its cable
-  a protected lithium pack, size 503450, 1000 mAh, with the plug named in DESIGN.md
-  thin foam or double-sided tape for the battery
+BUY
+  The board, with its parts on it. hardware/README.md says how to order it.
+  Soil probe DFRobot SEN0193, 98 x 23 mm. Some copies look the same but have a timer chip marked
+    NE555, which needs 4.5 V, more than the battery gives. The case holds the probe by the two
+    notches in its sides, so a copy without them does not fit. DFRobot's waterproof probe SEN0308
+    is wider and does not fit either.
+    Its own cable comes in the same bag and fits as it is: nothing to cut or to crimp.
+  Thermistor TDK B57861S0103F040: 10 kilohm, B 3988, a bead with two thin insulated wires. Any
+    10 kilohm bead with B 3950 to 3990 and insulated wires of 4 cm or more will do. Fern doesn't
+    charge without it.
+  Lithium pack with its own protection circuit, size 503450, 1000 mAh, at most 53 x 34.5 x 5.5 mm,
+    good for 1 A, with a two-pin plug of the JST PH type (2.0 mm). Search for "503450 PH 2.0 PCM".
+    If the page doesn't say how much current it may give, ask the seller.
+  1 machine screw M2 x 6 for the board. It cuts its own thread in the plastic. The case itself clips
+    together.
+  Clear flexible glue, such as B-7000. Superglue would fog the window.
+  Clear polyurethane varnish and a small brush.
+  Double-sided tape, at most 0.3 mm thick, and 12 cm of thin ribbon, about 10 mm wide.
+  6.3 mm of clear 1.75 mm filament, which brings the light to the front.
+  A silicone dust plug for the USB-C port, with a tab to pull it out. Its head may be at most
+    13 x 6.5 mm. It keeps splashes out while you don't charge.
+  Filament: about 50 g of PETG in the colours you like, a little soft TPU for the button, and green
+    PETG or green paint for the leaf.
+  Have ready: a soldering iron and solder, for the thermistor's two wires and for the three pins of
+    SOIL if your board came without them, a multimeter, a USB-C data cable and a small screwdriver.
 
 BUILD
-  1. Glue the window and the light guide into the front.
-  2. Lay the battery in the back, on foam, and lead its wires up at the right.
-  3. Lay the plate on it. Put the board on the plate's two pins.
-  4. Check with a meter that plus is on the side marked +. Then plug in battery and probe.
-  5. Press the probe into the plate: its two notches sit on the two ribs.
-  6. Hook the front in at the lower edge, tilt it shut, turn the two screws in from behind.
+  1. Seal the probe. Brush varnish on the cut edges all round the blade, and over the small parts
+     above the white line. Keep it out of the socket. Two coats, then let them dry well. Bare
+     edges soak up water.
+  2. Solder the thermistor into the two holes marked TEMP, from the front. Either way round is
+     right. Cut off what stands out behind the board.
+  3. Check the battery's plug with a meter: plus has to be on the side marked + on the board. Packs
+     have no standard, so it may be the other way round. Then buy another pack, or swap the two
+     contacts in the plug: lift one small plastic tongue, pull that contact out and wrap it in tape
+     before you touch the other. The two must never touch each other, and never cut both wires at
+     once.
+     Load the firmware now, with the board on the table, because you need the button and the
+     battery's plug for it. firmware/README.md has the steps. Write down the setup password it
+     shows. Then unplug USB and the battery, plug the battery in again and tap WAKE. Two red
+     flashes mean that it runs. Unplug the battery.
+  4. Glue the window and the button into the front, from outside, with a closed ring of glue: it
+     keeps the water out. The button's three feet centre it in its hole, with up to 0.3 mm of
+     play: keep it in the middle. Wipe off any glue that comes out towards the spot where the light
+     shines through, to the right of it. Glue the piece of clear filament into the small tube on the
+     inside. When the glue is dry, press the button. It should give way and come back.
+  5. Lay the ribbon across the battery's place in the back, so that you can pull the battery out
+     later. Fix the battery with the thin tape, not with foam: it needs room to swell. Its wires
+     leave at the right.
+  6. Lay the plate over the battery and bring the wires up through the larger hole. Put the board
+     in with its USB port against the left wall, on the plate's two pins, and fix it with the screw
+     at the upper left.
+  7. Push the thermistor's bead through the smaller hole in the plate, until it lies flat on the
+     battery. Hold it there with a drop of the clear glue, and let it dry. It measures how warm the
+     battery is. Its wires must not be squeezed anywhere.
+  8. Press the probe into the plate: its two notches sit on the two ribs. Push the white plug of its
+     cable into the probe, and the black one onto the three pins marked SOIL: black wire to G, red
+     to V, blue to S. Fold the rest of the cable up and lay it into the corner at the upper right,
+     behind the small wall. It has to stay there, because near the radio it weakens the signal.
+     With USB unplugged, plug in the battery.
+  9. Before you close it, hold WAKE for 5 seconds to open the setup page (firmware/README.md) and
+     press Dry once with the probe in the air and once with your hand round the blade. The second
+     number has to be clearly lower. If it hardly moves, turn the black plug round. Then press
+     Cancel, so that these two numbers are not kept.
+  10. Hook the front in at the lower edge, tilt it shut, and press at the top, left and right, until
+     both clips click. No wire may lie on the edge. Put the dust plug into the USB port.
+  11. Draw a line on the blade 15 mm below the case. That is how deep it goes in: about 57 mm.
 
 USE
-  Push right above the probe, not at the other corner.
-  Water the soil, not the head. Pull Fern out of the pot to charge it: the plug is underneath.
+  Push at the small triangle on top, which is right above the probe, and stop at your line. The
+  case has to stay 15 mm above the soil, because the openings for air and water are underneath.
+  Make a hole with a stick first if the soil is firm. Water slowly, so that no water stands under
+  Fern.
+  Turn the front to the window, because that is where the light sensor looks.
+  Now set the dry and the wet mark (firmware/README.md).
+  Drips and splashes run off the roof, and what gets behind the front's edge runs out at the
+  bottom. Fern is not waterproof: do not rinse it, and do not leave it in the rain.
+  Do not leave it in hot sun behind glass, because of the battery.
 
-step/ has the parts for CAD. case.py is the source (CadQuery).
+CHARGE, about every three months
+  Fern stays in its pot. Dry the left side if it is wet, take the dust plug out and plug in a USB-C
+  cable. Any USB port or charger will do: Fern never takes more than 100 mA. Let the cable hang
+  lower than the port, so that no drop runs along it into Fern, and don't water while it charges.
+  One night is usually enough. Fern charges only while the battery is between about 3 and 39
+  degrees C. Put the dust plug back in afterwards.
+  The red light is on while it charges. If it is still on after a day in a normal room, look at the
+  thermistor: a bad joint at TEMP or a broken wire stops the charge, and the light stays on.
+  Charge it where you would notice if something went wrong, as with anything that has a lithium
+  battery.
+
+  Above the port is a small hole with a gutter under it. Water leaves there, so leave it open.
+
+OPEN
+  Unplug USB. Put a coin (up to 2.3 mm thick) or a flat screwdriver into the slot in the right side
+  and twist it until that corner comes loose, then lift the front at the top.
+
+  To change the battery, leave USB unplugged and take out what lies above it, in this order:
+  a. Unplug the battery and the black plug, and lift the probe out with its cable.
+  b. Roll the thermistor's bead off the battery with a fingernail or a wooden stick. The glue stays
+     soft. Use nothing of metal and nothing sharp near the battery.
+  c. Take out the screw and lift out the board, then the plate.
+  d. Pull the battery out with the ribbon. Don't bend it and don't lever it up.
+  Check the new battery's plus with a meter, and put everything back as in steps 5 to 10.
+  If a battery is swollen, do not use it any more; hand it in where they take old batteries.
+
+fern.step is the whole Fern for CAD: case, board, battery and probe. step/ has the printed parts
+one by one, and board.step is the board. case.py is the source (CadQuery), and fit.py checks that
+everything fits: python case.py --fit (it also needs trimesh, manifold3d, scipy and rtree).
+python case.py --whole makes fern.step. font/ has Liberation Sans Bold, the free font of the name
+on the front (SIL Open Font License, OFL.txt).

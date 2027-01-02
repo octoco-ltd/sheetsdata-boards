@@ -29,7 +29,7 @@ entities = {
     "low": ("Battery low", "battery", None),
     "usb": ("USB power", "plug", None),
 }
-assert len(records) == 16
+assert len(records) == 19
 state = "fern/aabbccdd03af/state"
 device = "fern_aabbccdd03af"
 for (key, (name, kind, unit)), (topic, cfg) in zip(entities.items(), records):
@@ -37,7 +37,7 @@ for (key, (name, kind, unit)), (topic, cfg) in zip(entities.items(), records):
     uid = f"{device}_{key}"
     assert topic == f"homeassistant/{component}/{uid}/config"
     expected = dict(name=name, unique_id=uid, state_topic=state, device_class=kind, qos=1, expire_after=9000,
-                    device=dict(identifiers=[device], name='Pot "A" \\ south', model="Fern Rev B"))
+                    device=dict(identifiers=[device], name='Pot "A" \\ south', model="Fern Rev C"))
     if unit:
         expected.update(unit_of_measurement=unit, state_class="measurement",
                         value_template="{{ value_json." + key + " }}")
@@ -59,11 +59,16 @@ bright = dict(quarter, lux=None, als_raw=50000, als_gain=.125,
 usb = dict(normal, ts=1800000000, soil_pct=None, soil_mv=250, temp_c=None, rh_pct=None,
            lux=None, als_raw=65535, bat_mv=4100, bat_pct=None, usb=True, rssi_dbm=None,
            flags=["uncalibrated", "probe_unstable", "air_inhibit", "light_sat"])
+# On USB a percentage under 5 may come from a probe in the air. A wet one is real.
+beside = dict(normal, ts=1800000900, soil_pct=None, soil_mv=1450, temp_c=None, rh_pct=None,
+              bat_mv=4150, bat_pct=None, usb=True, flags=["air_inhibit"])
+potted = dict(beside, soil_pct=54, soil_mv=870)
+dry = dict(beside, soil_pct=3, bat_mv=3850, bat_pct=50, usb=False)
 failed = dict(normal, soil_pct=None, soil_mv=None, temp_c=None, rh_pct=None, lux=None,
               als_raw=None, als_gain=None, bat_mv=None, bat_pct=None, rssi_dbm=None,
               flags=["no_time", "probe_error", "air_error", "light_error"])
-for (topic, sample), expected in zip(records[10:], [normal, quarter, full, bright, usb, failed]):
+for (topic, sample), expected in zip(records[10:], [normal, quarter, full, bright, usb, beside, potted, dry, failed]):
     assert topic == state and sample == expected, sample
     for key, value in expected.items():
         assert type(sample[key]) is type(value), key
-print("Checked all fields of 10 discovery messages and 6 states.")
+print("Checked all fields of 10 discovery messages and 9 states.")

@@ -1,86 +1,51 @@
 # The current through Fern, awake and asleep
 
-SheetsData's own solver worked out how the current of the battery spreads through the copper of Fern, our plant
-monitor, on the way there and back, while Fern is awake and while it sleeps. It worked from the files a factory gets
-for the board. The picture with the button shows what it found: https://sheetsdata.com/blog/astra-designs-a-plant-monitor
+How the battery's current gets through the copper of Fern, revision C, on the way there and back. It is calculated from
+the KiCad board with the open [board solvers](https://github.com/octoco-ltd/board-solvers). The question and the answers
+are in [hardware/solver/](../hardware/solver), so you can ask again or change something. The board is a design example and
+hasn't been built yet. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
 
-It is the same solver as for our fan controller and our CO2 light. The board is a design example and hasn't been built
-yet. AI can make mistakes: use these results at your own risk ([LICENSE.txt](../../LICENSE.txt)).
+The page https://sheetsdata.com/blog/astra-designs-a-plant-monitor has a picture of the current that you can play with.
 
 ## What flows
 
-One report, as the design notes estimate it. This is what plays on the page, in real time:
+One report, as the design notes estimate it:
 
 | Fern | Seconds | Current | Out of the battery |
 |---|---|---|---|
-| starts and reads its sensors | 0.80 | 35 mA | 28 mA·s |
+| starts and reads its sensors | 0.56 | 35 mA | 20 mA·s |
 | is on the Wi-Fi | 1.25 | 100 mA | 125 mA·s |
 | sends, in short bursts | 0.10 | 345 mA | 34.5 mA·s |
 | flashes its light once | 0.05 | 30 mA | 1.5 mA·s |
-| **awake, together** | **2.20** | | **189 mA·s** |
-| sleeps | the rest of 15 minutes | 0.06 mA | 54 mA·s |
+| **awake, together** | **1.96** | | **181 mA·s** |
+| sleeps | the rest of 15 minutes | 0.064 mA | 58 mA·s |
 
-The page has one picture of Fern awake and one of Fern asleep, and only makes them stronger or weaker as the current
-changes.
+One report costs as much as 47 minutes of sleep. With 700 mAh to spend, the battery lasts
+700 / (24 x (0.064 + 181 / seconds between two reports)) days. The 15 minutes are fixed in the firmware. The other rows
+show what another interval would do to the battery:
 
-One report costs as much as 189 / 0.06 = 3,150 seconds of sleep, which is 52 minutes. With 700 mAh to spend, the
-battery lasts 700 / (24 x (0.06 + 189 / seconds between two reports)) days. The 15 minutes are fixed in the firmware. The
-other rows show what another interval would do to the battery:
-
-| A report every | The battery lasts | Of it spent asleep |
-|---|---|---|
-| 1 minute | 9 days | 2 % |
-| 5 minutes | 42 days | 9 % |
-| 15 minutes | 108 days | 22 % |
-| 30 minutes | 177 days | 36 % |
-| 60 minutes | 259 days | 53 % |
-
-Asleep, the current goes many small ways (uA, from the design notes at 4.2 V):
-
-| Way | Current |
+| A report every | The battery lasts |
 |---|---|
-| R17 and Q2, which let the battery in only the right way round | 8.9 |
-| R18, which switches Q2 | 4.2 |
-| R15 and R16, which halve the battery's voltage for measuring | 2.1 |
-| the radio module | 5 |
-| the regulator U3 for itself | 4.1 |
-| the charger U2 | 2 |
-| the diode D3 | 2 |
-| the sensors for air and light | 1.5 |
-| **together** | **29.8** |
+| 1 minute | 9 days |
+| 5 minutes | 44 days |
+| 15 minutes | 110 days |
+| 30 minutes | 177 days |
+| 60 minutes | 255 days |
 
-## How we checked it
+## What the copper takes
 
-**Against formulas.** A strip of 30 x 2 mm comes out right to 0.01 %, and 1.0 % too high when it is turned by 30 or 45
-degrees. A round plate with the current entering in the middle is right to 0.01 %.
+While Fern sends, at 345 mA, 10 mV get lost between the battery's plug and the radio, there and back. In revision B it
+was 20 mV. The parts on the way take more: Q1 29 mV and the regulator at least 100 mV.
 
-**Against itself.** No current gets lost: what enters at a pin crosses its edge in full, to six digits. Swapping the
-pin where the current enters with the pin where the voltage is read changes nothing, as it should be. Working the
-whole board out again from the start, for Fern awake and for Fern asleep, gives the same result as the page, to the
-last digit shown here.
-
-**Against a second solver.** It was written separately and reads the KiCad board instead of the files a factory gets.
-This is the voltage lost in the copper at 345 mA:
-
-| Way | Our solver | Second solver | Apart |
-|---|---|---|---|
-| RAW, from the battery's plug to Q1 | 1.239 mV | 1.214 mV | 2.0 % |
-| BAT, from Q1 to the regulator | 8.240 mV | 8.100 mV | 1.7 % |
-| 3.3 V, from the regulator to the module | 9.276 mV | 9.066 mV | 2.3 % |
-| ground, from the module to the plug | 1.002 mV | 1.002 mV | 0.0 % |
-
-On the tracks ours come out a little high, as the turned strip does above.
+| Way | Lost in the copper at 345 mA |
+|---|---|
+| RAW, from the battery's plug to Q1 | 0.6 mV |
+| BAT, from Q1 to the regulator | 3.2 mV |
+| 3.3 V, from the regulator to the module | 5.3 mV |
+| ground, from the module to the plug | 0.7 mV |
 
 ## What is simplified
 
-- The seconds and the currents awake are the design's assumptions. A real Wi-Fi can take longer.
-- When the bursts come is made up. Only their sum, 0.10 seconds, is in the design notes. We show two.
-- Awake, all current is drawn into the radio module. In truth a little of it goes to the sensors, the soil probe and the light.
-  300 of the 345 mA leave the module through the large pad underneath it and 45 mA through its ground pin. That split is a guess.
-- The design counts 60 uA asleep. 30 of them are a reserve for the battery, the flash and leakage. They have no place on the
-  board, so the picture shows the other 30.
-- Fern asleep is drawn 5,000 times as strong as Fern awake, and everything 8 times as strong as in our picture of the fan
-  controller, or the board would look dark.
-- Copper is 35 um thick, at 20 degrees C. The wall of a via is 18 um thick.
-- Current enters and leaves each part evenly over its pads. The faint lines through the parts and the wires of the battery are
-  only drawn, not calculated. The two sides of the board are drawn as one.
+- The seconds and the currents are the design's assumptions. A real Wi-Fi can take longer.
+- All current is drawn into the radio module. In truth a little of it goes to the sensors, the soil probe and the light.
+- Copper is 35 µm thick, at 20 °C. The wall of a via is 18 µm thick.

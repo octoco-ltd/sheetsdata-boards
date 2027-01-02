@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/select.h>   // FD_SETSIZE, which lwip/sockets.h gives web.c on the board
 #include <sys/socket.h>
 
 enum { ESP_OK, ESP_FAIL, HTTP_GET, HTTP_POST, HTTPD_SOCK_ERR_FAIL=-1 };
@@ -16,7 +17,8 @@ typedef struct { const char *uri; int method; int (*handler)(httpd_req_t*); } ht
 #define mbedtls_platform_zeroize(x,n) memset(x,0,n)
 static httpd_config_t config;
 static httpd_uri_t routes[3];
-static unsigned count, closed, requests, reads;
+static unsigned count, closed, requests, reads, hashes, restarts;
+static Settings written;
 static int (*receive)(int,int,char*,size_t,int);
 static const char *address="10.0.0.2", *host="10.0.0.2", *marker="1", *data;
 static uint64_t now;
@@ -33,12 +35,14 @@ Action authenticate(char *body,uint32_t sender){
 }
 bool begin_test(void){return false;}
 bool read_history(Event *e){return false;}
-bool hash_code(Settings *s,const char *c){return false;}
+bool hash_code(Settings *s,const char *c){++hashes;memset(s->hash,*c,sizeof s->hash);return true;}
 uint32_t committed(void){return 1;}
-bool write_data(const char *k,const void *p,size_t n){assert(false);return false;}
+bool write_data(const char *k,const void *p,size_t n){
+    assert(!strcmp(k,"settings1")&&n==sizeof written);memcpy(&written,p,n);return true;
+}
 void service_error(void){assert(false);}
 void pause_ms(unsigned ms){}
-void esp_restart(void){assert(false);}
+void esp_restart(void){++restarts;}
 int httpd_start(int *server,httpd_config_t *c){*server=1;config=*c;return ESP_OK;}
 int httpd_register_uri_handler(int h,const httpd_uri_t *r){routes[count++]=*r;return ESP_OK;}
 int httpd_get_client_list(int h,size_t *n,int *fds){assert(*n==3);*n=1;fds[0]=5;return ESP_OK;}
@@ -89,6 +93,19 @@ int main(void){
     marker=NULL;reads=0;assert(call(2,"usb-on")==404&&!reads&&!requests);
     marker="0";assert(call(2,"usb-on")==404&&!reads&&!requests);
     marker="1";assert(!call(2,"usb-on")&&requests==1);
+    assert(!call(2,"settings")&&!strcmp(output,"[]"));
+#define REST "ZA\n30\n20\n500\n0\n500\n100\n0\nDoor\n1\n0\n1\n0\n" \
+    "\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n\n0\n0\n0\n0\n"
+    call(2,"home\n\nbroker\n1883\n\n\n246813\n" REST);assert(!restarts); // the first time needs a password
+    call(2,"home\nabcdefgh\nbroker\n1883\n\n\n246813\n" REST);
+    assert(restarts==1&&hashes==1&&!strcmp(written.wifi,"abcdefgh")&&written.hash[0]=='2');
+    settings=written;
+    assert(!call(2,"settings")&&strstr(output,"[\"home\",\"\",\"broker\",1883,")&&!strstr(output,"abcdefgh"));
+    call(2,"home\n\nother\n1883\n\n\n\n" REST);
+    assert(restarts==2&&hashes==1&&!strcmp(written.host,"other")&&!strcmp(written.wifi,"abcdefgh")&&written.hash[0]=='2');
+    state.mode=ALARM;call(2,"settings");assert(strstr(output,"Refused"));state.mode=OFF;
+    address=host="10.0.0.2";call(2,"settings");assert(strstr(output,"Refused")); // never on the home network
+    address=host="192.168.4.1";
     state.setup=false;assert(call(2,"usb-on")==404&&requests==1);
-    puts("HTTP session expiry, local setup, marker and state access checked");
+    puts("HTTP session expiry, local setup, marker, stored settings and state access checked");
 }

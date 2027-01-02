@@ -1,5 +1,6 @@
-base: 15.47 g, 1h 1m 5s, slicer's warnings: none
-body: 9.87 g, 43m 22s, slicer's warnings: none
-light-ring: 1.56 g, 9m 13s, slicer's warnings: none
-lid: 3.88 g, 12m 56s, slicer's warnings: none
-whole plate (air-dial-case.3mf): 30.75 g, 2h 6m 22s, slicer's warnings: none
+Sliced with PrusaSlicer 2.7.2 and print-settings.ini (PETG, 0.2 mm layers, no supports): a calculation, nothing was printed.
+base: 13.55 g, 55m 36s, slicer's warnings: none
+body: 15.12 g, 1h 1m 49s, slicer's warnings: none
+light-ring: 1.67 g, 11m 26s, slicer's warnings: none
+lid: 3.56 g, 16m 15s, slicer's warnings: thin fragile part, long bridging extrusions (the two springs and the flat bridge; both are meant to be like that)
+whole plate (co2-light-rev-0.7-case.3mf): 33.87 g, 2h 25m 12s, slicer's warnings: the same two, for the lid

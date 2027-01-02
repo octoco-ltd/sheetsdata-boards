@@ -56,8 +56,7 @@ bool setup_key(char key[17])
     return true;
 }
 
-int corrected_mv(int mv)
+int corrected_mv(int pin)
 {
-    if (low < 3300 || low > 3700 || high < 4000 || high > 4400) return mv;
-    return 3500 + (mv - low) * 700 / (high - low);
+    return pack_mv(pin, low, high);
 }

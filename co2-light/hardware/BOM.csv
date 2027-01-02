@@ -1,0 +1,32 @@
+Designator,Quantity,Comment,Manufacturer Part Number,Manufacturer,LCSC Part #,Footprint
+C1,1,Capacitor 2.2 uF 25 V X5R,GRM188R61E225KA12D,Murata,C77047,0603
+"C2,C3,C7,C9,C11,C13,C17,C19,C21,C22,C23,C24,C25,C26,C27,C28,C29,C30,C31,C32,C33,C34,C35,C36,C37,C38,C39,C40,C41,C43,C45,C46",32,Capacitor 100 nF 50 V X7R,CC0402KRX7R9BB104,Yageo,C131394,0402
+"C4,C16,C20",3,Capacitor 22 uF 25 V X5R,CL21A226MAYNNNE,Samsung,C602037,0805
+"C5,C6",2,Capacitor 4.7 uF 25 V X5R,GRM188R61E475KE11D,Murata,C90057,0603
+"C8,C18",2,Capacitor 1 uF 25 V X5R,CC0603KRX5R8BB105,Yageo,C14664,0603
+"C10,C12,C14,C15",4,Capacitor 10 uF 10 V X5R,CL10A106KP8NNNC,Samsung,C19702,0603
+C44,1,"Capacitor 100 uF 6.3 V polymer, 35 mohm",6TPE100MAZB,Panasonic,C79109,B2
+"D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13,D14,D15,D16,D17,D18,D19,D20,D21",21,"Addressable RGB light, 5 mA per colour",SK6805-EC20,OPSCO,C2890036,2.0 x 2.0 mm
+"D23,D24",2,"ESD clamp, 5 V, both ways","PESD5V0S1BL,315",Nexperia,C84374,SOD-882
+F1,1,"Resettable fuse 1.5 A, 8 V",1206L150THWR,Littelfuse,C118413,1206
+J1,1,"USB-C connector, USB 2.0",USB4105-GF-A-120,GCT,C5184243,USB-C 16 contacts
+L1,1,Inductor 10 uH,SWPA4030S100MT,Sunlord,C38117,4 x 4 mm
+R1,1,Resistor 1 ohm 1 % 0.5 W pulse-proof,CRCW08051R00FKEAHP,Vishay,C313850,0805
+R2,1,Resistor 26.1 kohm 1 %,RC0402FR-0726K1L,Yageo,C155697,0402
+"R3,R4,R13,R14",4,Resistor 5.1 kohm 1 %,RC0402FR-075K1L,Yageo,C105872,0402
+"R5,R6",2,Resistor 22 ohm 1 %,RC0402FR-0722RL,Yageo,C114765,0402
+R7,1,Resistor 69.8 kohm 1 %,ERJ2RKF6982X,Panasonic,C2077107,0402
+R8,1,Resistor 22.1 kohm 1 %,RC0402FR-0722K1L,Yageo,C163478,0402
+R9,1,Resistor 210 kohm 1 %,RC0402FR-07210KL,Yageo,C273331,0402
+"R10,R11,R15,R16,R17,R18,R20,R22",8,Resistor 10 kohm 1 %,RC0402FR-0710KL,Yageo,C60490,0402
+"R12,R21,R23",3,Resistor 470 ohm 1 %,RC0402FR-07470RL,Yageo,C114877,0402
+"R24,R25",2,Resistor 47 kohm 1 %,RC0402FR-0747KL,Yageo,C93943,0402
+SW1,1,Button,B3U-1000P,Omron (now Aratas),C231329,3.0 x 2.5 mm
+U1,1,Wi-Fi 6 and Bluetooth module with antenna,ESP32-C6-MINI-1-N4,Espressif,C5736265,module 13.2 x 16.6 mm
+U2,1,"CO2, temperature and humidity sensor",SCD41-D-R2,Sensirion,C3659294,LGA 10.1 x 10.1 mm
+U3,1,"3.3 V switching regulator, 4-36 V in, 1 A",LMR54410DBVR,Texas Instruments,C3200265,SOT-23-6
+U4,1,"3.3 V low-noise regulator, 300 mA, on = high",TPS7A2033PDBVR,Texas Instruments,C2862740,SOT-23-5
+"U5,U8",2,"Supply switch with adjustable current limit, on = high",TPS2553DBVR,Texas Instruments,C55266,SOT-23-6
+U6,1,"Buffer, 3.3 V in, output at its supply voltage",SN74LV1T34DBVR,Texas Instruments,C100024,SOT-23-5
+U7,1,ESD protection for USB 2.0,USBLC6-2SC6,STMicroelectronics,C7519,SOT-23-6
+U9,1,"Reset chip, 2.93 V, open drain",APX803S-29SA-7,Diodes Incorporated,C143831,SOT-23

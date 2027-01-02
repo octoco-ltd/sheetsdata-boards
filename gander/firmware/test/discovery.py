@@ -6,7 +6,7 @@ from jinja2 import Environment, StrictUndefined
 
 lines = Path(sys.argv[1]).read_text().splitlines()
 records = list(map(json.loads, lines[2:22]))
-states = list(map(json.loads, lines[35:]))
+states = list(map(json.loads, lines[36:]))
 assert len(states)==7
 env = Environment(undefined=StrictUndefined)
 for cfg in records:

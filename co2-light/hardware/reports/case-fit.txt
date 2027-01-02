@@ -1,16 +1,94 @@
-board with parts: x -31.0 to 31.0, y -30.6 to 31.5, z 6.1 to 15.7
-ok   base       in 1 piece, 12.2 cm3, overlap with the board 0.00 mm3, nearest part 0.41 mm away (x 0.0, y 0.0)
-ok   body       in 1 piece, 7.8 cm3, overlap with the board 0.00 mm3, nearest part 0.81 mm away (x -19.7, y -17.2)
-ok   light ring in 1 piece, 1.2 cm3, overlap with the board 0.00 mm3, nearest part 0.44 mm away (x 20.9, y -15.7)
-ok   lid        in 1 piece, 3.0 cm3, overlap with the board 0.00 mm3, nearest part 0.10 mm away (x 0.0, y 15.0)
-ok   base against body: overlap 0.00 mm3
-ok   base against light ring: overlap 0.00 mm3
-ok   base against lid: overlap 0.00 mm3
-ok   body against light ring: overlap 0.00 mm3
-ok   body against lid: overlap 0.00 mm3
-ok   light ring against lid: overlap 0.00 mm3
-ok   lid pressed 0.6 mm at the back, against the body: overlap 0.02 mm3
-ok   lid pressed 1.0 mm at the back, against the body: overlap 0.29 mm3
-spring finger (estimate): 0.1 mm above the switch, about 6.9 N/mm in PETG; the switch clicks at 1.5 N, after 0.47 mm of travel at the finger; the lid can go 1.0 mm. So the finger may sit up to 0.47 mm too low before it holds the switch down, or 0.53 mm too high before it misses it
-air-dial-case.step and four STL files written, each lying as it prints
-problems: 0
+ok    base: one valid, watertight solid, 10.7 cm3, about 14 g of PETG
+ok    body: one valid, watertight solid, 12.0 cm3, about 15 g of PETG
+ok    light ring: one valid, watertight solid, 1.3 cm3, about 2 g of PETG
+ok    lid: one valid, watertight solid, 2.8 cm3, about 4 g of PETG
+ok    board: 337 solids read, 5.11 cm3
+ok    board: lies in the case, 62.0 x 56.2 mm, as geometry.py says
+ok    board: its four screw holes are where the posts are
+
+-- put together --
+ok    all pairs of parts compared: nothing shares space with anything else
+ok    smallest distance lid to body: 0.06 mm
+ok    smallest distance light ring to body: 0.09 mm
+ok    smallest distance light ring to board: 0.28 mm
+ok    smallest distance base to body: 0.00 mm
+ok    smallest distance from a support in the base to a part under the board, or a screw: 0.77 mm
+ok    smallest distance from the rest of the base to the board and its parts: 0.41 mm
+ok    the antenna has 0.55 mm to the nearest wall
+ok    board 1.44 mm thick: 4.56 mm of thread in the posts; pressed down, it rests on the supports after 0.37 mm; the collar would reach the sensor after 0.60 mm
+ok    board 1.60 mm thick: 4.40 mm of thread in the posts; pressed down, it rests on the supports after 0.21 mm; the collar would reach the sensor after 0.44 mm
+ok    board 1.76 mm thick: 4.24 mm of thread in the posts; pressed down, it rests on the supports after 0.05 mm; the collar would reach the sensor after 0.28 mm
+
+-- way in, in steps of 0.25 mm --
+ok    lid goes in straight from below, past body: touches nothing
+ok    light ring goes in straight from below, past body and lid: touches nothing
+ok    board goes in straight from below, past body and light ring and lid: touches nothing
+ok    the lid goes in one way round only: turned by 10 to 355 degrees, and pushed 0.5 mm to any side, it stops at the posts
+ok    a screwdriver 4.4 mm wide reaches the four screws from below
+ok    the base goes on straight from below: only the hooks touch
+ok    shifted and turned as far as skirt and key let it, the base never touches the sensor or anything else on the board
+ok    the skirt guides the base over the last 8.8 mm, the key over 8.2 mm; the collar meets the sensor only 5.1 mm before the end
+ok    the largest USB-C plug (12.35 x 6.5 mm) goes in with 0.9 mm to spare at its sides, 0.4 mm above and below
+ok    a stiff cable: the largest plug can lean 10.0 degrees sideways and 5.0 degrees up or down before it touches the case
+ok    between the slot for the coin and the opening for the plug 3.6 mm of wall are left
+
+-- light, lettering, mark --
+ok    21 lights found in the board's file
+ok    light: of 262500 straight lines from the lights in all directions, 0 leave the case without meeting the light ring or a wall
+ok    light: of 420000 straight lines from the lights close to the board, where the gaps are, 6 leave the case without meeting the light ring or a wall, 6 of them at the back
+ok    scale: 25 marks, figures and letters, no groove narrower than 0.5 mm
+ok    scale: no wall between the grooves, or from a groove to an edge, is thinner than 0.4 mm, one line of the nozzle
+ok    mark: sunk over 70.2 mm2, as its drawing says (70.2)
+ok    mark: 10.0 x 10.0 mm
+ok    mark: 1.6 mm of floor is left above it (1.2 mm at least)
+ok    mark: 1.8 mm to the nearest other edge in the underside
+ok    mark: no support stands on the thin floor above it; the nearest is 2.9 mm away
+
+-- base: snaps --
+ok    snap arms: 17 mm long, 1.6 mm thick, 10.6 times as long as thick, root rounded with 0.8 mm; they bend in the plane of the layers
+ok    base on, as drawn: the arms give way by 1.00 mm, strain 0.83 % (1.5 % allowed); all four together 13 N to push on, 22 N to pull off
+ok       closed: the arms are relaxed (bent by 0.00 mm)
+ok       somebody lifts the light by its upper half beside the USB socket: it holds up to 11 N
+ok    base on, worst: pushed towards the hook until skirt and wall touch: the arms give way by 1.30 mm, strain 1.08 % (1.5 % allowed); all four together 17 N to push on, 29 N to pull off
+ok       closed: the arms are relaxed (bent by 0.05 mm)
+ok       somebody lifts the light by its upper half beside the USB socket: it holds up to 14 N
+ok    hooks reach 0.80 mm under their bars, 0.55 mm when the base is pushed away as far as it goes
+      for comparison: the whole light weighs about 50 g, 0.5 N
+ok    light ring: can't leave upwards, whichever way it is pushed
+
+-- lid --
+ok    looking straight down into the gap round the lid, you see the lid's rim everywhere: no way down for dust or light
+ok    no way out for the lid's disc through the hole on edge: at most 14.8 of its 39.2 mm get through
+ok    search with the solids, board taken out: 776 positions tried, 166 within reach, the lid rises 0.00 mm at most
+ok    soft springs: 0.17 N together at rest, the lid weighs 0.03 N; strain 0.17 % at rest, 0.47 % pressed (0.5 % allowed, they bend across the layers)
+      usual switch: clicks +0.45 mm before the lid stands on its stop; the switch then gets 2.0 N (needs 1.5 N, may take 30 N); strain of the beam 0.53 %
+      late and stiff switch: clicks +0.25 mm before the lid stands on its stop; the switch then gets 1.1 N (needs 1.99 N, may take 30 N); strain of the beam 0.29 %  -> a strip of tape on the plunger, see README
+      lowest and latest switch, print 0.05 mm out: clicks +0.10 mm before the lid stands on its stop; the switch then gets 0.4 N (needs 1.99 N, may take 30 N); strain of the beam 0.12 %  -> a strip of tape on the plunger, see README
+      highest and earliest switch, print 0.05 mm out: clicks +0.75 mm before the lid stands on its stop; the switch then gets 3.4 N (needs 1.5 N, may take 30 N); strain of the beam 0.89 %
+ok    the usual switch clicks before the lid stands on its stop, even if it needs the most force the maker allows
+ok    strain of the lid's beam below 1 % with the usual switch, however hard the press
+ok    a firm press of 15 N, standing on its stop: strain of the lid's plate 0.78 % (1 % at 19 N)
+      force in N that makes the usual switch click (1.5 N), for a finger at x (across) and y (down, the back is above):
+        y \ x  -16  -12   -6    0    6   12   16
+           15   .    .   2.0  2.0  2.0   .    . 
+           12   .   2.0  2.0  2.0  2.0  2.0   . 
+            8   .   2.5  2.5  2.5  2.5  2.5   . 
+            4  3.0  3.0  3.0  3.0  3.0  3.0  3.0
+            0  3.5  3.5  3.5  4.0  3.5  3.5  3.5
+           -4  4.5  4.5  5.0  5.0  5.0  4.5  4.5
+           -8   .   7.0  7.5  7.5  7.5  7.0   . 
+          -12   .  14.0 17.0 17.0 17.0 14.0   . 
+          -16   .    .    -    -    -    .    . 
+ok    a press of 4 N clicks everywhere on the back half of the lid
+ok    a press of 8 N or less clicks everywhere on the back two thirds of the lid
+ok    leaning on the lid with 100 N, highest switch: the switch gets 3.4 N (its maker allows 30 N)
+ok    pressed to the end the lid (back edge down 1.03 mm) touches nothing but its feet
+
+everything fits
+
+-- planted faults: does the program notice? --
+caught  board 1 mm too far to the right: body and board overlap by 38.12 mm3
+caught  rim of the lid 1.3 mm too small: search with the solids, board taken out: 488 positions tried, 96 within reach, the lid rises 2.50 mm at most
+caught  mark deeper than the floor: mark: 0.0 mm of floor is left above it (1.2 mm at least)
+caught  no curtain above the USB socket: light: of 262500 straight lines from the lights in all directions, 11 leave the case without meeting the light ring or a wall, 11 of them at the back
+caught  figures too close together: scale: no wall between the grooves, or from a groove to an edge, is thinner than 0.4 mm, one line of the nozzle

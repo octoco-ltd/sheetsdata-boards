@@ -1,5 +1,4 @@
 #include "radio.h"
-#include <ctype.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +9,7 @@
 #include "esp_netif.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
+#include "lwip/sockets.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -22,67 +22,50 @@ void radio_want(radio_mode_t m) { wanted = m; }
 radio_mode_t radio_wanted(void) { return wanted; }
 bool radio_is_off(void) { return off && wanted == RADIO_OFF; }
 
-// ---- the page. Every answer waits until the sensor has stopped: both at their peak would be more than the port may give
-static esp_err_t busy(httpd_req_t *q) {
-    httpd_resp_set_status(q, "503 Service Unavailable");
-    httpd_resp_set_hdr(q, "Retry-After", "20");
-    return httpd_resp_sendstr(q, "The sensor is busy, please try again.\n");
+// ---- the page and /values. They leave in short pieces and never stop the sensor (logic.h says why)
+static esp_err_t send_short(httpd_req_t *q, const char *type, const char *body) {
+    static TickType_t last; char b[MESSAGE_MAX]; const size_t all = strlen(body);
+    const int on = 1; setsockopt(httpd_req_to_sockfd(q), IPPROTO_TCP, TCP_NODELAY, &on, sizeof on);       // each piece on its own, not saved up into a long one
+    size_t n = (size_t)snprintf(b, sizeof b, "HTTP/1.1 200 OK\r\nContent-Type: %s\r\nCache-Control: no-store\r\nContent-Length: %u\r\n\r\n", type, (unsigned)all);
+    size_t sent = 0;
+    do {
+        const size_t more = all - sent < sizeof b - n ? all - sent : sizeof b - n;
+        memcpy(b + n, body + sent, more); n += more; sent += more;
+        const TickType_t since = xTaskGetTickCount() - last;
+        if (since < pdMS_TO_TICKS(MESSAGE_GAP_MS)) vTaskDelay(pdMS_TO_TICKS(MESSAGE_GAP_MS) - since);
+        last = xTaskGetTickCount();
+        if (httpd_send(q, b, n) != (int)n) return ESP_FAIL;
+        n = 0;
+    } while (sent < all);
+    return ESP_OK;
 }
-static esp_err_t get_page(httpd_req_t *q) {
-    if (!air_take(READING_WAIT_MS + 2000)) return busy(q);
-    status_t s; status_get(&s);
-    char *b = malloc(2048); esp_err_t e = ESP_FAIL;
-    if (b) {
-        char ppm[12] = "...", c[12] = "...", h[12] = "...";
-        if (s.valid) { snprintf(ppm, sizeof ppm, "%d", s.r.ppm); snprintf(c, sizeof c, "%.1f", s.r.celsius); snprintf(h, sizeof h, "%.0f", s.r.humidity); }
-        snprintf(b, 2048, page_html, ppm, c, h, (unsigned)s.age_s);
-        httpd_resp_set_type(q, "text/html; charset=utf-8");
-        e = httpd_resp_sendstr(q, b); free(b);
-    }
-    air_give();
-    return e;
-}
+static esp_err_t get_page(httpd_req_t *q) { return send_short(q, "text/html; charset=utf-8", page_html); }
 static esp_err_t get_values(httpd_req_t *q) {
-    if (!air_take(READING_WAIT_MS + 2000)) return busy(q);
     status_t s; status_get(&s); char b[128];
-    if (s.valid) snprintf(b, sizeof b, "{\"co2_ppm\":%d,\"temperature_c\":%.1f,\"humidity_percent\":%.0f,\"age_s\":%u}\n", s.r.ppm, s.r.celsius, s.r.humidity, (unsigned)s.age_s);
-    else snprintf(b, sizeof b, "{\"co2_ppm\":null}\n");
-    httpd_resp_set_type(q, "application/json");
-    const esp_err_t e = httpd_resp_sendstr(q, b);
-    air_give();
-    return e;
+    values_text(b, sizeof b, s.state, &s.r, s.age_s, s.unaired_h);
+    return send_short(q, "application/json", b);
 }
 // ---- setting up: an open network of its own, five minutes at most, only after somebody held the lid
-static esp_err_t get_setup(httpd_req_t *q) { httpd_resp_set_type(q, "text/html; charset=utf-8"); return httpd_resp_sendstr(q, setup_html); }
-static bool field(const char *body, const char *name, char *to, size_t size) {
-    char raw[200];                                     // 65 characters, each up to three long
-    if (httpd_query_key_value(body, name, raw, sizeof raw) != ESP_OK) return false;
-    size_t n = 0;
-    for (const char *p = raw; *p; p++) {
-        char c = *p == '+' ? ' ' : *p;
-        if (*p == '%') {
-            if (!isxdigit((unsigned char)p[1]) || !isxdigit((unsigned char)p[2])) return false;
-            c = (char)strtol((char[]){p[1], p[2], 0}, NULL, 16); p += 2;
-        }
-        if (!c || n + 1 >= size) return false;
-        to[n++] = c;
-    }
-    to[n] = 0;
-    return true;
+static esp_err_t get_setup(httpd_req_t *q) {
+    settings_t s; settings_get(&s);
+    char *b = malloc(2560); if (!b) return httpd_resp_send_err(q, HTTPD_500_INTERNAL_SERVER_ERROR, "No memory");
+    setup_text(b, 2560, setup_html, &s); memset(&s, 0, sizeof s);
+    httpd_resp_set_type(q, "text/html; charset=utf-8");
+    const esp_err_t e = httpd_resp_sendstr(q, b); free(b);
+    return e;
 }
 static esp_err_t post_setup(httpd_req_t *q) {
-    char body[700], number[16]; size_t n = 0;
+    char body[700]; size_t n = 0;
     if (q->content_len >= sizeof body) return httpd_resp_send_err(q, HTTPD_400_BAD_REQUEST, "Too long");
     while (n < q->content_len) { const int r = httpd_req_recv(q, body + n, q->content_len - n); if (r <= 0) return ESP_FAIL; n += (size_t)r; }
     body[n] = 0;
-    settings_t s = {0};
-    const bool names = field(body, "ssid", s.ssid, sizeof s.ssid) && field(body, "password", s.password, sizeof s.password);
-    if (field(body, "altitude", number, sizeof number)) { const long a = strtol(number, NULL, 10); s.altitude = (uint16_t)(a < 0 ? 0 : a > 3000 ? 3000 : a); }
-    if (field(body, "offset", number, sizeof number)) { const float o = strtof(number, NULL); s.offset = o > 0 && o <= 20 ? o : 0; }
-    const size_t l = strlen(s.password);
-    if (!names || (l && l < 8) || l > 63) return httpd_resp_send_err(q, HTTPD_400_BAD_REQUEST, "The password must have 8 to 63 characters, or none");
+    settings_t before, s; settings_get(&before);
+    const char *wrong = settings_from_form(body, &before, &s);
+    if (wrong) return httpd_resp_send_err(q, HTTPD_400_BAD_REQUEST, wrong);
     if (!settings_set(&s)) return httpd_resp_send_err(q, HTTPD_500_INTERNAL_SERVER_ERROR, "Could not be stored");
-    const esp_err_t e = httpd_resp_sendstr(q, "Stored. The light leaves this network now.\n");
+    const bool fresh = form_asks_calibration(body);
+    const esp_err_t e = httpd_resp_sendstr(q, fresh ? "Stored. Leave the light alone in the fresh air until its blue arc is full: five minutes.\n" : "Stored. The light leaves this network now.\n");
+    if (fresh) calibrate_soon();
     saved = true;
     return e;
 }
@@ -133,11 +116,12 @@ static void station(uint32_t *pause_ms) {
     for (int t = 0; ok && !online && !refused && t < 15000 && wanted == RADIO_STATION; t += 100) vTaskDelay(pdMS_TO_TICKS(100));
     air_give();
     httpd_handle_t h = online ? serve(false) : NULL;
-    if (h) { *pause_ms = 30000; while (online && wanted == RADIO_STATION) vTaskDelay(pdMS_TO_TICKS(200)); httpd_stop(h); }
+    uint32_t lasted = 0;
+    if (h) { while (online && wanted == RADIO_STATION) { vTaskDelay(pdMS_TO_TICKS(200)); if (lasted < UINT32_MAX - 200) lasted += 200; } httpd_stop(h); }
     down();
     memset(&s, 0, sizeof s);
-    wait_while(RADIO_STATION, *pause_ms);                                             // not again and again: the air comes first
-    if (*pause_ms < 1800000) *pause_ms *= 2;
+    *pause_ms = join_pause(*pause_ms, lasted);                                        // not again and again: the air comes first
+    wait_while(RADIO_STATION, *pause_ms);
 }
 static void setup(void) {
     if (!air_take(20000)) return;
@@ -150,11 +134,11 @@ static void setup(void) {
     int was = RADIO_SETUP; atomic_compare_exchange_strong(&wanted, &was, RADIO_STATION);
 }
 static void task(void *arg) {
-    (void)arg; uint32_t pause_ms = 30000;
+    (void)arg; uint32_t pause_ms = 0;
     for (;;) {
         switch (wanted) {
         case RADIO_STATION: station(&pause_ms); break;
-        case RADIO_SETUP: setup(); pause_ms = 30000; break;
+        case RADIO_SETUP: setup(); pause_ms = 0; break;
         default: break;
         }
         vTaskDelay(pdMS_TO_TICKS(100));

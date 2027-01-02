@@ -10,6 +10,9 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import provision
 
+table = (Path(provision.__file__).parent / "partitions.csv").read_text()
+assert "\nidentity,data,nvs,0x310000,0x4000\n" in table
+
 
 def check(case):
     flash = b"\xff" * 16384 if case != "occupied" else b"x" * 16384

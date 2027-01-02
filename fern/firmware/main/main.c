@@ -28,7 +28,7 @@ static void report(int mv, Power p, bool regular, bool manual, bool already_warn
                       .air_inhibit = c->usb || now_ms() < c->air_after};
         sampled(c, regular, esp_random());
         measure(s, &settings, p == READY);
-        if (key_pending(c)) attempt = false;
+        if (key_used()) attempt = false;  // answer the press first
         if (attempt) {
             ack = publish(&rtc, &settings, id);
             reported(c, ack);
@@ -56,6 +56,8 @@ void app_main(void)
         c->next = now_ms();
         c->discovery = true;
     }
+    // After a cold start Fern may still be warm from charging.
+    if (!retained) c->air_after = c->next + PERIOD;
     if (fault) {
         bool usb = read_cable();
         int mv = read_battery();

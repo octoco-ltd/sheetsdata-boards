@@ -4,16 +4,27 @@
 #include <setjmp.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef enum { ESP_RST_POWERON, ESP_RST_DEEPSLEEP, ESP_RST_EXT, ESP_RST_USB,
                ESP_RST_JTAG, ESP_RST_BROWNOUT, ESP_RST_WDT, ESP_RST_PANIC } esp_reset_reason_t;
 static esp_reset_reason_t reason;
 static jmp_buf asleep;
 static uint64_t clock_ms, timer_us, mask;
-static bool pressed, usb, broker = true;
-static int voltage = 3850;
+static bool pressed, usb, bouncing, broker = true;
+static int64_t us, vbus_gone;
+static int voltage = 3850, sag;
 static Gesture input;
-static unsigned reports, setups, lights;
+static unsigned reports, setups, lights, waits, checks;
+static time_t wall;
+static bool finger;           // stays on WAKE while setup closes
+static Retained sent;
+// USB pads as they are after reset. The pull-up on D+ keeps VBUS alive without a cable.
+enum { USB_SERIAL_JTAG_USB_PAD_ENABLE = 1, USB_SERIAL_JTAG_DP_PULLUP = 2,
+       USB_SERIAL_JTAG_PAD_PULL_OVERRIDE = 4, USB_PADS = 3 };
+static unsigned pads = USB_PADS;
+static bool level[22];
+static uint64_t outputs;
 
 #define RTC_NOINIT_ATTR
 #define ESP_ERROR_CHECK(call) ((void)(call))
@@ -24,22 +35,24 @@ static unsigned reports, setups, lights;
 #define ESP_SLEEP_WAKEUP_GPIO 1
 #define esp_sleep_get_gpio_wakeup_status() (input ? BIT(4) : 0)
 #define esp_sleep_disable_wakeup_source(source) (mask = timer_us = 0)
-#define esp_deep_sleep_enable_gpio_wakeup(pins, mode) (mask = (pins))
+enum { ESP_GPIO_WAKEUP_GPIO_LOW, ESP_GPIO_WAKEUP_GPIO_HIGH };
+#define esp_deep_sleep_enable_gpio_wakeup(pins, mode) \
+    (assert((mode) == ESP_GPIO_WAKEUP_GPIO_LOW), mask = (pins))
 #define esp_sleep_enable_timer_wakeup(us) (timer_us = (us))
 #define esp_deep_sleep_start() longjmp(asleep, 1)
 #define esp_restart() abort()
 #define esp_random() 42
-#define esp_read_mac(out, type) memset(out, 0, 6)
+#define esp_read_mac(out, type) memcpy(out, "\xaa\xbb\xcc\xdd\x03\xaf", 6)
+#define time(out) (wall)
 #define esp_task_wdt_add(task) ((void)0)
 #define esp_task_wdt_delete(task) ((void)0)
 #define esp_rtc_get_time_us() (clock_ms * 1000)
-#define vTaskDelay(ticks) ((void)(ticks))
+#define vTaskDelay(ticks) ((void)(ticks), assert(++waits < 100000))
 #define pdMS_TO_TICKS(ms) (ms)
-#define REG_CLR_BIT(...) ((void)0)
-#define REG_SET_BIT(...) ((void)0)
-#define gpio_set_level(pin, level) ((void)((pin) == LED && (level) && ++lights))
-#define gpio_config(cfg) ((void)(cfg))
-#define gpio_get_level(pin) ((pin) == KEY ? !pressed : !usb)
+#define REG_CLR_BIT(reg, bits) (pads &= ~(unsigned)(bits))
+#define REG_SET_BIT(reg, bits) (pads |= (bits))
+#define gpio_set_level(pin, on) ((void)((pin) == LED && (on) && ++lights), level[pin] = (on))
+#define gpio_config(cfg) ((cfg)->mode == GPIO_MODE_OUTPUT ? (void)(outputs |= (cfg)->pin_bit_mask) : (void)0)
 typedef enum { GPIO_MODE_OUTPUT, GPIO_MODE_DISABLE, GPIO_MODE_INPUT } gpio_mode_t;
 typedef struct { uint64_t pin_bit_mask; gpio_mode_t mode; } gpio_config_t;
 typedef int portMUX_TYPE, esp_timer_handle_t;
@@ -55,8 +68,14 @@ typedef struct {
 #define esp_timer_start_periodic(timer, period) ((void)(timer), key.event = input)
 static int64_t esp_timer_get_time(void)
 {
-    static int64_t us;
-    return us += 10000;
+    return us += 1000;
+}
+// USB_N stays low while the cable is in, until VBUS is empty, or while the plug bounces.
+static int gpio_get_level(int pin)
+{
+    if (pin == 4) return !pressed;
+    if (pads & USB_SERIAL_JTAG_DP_PULLUP) vbus_gone = us + 55000;
+    return !(usb || us < vbus_gone || (bouncing && us/10000 % 2));
 }
 
 #include "main.c"
@@ -65,22 +84,37 @@ static int64_t esp_timer_get_time(void)
 #include "power.c"
 #pragma GCC diagnostic pop
 
-int read_battery(void) { return voltage; }
+int read_battery(void)
+{
+    if (pads & USB_SERIAL_JTAG_USB_PAD_ENABLE) ++checks;
+    return voltage - (checks > 2 ? sag : 0);
+}
+static const Key *meanwhile;  // what the button has done at the end of a measurement
 bool load_settings(Settings *s) { (void)s; return true; }
 void measure(Sample *s, const Settings *cfg, bool ready)
 {
-    (void)s; (void)cfg; (void)ready;
+    (void)s; (void)cfg;
+    assert(ready == (voltage >= 3600 && !rtc.cycle.brown_until));  // the probe rests too
+    if (meanwhile) {
+        key = *meanwhile;
+        pressed = key.raw;
+        meanwhile = NULL;
+    }
 }
 bool publish(Retained *r, const Settings *cfg, const char *name)
 {
-    (void)cfg; (void)name;
+    (void)cfg;
+    assert(!strcmp(name, "aabbccdd03af"));
+    sent = *r;
     ++reports;
     r->cycle.error = broker ? NO_ERROR : BROKER_ERROR;
     return broker;
 }
 bool setup(Cycle *c, Settings *s, const char *name)
 {
-    (void)c; (void)s; (void)name;
+    (void)c; (void)s;
+    assert(!strcmp(name, "Fern-03AF"));
+    pressed = finger;
     ++setups;
     return true;
 }
@@ -93,12 +127,16 @@ static void boot(esp_reset_reason_t reset, uint64_t now, Gesture action)
     rtc = (Retained){0};
     key = (Key){0};
     configured = false;
-    reports = setups = lights = 0;
+    reports = setups = lights = waits = checks = 0;
+    pads = USB_PADS;
+    outputs = 0;
     if (!setjmp(asleep)) {
         app_main();
         abort();
     }
     assert(memory.crc == checksum());
+    assert(pads == USB_SERIAL_JTAG_PAD_PULL_OVERRIDE);
+    assert((outputs & BIT(1)) && !level[1] && !level[LED]);
 }
 
 static void seed(Cycle c, uint64_t sync)
@@ -140,6 +178,107 @@ static void deadlines(void)
     assert(!rtc.sync_after);
 }
 
+// After a cold start nobody knows whether Fern was charging a moment ago.
+static void cold(void)
+{
+    const esp_reset_reason_t cold_starts[] = {ESP_RST_POWERON, ESP_RST_EXT, ESP_RST_USB, ESP_RST_JTAG};
+    for (unsigned i = 0; i < 4; ++i) {
+        seed((Cycle){.usb=true}, 0);
+        boot(cold_starts[i], 1000, NONE);
+        assert(reports == 1 && rtc.latest.air_inhibit && rtc.cycle.air_after == 1000+PERIOD);
+        boot(ESP_RST_DEEPSLEEP, 1000+PERIOD-1, TAP);
+        assert(reports == 1 && rtc.latest.air_inhibit);
+        boot(ESP_RST_DEEPSLEEP, 1000+PERIOD, NONE);
+        assert(reports == 1 && !rtc.latest.air_inhibit);
+    }
+    // A wake with its history intact measures the air at once.
+    seed((Cycle){.next=5000}, 0);
+    boot(ESP_RST_DEEPSLEEP, 5000, NONE);
+    assert(reports == 1 && !rtc.latest.air_inhibit);
+}
+
+// VBUS is a little over 1 uF on 10k. Be late by nearly five time constants.
+static void cable(void)
+{
+    int64_t start = us;
+    vbus_gone = us + 55000;
+    assert(!read_cable() && us - start < 90000);
+    usb = true;
+    start = us;
+    assert(read_cable() && us - start < 90000);
+    usb = false;
+    bouncing = true;
+    start = us;
+    assert(read_cable() && us - start > 500000 && us - start < 530000);
+    usb_enable(true);
+    assert(!(pads & USB_PADS));  // no USB on a plug that still bounces
+    bouncing = false;
+    assert(!read_cable());
+    usb_enable(true);
+    assert(!(pads & USB_PADS));
+    // With USB on, its pull-up hides that the cable is gone.
+    usb = true;
+    assert(read_cable());
+    usb_enable(true);
+    assert((pads & USB_PADS) == USB_PADS);
+    usb = false;
+    assert(attached() && !read_cable());
+    blink(1);
+    assert(!level[LED]);
+}
+
+// A new cable opens USB for a minute, with a look at the cell every five seconds.
+static void service(void)
+{
+    for (sag = 0; sag <= 300; sag += 300) {
+        seed((Cycle){.next=PERIOD}, 0);
+        usb = true;
+        int64_t start = us;
+        boot(ESP_RST_DEEPSLEEP, 1, NONE);
+        assert(checks == (sag ? 3 : 11));
+        assert(us - start < (sag ? 17000000 : 62000000));
+        usb = false;
+    }
+    sag = 0;
+}
+
+static void memory_tests(void)
+{
+    Retained r;
+    seed((Cycle){.next=5000, .seq=41}, 7);
+    assert(restore(&r) && r.cycle.seq == 41 && r.sync_after == 7);
+    for (size_t i = 0; i < offsetof(Memory, crc); ++i) {
+        ((unsigned char *)&memory)[i] ^= 16;
+        assert(!restore(&r));
+        ((unsigned char *)&memory)[i] ^= 16;
+    }
+    memory.version = 1;  // another layout with a good checksum
+    memory.crc = checksum();
+    assert(!restore(&r));
+}
+
+static void contents(void)
+{
+    // No air value while Fern charges, and no time before the clock was set.
+    for (unsigned i = 0; i < 2; ++i) {
+        seed((Cycle){.usb=i}, 0);
+        usb = i;
+        wall = 1704067199 + i;
+        boot(ESP_RST_DEEPSLEEP, 5000, NONE);
+        assert(sent.latest.air_inhibit == usb && sent.latest.ts == (i ? 1704067200 : 0));
+    }
+    usb = false;
+    // Saved settings count at once: new names, a full scan and a new clock. WAKE still held
+    // doesn't open setup again.
+    memory = (Memory){.version = 2, .data = {.cycle.next = PERIOD, .channel = 6, .sync_after = PERIOD}};
+    memory.crc = checksum();
+    finger = true;
+    boot(ESP_RST_DEEPSLEEP, 1, HOLD);
+    assert(setups == 1 && reports == 1 && rtc.cycle.locked && mask == BIT(5) && timer_us == 30000000);
+    assert(rtc.cycle.discovery && !rtc.channel && !rtc.sync_after);
+    finger = pressed = false;
+}
+
 static void button(void)
 {
     seed((Cycle){0}, 0);
@@ -160,6 +299,23 @@ static void button(void)
     boot(ESP_RST_WDT, 0, NONE);
     assert(mask == BIT(4) && timer_us == 900000000);
     usb = false;
+    key = (Key){.raw=true};
+    assert(key_used());
+    key = (Key){.raw=true, .down=true};
+    assert(key_used());
+    key = (Key){.raw=true, .down=true, .locked=true};
+    assert(!key_used());
+    voltage = 3850;
+    // Letting go of WAKE while Fern measures costs no report. A tap is answered with a fresh one.
+    seed((Cycle){.locked=true}, 0);
+    pressed = true;
+    meanwhile = &(Key){0};
+    boot(ESP_RST_DEEPSLEEP, 5000, NONE);
+    assert(reports == 1 && rtc.cycle.seq == 1 && !rtc.cycle.locked && mask == (BIT(4) | BIT(5)));
+    seed((Cycle){0}, 0);
+    meanwhile = &(Key){.event=TAP};
+    boot(ESP_RST_DEEPSLEEP, 5000, NONE);
+    assert(reports == 1 && rtc.cycle.seq == 2);
     voltage = 3200;
     boot(ESP_RST_WDT, 0, NONE);
     assert(mask == BIT(5) && !timer_us);
@@ -242,7 +398,12 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     if (!strcmp(argv[1], "deadlines")) deadlines();
+    else if (!strcmp(argv[1], "cold")) cold();
+    else if (!strcmp(argv[1], "cable")) cable();
     else if (!strcmp(argv[1], "button")) button();
     else if (!strcmp(argv[1], "pause")) pause_tests();
+    else if (!strcmp(argv[1], "service")) service();
+    else if (!strcmp(argv[1], "memory")) memory_tests();
+    else if (!strcmp(argv[1], "contents")) contents();
     else abort();
 }

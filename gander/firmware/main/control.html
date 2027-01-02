@@ -26,11 +26,18 @@ function show(v){
       $('panel').textContent=v.panel.replaceAll('_',' ');
       return;
     }
+    const zones=mask=>Array.from({length:8},(_,i)=>mask&(1<<i)?i+1:'').filter(Boolean).join(', ');
+    const off=Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unavailable'?i+1:'').filter(Boolean).join(', ');
     $('panel').textContent=v.panel.replaceAll('_',' ') + (v.ready?' · ready':'') +
       (v.tamper?' · TAMPER':'')+(v.trouble?' · trouble':'')+(v.siren?' · siren on':'');
-    $('summary').textContent=[v.battery+' mV',v.usb?'USB enabled':'',v.refusal?'Last refusal: '+['','already armed','settings or storage','battery or pack check','tamper','testing','power or zone unavailable','open contact'][v.refusal]:'',v.bypass?'Bypassed: '+Array.from({length:8},(_,i)=>v.bypass&(1<<i)?i+1:'').filter(Boolean).join(', '):'',v.mains?'Mains':'Reserve',v.limited?'Limited':'',
-      v.testing?'Testing pack':v.proof?'Pack checked':'Pack check required',
-      v.cut?'Check siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
+    $('summary').textContent=[
+      v.refusal?'Arming was refused: '+['','it is already armed','settings or storage','the battery is low, missing or has not passed its test','tamper','a test is running','power or a zone is not ready','a door or window is open','the battery is too hot, too cold or its sensor is broken'][v.refusal]:'',
+      ['','The battery is too cold','The battery is too hot','The battery’s temperature sensor is missing or broken','Too warm or too cold to charge the battery for hours'][v.warmth],
+      v.testing?'Testing the battery':v.tested===2?'Battery test failed':!v.proof?'Battery test needed':
+        v.due>7?'Battery test passed':v.due?'Battery test due in '+v.due+(v.due>1?' days':' day'):'Battery test overdue',
+      v.battery+' mV',v.usb?'USB data on':'',v.mains?'Mains power':'On battery',v.limited?'Weak supply':'',
+      v.bypass?'Not watched until closed: '+zones(v.bypass):'',off?'Detectors off or warming up: '+off:'',
+      v.cut?'Check the siren wire':'',v.gate?'Gate on':'',v.light?'Light on':'','Last trigger '+v.last,
       ...Array.from({length:8},(_,i)=>v['z'+(i+1)]==='unknown'?'':(i+1)+' '+v['z'+(i+1)])].filter(Boolean).join(' · ');
     if($('usb')) $('usb').checked=!!v.usb;
     if(v.log) $('summary').textContent+=' · Recent events: '+v.log.sort((a,b)=>b[0]-a[0]).map(e=>e.join(' ')).join(', ');

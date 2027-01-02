@@ -1,3 +1,14 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="60"><title>Air dial</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Air dial</title>
 <style>body{font:18px system-ui;margin:3em auto;max-width:22em;color:#222}b{font-size:3em}</style>
-<p><b>%s</b> ppm CO2<p>%s &deg;C, %s %% humidity<p>measured %u seconds ago<p><a href="/values">as JSON</a></html>
+<p><b id="n">...</b> ppm CO2<p id="t"><p id="a"><p>Below 1000 is fresh. From 1000, open a window.<p><a href="/values">as JSON</a>
+<script>
+let last=Date.now()
+function none(){n.textContent="?";t.textContent="The light doesn't answer."}
+function ask(){if(Date.now()-last>90000)none()
+fetch("/values").then(r=>r.json()).then(v=>{let ok=v.state=="ok";last=Date.now()
+n.textContent=ok?v.co2_ppm:"?"
+t.textContent=ok?"about "+Math.round(v.temperature_c)+" °C and "+Math.round(v.humidity_percent)+" % humidity, "+v.age_s+" seconds old":v.state=="sensor fault"?"The sensor doesn't answer.":v.state=="reads too low"?"It reads less than outdoor air has. Calibrate it in fresh air.":"No reading yet."
+a.textContent=v.unaired_h>=168?"No fresh air for a week. Open the window for a quarter of an hour, or the numbers drift.":""
+}).catch(none)}
+ask();setInterval(ask,30000)
+</script></html>

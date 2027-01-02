@@ -1,4 +1,10 @@
+Gander 1.1
+
 Release build
+
+ESP-IDF 5.5.7 reports Gander 1.1 in the application descriptor. The
+previous build used PROJECT_VER 1.0. Only that version, the ELF digest
+and the checksum and validation hash covering them changed.
 
 test/reproduce.sh ran two clean ESP32-S3 builds in sequence with
 SOURCE_DATE_EPOCH=1700000000 and two Make jobs. cmp found identical
@@ -9,11 +15,11 @@ valid checksums and validation hashes for the bootloader and application.
 Offset       Bytes    Contents
 0x000000    13,408    Bootloader
 0x008000     3,072    Partition table
-0x010000   879,872    Application
-0x000000   945,408    Merged image
+0x010000   883,936    Application
+0x000000   949,472    Merged image
 
-5d2f24fb2529bfd732ccacc6b952d47d780bc2f5f38fb58d6036a9f51b86a7d4  gander-esp32s3-app.bin
-b2062b904f5f5a3e818feb92e02b89beaa1ebdadfecb19e0e344a7f2a13c553c  gander-esp32s3.bin
+22b8fab44f4b966b458ecfd41290f8ee7b82d7c363d8acec881b090cb3e14c59  gander-esp32s3-app.bin
+ce2fa249196c3e5dfa8cf74c9f85d42c15c9e3412ec10ad2a98f9c350069106a  gander-esp32s3.bin
 
 test/installer.py used the NVS generator and an in-memory programmer.
 It verified a blank identity write and readback, refusal to overwrite
@@ -21,10 +27,13 @@ an occupied identity and detection of a mismatched readback.
 
 Host checks
 
+The host, simulator and debugger results below were recorded before
+the version correction.
+
 test/run.sh --mutants passed. The C tests ran with AddressSanitizer and
 UndefinedBehaviorSanitizer. The rule walk counted 3,354 alarms in
-1,000,000 transitions. The charger model passed five injected failures.
-Node checked 20 discovery records, retained state and 13 decoder vectors.
+1,000,000 transitions. The charger model passed six injected failures.
+Node checked 20 discovery records, retained state and 14 decoder vectors.
 Jinja rendered 20 discovery templates against seven states apiece.
 
 The guard ran in 20 ms steps. With an unconfirmed tamper, no restart
@@ -43,6 +52,17 @@ power-on with the same recorded outage shed AUX on the first sample.
 A held lid survived a restart without another tamper event. Closing and
 reopening it produced a new event. The GPIO model saw the siren hold
 released at cold initialization and on the first drive after warm boot.
+
+The supply rules were checked for every USB contract, for the adapter
+alone from 11.0 to 13.8 V, for both supplies together and for a 15 V
+source that sags on a long cable. With a 5 % bead, 1 % resistors and a
+reading error of five codes, charging stops between 39.8 and 44.5 degrees
+and starts between 7.7 and 12.5 degrees. The guard cases cover a battery
+test that fails, is broken off or is late, both reminders, a siren limit
+that holds when the reading is lost, arming on reserve with the motion
+detectors off, the first setup without a time limit and kept secrets. The
+charger model refuses to charge when the watchdog setting does not stick.
+The storage model read a journal of version 1.0 and kept its settings.
 
 The MQTT model observed a QoS 1 subscription to the device's /ha topic
 and checked retained and duplicate commands, slow receipts and a full
@@ -72,13 +92,13 @@ immediately. No join was accepted.
 
   4,320,000 guard ticks
         131 events and 131 simulated broker receipts
-      2,552 state publications and 1,920 discovery and availability messages
+      2,553 state publications and 1,920 discovery and availability messages
         261 guard checkpoints and 481 radio persistence calls
         160 join transmissions
     235,672 ms reserved airtime with a peak rolling sum of 11,936 ms
   2,099,500 ms commanded siren time
 
-test/mutants.py caught 179 of 179 C mutations by assertion failure.
+test/mutants.py caught 224 of 224 C mutations by assertion failure.
 test/radio_mutants.py caught 9 of 9 radio mutations by assertion failure.
 
 OpenETH scenarios
@@ -91,9 +111,9 @@ Reconnection succeeded with eight idle web clients. Interrupted exit
 resumed armed and interrupted entry resumed in alarm. Retained and
 duplicate disarm commands left the alarm active.
 
-The guard first reported the door alarm at guest 15,826 ms and the
-siren command at 15,944 ms. During an outage with a simulated cold
-pack and failing writes the readings were 23,834 and 23,934 ms.
+The guard first reported the door alarm at guest 11,801 ms and the
+siren command at 11,901 ms. During an outage with a simulated cold
+pack and failing writes the readings were 17,295 and 17,415 ms.
 The broker logged an alarm PUBACK between each pair of guard lines.
 The streams do not measure physical delivery or siren latency.
 
@@ -102,7 +122,8 @@ siren fault and clearing via /ha. The low SYS case showed bell=0 and
 then bell=1 on recovery, with tx=1 at both readings. Simulated radio
 confirmed an alarm with broker ACK withheld and confirmed arming after
 broker shutdown. With the network task suspended and broker connected,
-the simulated radio reported fallback after 5,249 ms.
+the simulated radio reported fallback after 5,121 ms. This run used
+GANDER_PATIENCE=6, because the computer was busy with other work.
 
 Release image under GDB
 
@@ -112,14 +133,39 @@ It booted the merged image in QEMU with the matching ELF, erased flash
 padding, a simulated ADC calibration eFuse and no settings or I2C chips.
 GDB supplied ADC completion and saturated readings.
 
-One boot reached the first drive at 1,804 guest ms. The debugger measured
+One boot reached the first drive at 1,809 guest ms. The debugger measured
 3,001 intervals in 60,025 guest ms, averaging 20.002 ms. The range was
-16 to 24 ms. No intervals fell outside 15 to 25 ms. Drive 3,001 showed
+9 to 39 ms and 25 intervals fell outside 15 to 25 ms. The computer was
+busy, and a second run of the same image had them at other moments. No
+flash write happened at any of them after the start. Drive 3,001 showed
 54,018 conversions. Trouble stayed set, ready stayed clear and bell,
 AUX, gate and light stayed off. QEMU logged an icount sleep warning.
 The harness terminated QEMU after the measurement.
 
-Limits
+Again on Linux
+
+The series ran again on Linux (x86-64) with ESP-IDF 5.5.7, and with
+GCC 13.3 instead of the Mac's clang for the host checks. The two clean
+builds were identical. Against release/, every byte of code and data
+was the same. Only the application's record of its ELF file's SHA-256
+differed, with the checksum and hash that cover it: the ELF files of
+the two computers differ. test/qemu.py passed at GANDER_PATIENCE=1. Of
+its output, the lines in qemu-log.txt came out the same 197, two of
+them in another order, at other guest times. test/release.py passed on
+this build's own image: 3,001 intervals in 60,026 guest ms, none
+outside 15 to 25 ms.
+
+Five test files had to change for that. test/web.c takes FD_SETSIZE
+from <sys/select.h>, as web.c gets it from lwIP on the board.
+test/radio.sh, test/radio_mutants.py and test/day.py link
+libRadioLib.a, spelled as CMake writes it; the Mac's disk ignores case.
+The rule walk in test/rules.c draws the two random numbers of a step one
+after the other, because C leaves the order of a call's arguments open
+and the two compilers took different walks. It now counts 3,354 alarms
+here too, the Mac's walk. test/run.sh --mutants then passed with every
+count above.
+
+Test setup
 
 The release boot did not exercise an armed trip. OpenETH used a separate
 test image. No physical board, Wi-Fi shutdown stall, watchdog reset,

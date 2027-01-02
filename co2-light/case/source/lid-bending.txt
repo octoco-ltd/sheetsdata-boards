@@ -1,0 +1,7 @@
+39994 blocks. The plunger's beam: 4.5 N/mm; strain 1.18 % for each millimetre, at (0.6, 15.4, 18.3)
+at the click, 1.5 N: the beam gives 0.33 mm, strain 0.39 %
+usual switch: standing on its feet, the lid bends the beam by 0.45 mm; the switch gets 2.0 N, strain 0.53 %
+lowest switch, print 0.05 mm out: standing on its feet, the lid bends the beam by 0.10 mm; the switch gets 0.5 N, strain 0.12 %
+highest switch, print 0.05 mm out: standing on its feet, the lid bends the beam by 0.75 mm; the switch gets 3.4 N, strain 0.89 %
+50 N more at (0, 12): the plunger sinks 0.46 mm more, so the switch gets 2.1 N more; the walls sink 0.48 mm; the face sinks 0.42 mm, strain 2.59 %
+50 N more at (0, 0): the plunger sinks 0.48 mm more, so the switch gets 2.2 N more; the walls sink 0.81 mm; the face sinks 0.86 mm, strain 2.23 %

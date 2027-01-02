@@ -91,7 +91,7 @@ void drive(const View *v)
 }
 
 static uint8_t registers[0x50] = {
-    [0x0a] = 0x40, [0x0f] = 0x20, [0x11] = 0x40, [0x14] = 6,
+    [0x09] = 5, [0x17] = 0x7a, [0x0a] = 0x40, [0x0f] = 0x20, [0x11] = 0x40, [0x14] = 6,
     [0x1b] = 9, [0x1d] = 1, [0x35] = 0x3a, 0x98, [0x3b] = 0x1f, 0x40,
     0x1f, 0x40, 0x02, 0x30
 };
@@ -104,7 +104,7 @@ bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
     if (bus) return false;
     registers[0x1b] = outage ? 0 : 9;
     registers[0x3f] = 2;
-    registers[0x40] = cold ? 160 : 48;
+    registers[0x40] = cold ? 224 : 48;
     int bat = flat ? 6100 : sag ? 6550 : 8000;
     int sys = floor_mv ? 5700 : bat;
     registers[0x3b] = bat>>8;
@@ -128,6 +128,7 @@ bool bq_write(uint8_t *buf, size_t len)
     if (registers[0x0f] & 32) {
         configASSERT(registers[1] == 3 && registers[2] == 62 && (registers[4] == 60 || registers[4] == 12));
         configASSERT(registers[7] == 145 && registers[5] == 106);
+        configASSERT((registers[9] & 0x60) == 0x20 && registers[0x17] == 0xd2);
     }
     return true;
 }

@@ -6,8 +6,8 @@
 	(paper "A3")
 	(title_block
 		(title "Radio module, button, programming")
-		(date "2026-12-26")
-		(rev "0.6")
+		(date "2027-01-01")
+		(rev "0.7")
 		(company "SheetsData  |  Air dial, a desk light that shows CO2")
 		(comment 1 "Every pin from its maker's datasheet: page in the field \"Pinout\". Sums: calc/power.py")
 		(comment 2 "NOTES.md has the reason behind every choice")
@@ -1412,7 +1412,7 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin input line
 					(at 17.78 -33.02 180)
 					(length 2.54)
 					(name "IO23"
@@ -6923,14 +6923,6 @@
 		(uuid "b85dc159-856a-5b7f-b37d-ff156ec01bd9")
 	)
 	(no_connect
-		(at 241.3 127)
-		(uuid "80bd73f6-d719-5f78-9f04-5ab5f23e60a5")
-	)
-	(no_connect
-		(at 241.3 129.54)
-		(uuid "7096a104-ddc1-5fa4-a42e-f0b790223796")
-	)
-	(no_connect
 		(at 241.3 132.08)
 		(uuid "0e427c19-d534-51c1-8b0e-3faf1e7ce989")
 	)
@@ -6954,11 +6946,7 @@
 		(at 241.3 144.78)
 		(uuid "c3087ba4-4398-5974-8ae2-c8c3ad1d12a9")
 	)
-	(no_connect
-		(at 241.3 147.32)
-		(uuid "763a36b7-6241-5b6c-b8f1-f0ce585ce6e2")
-	)
-	(text "3V3: 22 µF and 100 nF at pin 3 (p.40); the supply must give 0.5 A (p.26).\nUSB is built in, full speed, 12 Mbit/s (p.20): IO12 = D-, IO13 = D+ (p.11).\nR5, R6: 22 Ω, R23: 470 Ω, all beside the module (Espressif schematic checklist: 22 to 33 Ω and 499 Ω).\nNo pull-up on D+: U9 holds the module in reset until its supply is steady.\nIO0, IO2 and IO3 have no pull-up at reset, so sensor and lights stay off (same checklist).\nIO6 has a pull-up of its own after reset: the firmware switches it off first, while the sensor has no supply.\nCrossed pins are free; the firmware gives them a defined level.\nPads 4, 7, 21 and 32 to 35 are not connected inside the module (p.10-11).\n\nThe antenna is part of the module and hangs outside the board (sheet 1, note 3)."
+	(text "3V3: 22 µF and 100 nF at pin 3 (p.40); the supply must give 0.5 A (p.26).\nUSB is built in, full speed, 12 Mbit/s (p.20): IO12 = D-, IO13 = D+ (p.11).\nR5, R6: 22 Ω, R23: 470 Ω, all beside the module (Espressif schematic checklist: 22 to 33 Ω and 499 Ω).\nNo pull-up on D+: U9 holds the module in reset until its supply is steady.\nIO0, IO2 and IO3 have no pull-up at reset, so sensor and lights stay off (same checklist).\nIO6 has a pull-up of its own after reset: the firmware switches it off first, while the sensor has no supply.\nIO4, IO5: what the port offers (sheet 2, 4a). At reset they only choose an edge for SDIO, which isn't used (p.14).\nIO23 to ground tells the firmware that this is revision 0.7 or later: on 0.6 it is open and reads high. Input only.\nCrossed pins are free. Pads 4, 7, 21 and 32 to 35 are not connected inside the module (p.10-11).\n\nThe antenna is part of the module and hangs outside the board (sheet 1, note 3)."
 		(exclude_from_sim no)
 		(at 134.62 167.64 0)
 		(effects
@@ -8245,6 +8233,157 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "c668b8b9-ff87-50e2-bca7-2a26ab5b57a7")
+	)
+	(wire
+		(pts
+			(xy 241.3 127)
+			(xy 248.92 127)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2ff39e81-d5a2-5c70-9194-3faea2e54c38")
+	)
+	(global_label "CC2_ADC"
+		(shape input)
+		(at 248.92 127 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "213ba451-78b8-5a48-a124-678bb9053992")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 248.92 127 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 241.3 129.54)
+			(xy 248.92 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9e9eece4-1299-50ac-9ce9-4e330d6655cf")
+	)
+	(global_label "CC1_ADC"
+		(shape input)
+		(at 248.92 129.54 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "48ec99c8-737d-591a-8494-044bf0a0333f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 248.92 129.54 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 241.3 147.32)
+			(xy 248.92 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8e54765c-1b2b-548d-b493-89c327e38583")
+	)
+	(wire
+		(pts
+			(xy 248.92 147.32)
+			(xy 248.92 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5291764a-47be-5b0d-8bf0-37cb230a6723")
+	)
+	(symbol
+		(lib_id "air-dial:GND")
+		(at 248.92 149.86 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "c6a5bc5e-256a-5a1f-9429-86d194147c7f")
+		(property "Reference" "#PWR049"
+			(at 248.92 149.86 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 248.92 153.67 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 248.92 149.86 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 248.92 149.86 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 248.92 149.86 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0109ab46-f0ea-59b1-8846-ed59166ebddd")
+		)
+		(instances
+			(project "air-dial"
+				(path "/cc2dc32f-8c69-5419-8fe8-a19abf6fe03b/e5002390-91c3-5e77-9f85-9fddc1fe7ab2"
+					(reference "#PWR049")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(embedded_fonts no)
 )
