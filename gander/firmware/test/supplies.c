@@ -1,6 +1,10 @@
 // The guard (main.c) and the supply task (charger.c) together on a small model of the supplies:
 // adapter, USB, U10, U11, the charger and a pack that may be missing. Currents and times are rough.
 #define _GNU_SOURCE
+#ifdef __APPLE__   // macOS hides getcontext and its relatives without this
+#define _XOPEN_SOURCE 600
+#define _DARWIN_C_SOURCE
+#endif
 #include "app.h"
 #include <ucontext.h>
 #include <stdio.h>
