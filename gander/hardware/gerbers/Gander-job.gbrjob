@@ -3,15 +3,15 @@
     "GenerationSoftware": {
       "Vendor": "KiCad",
       "Application": "Pcbnew",
-      "Version": "10.0.1"
+      "Version": "10.0.9-10.0.9~ubuntu24.04.1"
     },
-    "CreationDate": "2026-12-26T19:52:25+02:00"
+    "CreationDate": "2027-01-01T16:05:18+00:00"
   },
   "GeneralSpecs": {
     "ProjectId": {
       "Name": "Gander",
       "GUID": "47616e64-6572-42e6-9b69-6361645f7063",
-      "Revision": "A"
+      "Revision": "B"
     },
     "Size": {
       "X": 120.12,
@@ -71,6 +71,11 @@
     {
       "Path": "Gander-F_Silkscreen.gbr",
       "FileFunction": "Legend,Top",
+      "FilePolarity": "Positive"
+    },
+    {
+      "Path": "Gander-B_Silkscreen.gbr",
+      "FileFunction": "Legend,Bot",
       "FilePolarity": "Positive"
     },
     {

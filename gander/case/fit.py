@@ -198,7 +198,7 @@ def main(c):
     say(over(pin.translate((-0.35,0,0)),fixed)>0.02 or over(pin.translate((-0.8,0,0)),fixed)>0.02,'it cannot fall out')
     click=[over(pin.translate((0,0,z)),fixed) for z in (0.4,1,2,4,8)]; say(0.01<click[0]<0.3 and max(click)<0.3 and click[-1]<0.001,'with the cover off it goes in from above and clicks behind two bumps, 0.10 mm a side')
     usb=block(24-6.0,24+6.0,-90,-0.6,1.63-3.25,1.63+3.25); say(over(usb,cov)+over(usb,parts['base'])<0.02,'a USB-C plug 12 mm wide and 6.5 mm high goes in with the cover shut')
-    P=[(2.75,2),(11.25,2),(32.75,4),(48.25,4),(63.75,4),(79.25,4),(94.75,2),(103.25,2),(111.75,2)]
+    P=[(2.75,2),(11.25,2),(32.75,4),(48.25,4),(63.75,4),(79.25,4),(94.75,2),(103.25,2),(111.75,3)]
     plugs=m3.Manifold()
     for x,n in P: plugs+=block(x-2.1,x+3.5*(n-1)+2.1,-16.3,-0.2,0.0,7.8)
     say(over(plugs,cov)+over(plugs,parts['base'])<0.02,'all nine plugs fit')
@@ -219,6 +219,13 @@ def main(c):
         seat=rod((x,y+7,-30),(x,y+7,ZI+0.05),4.0)+rod((x,y+7,ZI+0.05),(x,y+7,ZI+3.0),8.0); say(over(seat,fixed)<0.02 and over(seat,cov)+over(seat,board)+over(seat,lifted)+over(seat,loop)<0.02,'  and hangs 7 mm higher, clear of cover, board and battery')
     for x,y in c['LOCKS']:
         low=rod((x,y,-30),(x,y,ZI+0.05),4.0)+rod((x,y,ZI+0.05),(x,y,ZI+3.0),8.0); way=rod((x,y,ZI+3.0),(x,y,60),7.0); say(over(low,fixed)<0.02 and over(way,board)+over(way,fixed)+over(way,plugs)<0.02,f'the lower screw at {x:g}, {y:g} is reached straight from the front')
+    mx,my,md,mh=c['MX'],c['MY'],c['MD'],c['MH']; magnet=rod((mx,my,c['ZB']),(mx,my,c['ZB']+mh),md)
+    say(all(over(magnet.translate((u,-d+v,0)),fixed)<0.02 for d in range(8) for u in (-1,1) for v in (-1,1)),f'the magnet passes its slot while the base comes down 7 mm, with 1 mm of error each way')
+    say(over(magnet.translate((0,0,1.5)),board)<0.02,f'{-c["BT"]-c["ZB"]-mh:.1f} mm stay free between the magnet and the board')
+    # field on the axis of a disc, N35 (1.17 T): the sensor's element lies 0.6 above the board. It answers from 9.5 mT, and
+    # lets go at 3 mT at the latest (DRV5032 version AJ).
+    field=lambda z:0.585e3*((z+mh)/math.hypot(z+mh,md/2)-z/math.hypot(z,md/2)); at=0.6-c['ZB']-mh
+    say(field(at+3.0)>1.3*9.5,f'the sensor sees {field(at):.0f} mT on the wall, {field(at+3.0):.0f} mT with 3 mm of air more, and needs 9.5'); gone=next(z for z in range(100) if field(at+z)<3.0); say(gone<20,f'it notices at the latest {gone} mm off the wall')
     d=c['KEYS'][1][2]-4.0; say(d>=1.5,f'the right keyhole forgives {d/2:.0f} mm to either side')
     x=c['SX'][0]; lock=rod((x,Y0+2.5-3.0,c['SZ']),(x,Y0+2.5,c['SZ']),5.6)+rod((x,Y0+2.5,c['SZ']),(x,Y0+2.6,c['SZ']),3.0); say(over(lock,cov)<0.02,'the locking screw goes in from below, its head inside the edge')
     bite=2.5+10.0-(IY0+2.5-Y0); say(bite>=5,f'M3 x 10 bites {bite:.1f} mm')

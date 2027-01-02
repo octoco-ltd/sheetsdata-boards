@@ -6,9 +6,9 @@ The controller keeps eight loops under local supervision when mains power or the
 
 ## 1 · Inputs and storage
 
-### USB and adapter · sheet 2
+### USB · sheet 2
 
-U4 negotiates power on CC1 and CC2. This leaves D+ and D− available to the processor. U6 protects the data lines. TV5 protects the configuration pins. U10 limits inrush and blocks reverse current into USB. D1 blocks current into the adapter. The higher available voltage after losses supplies IN.
+U4 negotiates power on CC1 and CC2. This leaves D+ and D− available to the processor. U6 protects the data lines. TV5 protects the configuration pins. U10 limits inrush and blocks reverse current into USB. Q6 switches U10 off when the adapter carries the load.
 
 |Selection|Reason and source|
 |---|---|
@@ -18,9 +18,24 @@ U4 negotiates power on CC1 and CC2. This leaves D+ and D− available to the pro
 |R67 470 kΩ, R77 1.5 kΩ|The enable feed exceeds 350 kΩ. The current limit is about 3334/1500 = 2.22 A. TPS25947 pp7–11, 22, 29.|
 |130 kΩ over 10 kΩ, C48 10 nF|Overvoltage trips at 16.24–17.46 V. The ramp is about 0.2 V/ms. TPS25947 pp7–11, 29.|
 |C19 100 nF, C54 and C69 4.7 µF each|C19 bypasses IN locally. C54 stores charge on UC. C69 holds up OUT at the switch. TPS25947 pp61–63.|
-|F1 and F2 3 A, F3 7 A|The adapter and USB fuses are rated 32 V DC. The pack fuse is rated 24 V DC. All have a 50 A interrupt rating. Bourns SF-1206F p1.|
+|F1 and F2 3 A, F3 7 A|All three are rated 32 V DC and interrupt up to 50 A. Bourns SF-1206F p1.|
 
-TV1 stands off 15 V on the adapter side. TV4 stands off 22 V on USB. Both divert transient current to ground. Their specified clamps are 24.4 V at 24.6 A and 41 V at 35 A respectively (SMBJ15CA p3 and ESDA25P35 p2). The latter exceeds U10's 28 V absolute limit. The design relies on source impedance and transient energy limits. The last section names a clamp that stays lower. D1 and D2 use 60 V Schottky diodes. The loss allowance uses 0.70 V at 5 A and 25 °C (B560C p2).
+TV4 stands off 16 V, above the 15.75 V that USB may reach, and holds a surge of 7.7 A for 1 ms to 26 V (SMF16A p2). U10 survives 28 V. TV5 starts to conduct at 18 V on the CC pins, whose limit is 25 V, and holds 1 A to 23 V (PESD15VS2UT table 6).
+
+### 12 V adapter · sheet 8
+
+U11 stands between the terminals and IN. It opens for regulated direct current and stays shut for the alternating current of a transformer. It blocks reverse current and a reversed supply (TPS26600 pp1, 7, 18–21).
+
+|Part|What it does|
+|---|---|
+|R86 36.5 kΩ, R87 4.7 kΩ, C71 and C72 10 µF each|The supply has to be above 10.1–10.9 V **on average**, with a time constant of 83 ms. Below 9.3–10.0 V it lets go. The average of an alternating voltage doesn't get there: 20 V AC, measured at the open terminals, reaches 1.10 V at the pin, and at least 1.175 V is needed. A transformer with a rectifier behind it and no capacitor gets there now and then. Then U11 opens in short pulses, and the firmware switches it off.|
+|R88 130 kΩ, R89 10 kΩ|Above 16.1–17.5 V it opens at once.|
+|R90 6.34 kΩ|Current limit of 1.78–2.01 A.|
+|C74 47 nF|The output rises slowly, so plugging in draws no surge.|
+|TV1 SMBJ33CA|Stands off 33 V either way. The peaks of 20 V AC are 28 V and do not heat it. A transformer sold as 20 V can give 22 V without a load, with peaks of 31 V: that doesn't heat TV1 either, and U11 can open for a moment at most, with less than a volt behind it. It clamps at 53.3 V, and U11 takes 60 V.|
+|Q4|The processor switches U11 off through its SHDN pin.|
+
+U11 has a ground of its own, RTN, with the dividers, C74 and the copper that cools it. It may not touch GND: the chip joins the two inside, and that is how it blocks a reversed supply.
 
 ### Charger · sheet 3
 
@@ -28,10 +43,12 @@ U5 bucks or boosts IN and can supplement it from the pack. The two-cell pack red
 
 |Selection|Reason and source|
 |---|---|
-|R66 8.2 kΩ|The charger starts autonomously in 2S mode at 750 kHz. CE is low for recovery. BQ25798 pp25–30, 69.|
+|R66 8.2 kΩ|The charger starts in 2S mode at 750 kHz. BQ25798 pp25–30, 69.|
 |R68 26.7 kΩ, R16 10 kΩ|The external limit holds startup near 0.385 A at 4.8 V REGN. POWER gives the tolerance range. BQ25798 pp5, 15, 27.|
 |R80 6.34 kΩ, R84 36.5 kΩ|A 10 kΩ bead sets the cold and hot cutoffs near 0 and 50 °C. BQ25798 pp13–14, 40–46 and Vishay NTCLE100E3 pp2, 4.|
 |L2 2.2 µH|At 15.75 V, 1.76 µH and 675 kHz the ripple bound V/(4Lf) is 3.32 A peak to peak. The 5.44 A peak estimate is below the typical 10 A saturation current. BQ25798 pp133–135 and FXL0630 pp3–5.|
+
+CE is high until the firmware pulls it low through U13. Without firmware nothing charges, and the board still runs from either supply.
 
 C20, C25 and C53 put 100 nF directly at VBUS, SYS and PMID. C52 supplies 4.7 µF at REGN. The Kelvin battery sense and TS return avoid the switch nodes (BQ25798 pp139–140).
 
@@ -61,7 +78,7 @@ U8 and U9 isolate a shorted load from the other output. R30 and R31 set independ
 |Siren|1.33 kΩ|1.265–1.747 A|49 ms for 1000 µF and 1.007 A|
 |Sensors|3.90 kΩ|0.431–0.596 A|77 ms for 800 µF and 0.300 A|
 
-C44 and C45 set about 106 ms of delay each from 330 nF × 1.45 V / 4.5 µA. R32 feeds the idle siren through 10 kΩ. Two remote 1 kΩ resistors in series hold the intact line below 2.14 V. A cut raises it towards FIELD. U9 uses voltage feedback because a light sensor load can resemble an open circuit. R27 keeps it off at reset.
+C44 and C45 set about 106 ms of delay each from 330 nF × 1.45 V / 4.5 µA. R32 feeds the idle siren through 10 kΩ. Two remote 1 kΩ resistors in series hold the intact line below 2.14 V. A cut raises it towards FIELD. R98 and R99 bring that voltage to U13, which tells a cut, a short and a siren that stays without power apart. U9 uses voltage feedback because a light sensor load can resemble an open circuit. R27 keeps it off at reset.
 
 R29 and R85 divide 10–12.6 V into 2.670–3.374 V at GPIO40. Their 27.4 kΩ and 10 kΩ values use 0.1% parts. The permitted range is 2.610–3.400 V across the logic supply limits (PICO-1 p18 and Yageo RT pp2, 5, 7).
 
@@ -75,23 +92,37 @@ The E22 provides the independent 868 MHz path. Firmware starts SPI at 4 MHz, wai
 
 Each radio selects a ceramic antenna or coax with mutually exclusive links. The 2.4 GHz antenna starts with 1 pF, 2.7 nH and 3.9 nH. The 868 MHz network starts with a series jumper. The source match depends on the installed board. See PICO-1 p29, Johanson 2450AT18 p3, 0868AT43 p4 and [ANTENNAS](ANTENNAS.md).
 
+### What ends the siren · sheet 8
+
+The processor ends the siren after 15 minutes. U12 does so if the processor hangs with the siren on. It is a counter that runs only while the siren is switched on, and after 24.8 minutes (16.5 to 31 with every tolerance) it pulls the siren's input low and stays there until the processor switches the siren off. R91, C75 and R92 set its clock, D7 holds it, and U13 can read it (74HC4060 pp7–10).
+
+### Supervision · sheet 9
+
+U13 measures the 12 V terminals, the USB socket and the siren line, and switches U10, U11 and the charger. It sits on the I2C bus at address 0x10. Its outputs are inputs until the firmware sets them, so without firmware both supplies are on and the charger is off (TLA2528 pp14–22). R103 holds the charger off and hangs on the 3.3 V. Without the 3.3 V, for some milliseconds at every start or if U3 fails, the charger works by itself: at most 0.55 A from the supply, up to 8.4 V and 1 A into the pack, with its own timer and temperature limits. The firmware takes the adapter when it is good, and USB otherwise, and never switches both off.
+
+U15 is a Hall sensor. A magnet of 10 × 3 mm in the wall holds it low. When somebody takes the box off the wall, the field goes and the panel raises tamper, like the lid switch (DRV5032 pp1, 5–7).
+
 ### Loops and local controls · sheets 6 and 7
 
 A 2.2 kΩ end resistor remains in circuit when the detector is closed. Opening the contact adds 6.8 kΩ. This separates alarm from a short or cut. A 4.7 kΩ pull-up, 15 kΩ shunt and 1 kΩ line resistor place all four states within the ADC range. The 10 µF reservoir filters the cable. A 22 kΩ resistor and 100 nF capacitor isolate the ADC input. [ZONES](ZONES.md) derives the thresholds from PICO-1 pp18–19 and ESP32-S3 p66.
 
-GPIO3 measures a scaled copy of the logic rail. The 2.2 kΩ and 10 kΩ divider also keeps the boot strap above 0.75 VDD (PICO-1 pp14–18). Each line clamp returns at the connector. SMF15A pp1–3 specify 15 V stand-off and 1 µA leakage.
+GPIO3 measures a scaled copy of the logic rail. The 2.2 kΩ and 10 kΩ divider also keeps the boot strap above 0.75 VDD (PICO-1 pp14–18). Each line clamp returns at the connector. DZ1–DZ8 stand off 33 V either way, and RZ13–RZ83 are 0.75 W, so a zone survives 12 V, 24 V DC and a 20 V AC transformer on its terminals. D11–D18 then lead what comes through into U14, a 2.5 V shunt, and the processor's inputs stay at 3.4 V or below, also when the board is off. A negative voltage ends in the lower half of the same diode, at about −0.75 V. That is lower than a pin of the processor should see, but RZ14–RZ84 let less than 1 mA through.
 
-Q1 and Q2 drive the 12 V relay coils. Each 1315 Ω coil draws about 9 mA nominally. D4 and D5 carry turn-off current (G6K p3 and BAT54H p2). Q3 drives the magnetic buzzer at 2700 Hz and 50% duty (MLT-8530 p2). The lid closes SW2. PAIR shares the state LED through an open-drain pin. [FIRMWARE](FIRMWARE.md) defines the sampling interval and the power and alarm states.
+Q1 and Q2 drive the 12 V relay coils. Each 1315 Ω coil draws about 9 mA nominally. D4 and D5 carry turn-off current (G6K p3 and BAT54H p2). F4 and F5 open when a contact is shorted and close again when it has cooled: they hold 0.75 A at 25 °C and about 0.52 A in air of 63 °C, and trip at 1.5 A (nSMD075-24V p2). Q3 drives the magnetic buzzer at 2700 Hz and 50% duty (MLT-8530 p2). The lid closes SW2. PAIR shares the state LED through an open-drain pin. [FIRMWARE](FIRMWARE.md) defines the sampling interval and the power and alarm states.
 
-## For the next revision
+## What revision B changed
 
-These points need new copper. Rev A works around them with its firmware or with a line in the instructions.
+|Revision A|Revision B|
+|---|---|
+|Two diodes joined USB and the adapter, and nothing on the board could tell which one carried the load.|Two switches, both voltages measured, one supply chosen.|
+|An old alarm transformer would have destroyed the 12 V input.|The input stays shut for it, and the setup page says so.|
+|The supply's plug also fitted the siren and the detectors.|J5 is a three-way socket. Its plug does not go into a two-way one.|
+|Only the processor ended the siren.|A timer without a processor ends it too.|
+|12 V on a zone terminal would have reached the processor.|It ends in a clamp.|
+|A battery that was missing or had switched itself off was not noticed while the charger ran.|The charger looks for it, and wakes it.|
+|The USB clamp let through up to 41 V, more than U10 takes.|26 V.|
+|The charger worked without firmware.|It waits for the firmware.|
+|Nobody noticed a box pulled off the wall.|A sensor does.|
+|The relay contacts had no fuse.|Each has one that resets itself.|
 
-- **Two supplies that know each other.** USB and the 12 V adapter meet in two diodes, and the board cannot measure which of them carries the load. The next board should measure both and choose one.
-- **An input that survives the wrong supply.** The 12 V terminals take regulated direct current only. An old alarm transformer gives about 16 V AC, which is up to 24 V at its peaks, and the clamp TV1 would burn. The next input should accept AC or block it.
-- **Stronger clamps at USB.** TV4 can let 41 V through at 35 A, while U10 survives 28 V. ESDA20P50-1U1M stands off 18 V, limits to at most 31 V at 40 A and has the same package and land pattern (ST DS14419 rev 4, table 2 and pp9–10). It can take TV4's place on Rev A. JLCPCB had none in stock on 27 December 2026, so the parts list keeps the original. TV5 on the CC pins starts to conduct at 25 to 30 V, but the CC pins of U4 are rated 25 V. They need a clamp that starts lower.
-- **A siren timer in hardware.** Today the processor ends the siren after 15 minutes. A small timer of its own should do that even when the processor hangs.
-- **Clamps at the zone inputs of the processor.** They would protect it from a wrong voltage on a zone terminal, also when the board is off.
-- **Plugs that fit in one place only.** The five two-way plugs can be swapped. The next board should code the supply, the siren, the detectors and the two relays differently.
-- **A contact towards the wall.** The lid switch notices an open cover. It does not notice when somebody pulls the whole box off the wall.
-- **Fuses for the relays.** The gate and light contacts are not fused on the board.
+Left as it was: the four two-way plugs for the siren, the detectors and the two relays still look alike. Swapping them breaks nothing. A siren on the detectors' socket sounds at once, and a siren that is missing from its own socket is reported as cut.

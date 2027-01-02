@@ -11,3 +11,18 @@
 (rule "Component hole spacing"
     (condition "A.Type == 'Pad' && B.Type == 'Pad'")
     (constraint hole_to_hole (min 0.45mm)))
+
+# Widths that carry current or set an impedance. Supplies that also have thin sense
+# lines (IN, BAT, SYS, FIELD, BELL) are checked by the questions in solver/ instead.
+(rule "Supply and pack inlets"
+    (condition "A.NetName == 'DC_IN' || A.NetName == 'PACK'")
+    (constraint track_width (min 1.4mm)))
+(rule "Relay contacts"
+    (condition "A.NetName == 'GATE_COM' || A.NetName == 'GATE_NO' || A.NetName == 'LIGHT_COM' || A.NetName == 'LIGHT_NO'")
+    (constraint track_width (min 0.6mm)))
+(rule "Antenna lines"
+    (condition "A.NetName == '/Controller and radios/W_ANT' || A.NetName == '/Controller and radios/L_ANT'")
+    (constraint track_width (min 0.31mm) (max 0.33mm)))
+(rule "USB data"
+    (condition "A.NetName == '/Power input/USB_DP' || A.NetName == '/Power input/USB_DM'")
+    (constraint track_width (min 0.2mm) (max 0.31mm)))

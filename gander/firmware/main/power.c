@@ -2,14 +2,21 @@
 
 static const Limit safe = {350, 43};
 
-// Nothing on the board says which input feeds IN. HUSB238 register information
+// Revision A: nothing on the board says which input feeds IN. HUSB238 register information
 // pp3–4, tables 2–3, says what USB agreed to, and BQ25798 measures IN.
 Limit contract(const Sample *s, bool held)
 {
     if (!s->valid || (s->status & 9) != 9) return safe;
     unsigned response = (s->pd1 >> 3) & 7;
     unsigned v = s->pd0 >> 4, i = s->pd0 & 15;
-    if (s->dc_only && s->bus >= (held ? 10800 : 11000) && s->bus <= 13800) {
+    if (s->rev_b && !s->deaf) {
+        // Measured before U11, so only the drop to IN is left: 0.25 ohm and the fuse.
+        // Without a pack USB stays on beside the adapter (charger.c), and its 15 V then feed IN.
+        bool both = s->bat < 6600;
+        if (s->feed == ADAPTER)
+            return s->bus >= 10200 && s->bus <= (both ? 15750 : 14600) ? (Limit){both ? 1450 : 1600, 106} : safe;
+        if (s->feed != USB) return safe;
+    } else if ((s->dc_only || s->deaf) && s->bus >= (held ? 10800 : 11000) && s->bus <= 13800) {
         // USB chip silent: no USB power, so the adapter carries it.
         if (!s->usb) return (Limit){1600, 106};
         // USB at 12 V or more may be the one that feeds IN. It has to allow 1.5 A too.
@@ -43,6 +50,80 @@ static uint8_t warmth(uint8_t was, const Sample *s)
     return FINE;
 }
 
+// The charger can't say whether there is a pack. With charging on and no pack it holds BAT
+// up itself. With charging off BAT falls to about 2.5 V (BQ25798 p33). A pack whose
+// protection has tripped looks like none until a current flows into it. So:
+//
+// SINK: charging stays off and the charger draws 30 mA out of BAT for a second. A pack
+// doesn't notice. Two capacitors are empty at once. This is done when charging is on and
+// nothing has flowed into the pack for a minute, and then every quarter of an hour.
+//
+// WAKE: BAT is low. Charge slowly for five seconds. Only a pack takes 50 mA or more. Without
+// one it is the 30 mA that the charger drains itself on overvoltage. If current flows, go on
+// until the pack is back at 5.8 V. If not, empty the line and try again later.
+//
+// A pack that turns out to be full rests until it is down at 8.1 V. With charging off a pulled
+// plug shows at once. If BAT jumps while a pack is there, its protection has stopped the charge
+// because one cell is full. Leave it alone for a while.
+//
+// Until the answer is there, bat stays what it was before the question.
+void find_pack(Pack *p, Sample *s, const Budget *was, bool alarm, uint64_t now)
+{
+    enum { PAUSE = 900000, HOUR = 3600000, WHOLE_DAY = 86400000 };
+    s->bat = s->raw;
+    s->look = REST;
+    if (!s->valid || !was->mains) {
+        *p = (Pack){.flow = now, .low = now};
+        return;
+    }
+    bool flows = s->ibat >= 50, over = (s->fault[0] & 32) || (s->fault[1] & 64);
+    uint8_t next = p->look;
+    if (p->look == REST) {
+        if (s->raw < 8100) p->full = false;
+        bool quiet = was->charge || p->full;
+        if (flows || !quiet || s->expired) p->flow = now;
+        if (s->raw >= 5800 || !was->qualified || was->outside || alarm) p->low = now;
+        if ((was->charge && over) || (quiet && !alarm && now >= p->probe && now - p->flow >= 60000)) next = SINK;
+        else if (now >= p->wake && now - p->low >= 30000) {
+            next = WAKE;
+            p->masked = p->woke = true;
+            p->before = s->raw;
+        }
+        p->began = now;
+        p->over = over;
+    } else if (p->look == SINK) {
+        if (s->at >= p->since + 700) {
+            next = REST;
+            p->masked = false;
+            p->flow = p->low = now;
+            p->probe = now + PAUSE;
+            if (p->woke) p->wake = now + (now - p->began >= HOUR ? WHOLE_DAY : PAUSE);
+            p->woke = false;
+            p->full = s->raw >= (p->full ? 8100 : 8150);
+            if (p->over && s->raw >= 5800) p->hold = now + PAUSE;
+        }
+    } else {
+        if (flows && s->at >= p->since + 2500) {
+            p->masked = false;
+            p->flow = now;
+        }
+        p->over = over;
+        if (over) next = SINK;
+        else if (!p->masked && s->raw >= 5800) next = REST;
+        else if (alarm || now - p->since >= 2*HOUR ||
+                 (p->masked ? now - p->since >= 5000 : now - p->flow >= 3000)) next = SINK;
+    }
+    if (next != p->look) p->since = now;
+    p->look = s->look = next;
+    if (next == REST && (now < p->hold || p->full)) s->look = HOLD;
+    if (next != REST) {
+        // What the question itself brings about is no fault.
+        s->fault[0] &= ~32;
+        s->fault[1] &= ~64;
+    }
+    if (p->masked) s->bat = p->before;
+}
+
 Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t tested)
 {
     Budget b = {.limit = safe, .floor = true, .deficit = true};
@@ -59,15 +140,19 @@ Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t test
     p->outside = s->ts < (p->outside ? 433 : 415) || s->ts > (p->outside ? 672 : 685);
     b.outside = p->outside;
     // Above 37 °C the charger itself lowers voltage and current. That may go on.
-    bool temperature = !b.outside && !(s->ts_status & ~6);
+    // No battery (32) is what a wake call is for.
+    bool temperature = !b.outside && !(s->ts_status & ~(s->look == WAKE ? 38 : 6));
     Limit proposed = contract(s, p->held);
     bool droop = s->status & 0xc0;
-    bool sane = b.mains && s->sys >= 5800 && !b.floor && !s->fault[0] && !s->fault[1] &&
+    // Too much voltage at BAT or SYS is the pack being pulled. It ends the charge, not the supply.
+    bool sane = b.mains && s->sys >= 5800 && !b.floor && !(s->fault[0] & ~32) && !(s->fault[1] & ~64) &&
                 !(s->status & 0x60) && proposed.ma > 350;
-    uint32_t key = ((uint32_t)s->pd0 << 24) | (s->pd1 << 16) | proposed.ma;
+    // While the adapter feeds the board, neither USB's offer nor a pulled pack starts this afresh.
+    uint32_t key = s->feed == ADAPTER ? ADAPTER : ((uint32_t)s->pd0 << 24) | (s->pd1 << 16) | proposed.ma;
     if (!sane || key != p->source) {
+        // Without a pack even half a second at 350 mA would be a power cut.
+        if (!(sane && p->held && s->bat < 6600)) p->since = now;
         p->source = sane ? key : 0;
-        p->since = now;
     }
     if (!b.mains || droop || !sane) {
         p->good_since = now;
@@ -84,11 +169,16 @@ Budget budget(Supply *p, const Sample *s, uint64_t now, bool alarm, uint8_t test
     b.deficit = p->deficit;
     b.qualified = p->held = sane && now - p->since >= 500;
     if (b.qualified) b.limit = proposed;
-    // POWER watch 5.02 W, charge 4.98 W. Reserve conversion and transient margin.
-    b.slow = tested != PASSED || b.low;
-    // A pack that failed its test only gets back out of deep discharge.
+    // POWER watch 5.02 W, charge 4.98 W. Reserve conversion and transient margin. That needs
+    // 12 V or more. 9 V, or 5 V at 1.85 A, still give 1 W for a slow charge. 5 V at 1.45 A do not.
+    int power = s->bus * b.limit.ma;
+    b.weak = !b.qualified || power >= 15000000 ? 0 : power >= 8000000 ? 1 : 2;
+    b.slow = tested != PASSED || b.low || b.weak;
+    // A pack that failed its test gets so far that a second test means something.
     b.charge = b.qualified && !b.deficit && !alarm && !droop && temperature && s->guarded &&
-               s->bat >= 5800 && s->bat <= 8455 && (tested != FAILED || s->bat < 7200) &&
-               s->bus * b.limit.ma >= 14000000 && s->ibus >= 0 && s->ibus < b.limit.ma;
+               !s->fault[0] && !s->fault[1] &&
+               (s->look == WAKE || (s->look == REST && s->bat >= 5800 && s->bat <= 8455)) &&
+               (tested != FAILED || s->bat < 7800) &&
+               b.weak < 2 && s->ibus >= 0 && s->ibus < b.limit.ma;
     return b;
 }

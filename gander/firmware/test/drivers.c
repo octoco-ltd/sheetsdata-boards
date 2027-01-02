@@ -52,11 +52,18 @@ int i2c_master_bus_add_device(int *bus,i2c_device_config_t *cfg,int **dev){
     assert(bus==&controller && cfg->scl_speed_hz==100000);
     *dev=addresses+cfg->device_address;return 0;
 }
-int i2c_master_transmit_receive(int *dev,uint8_t *reg,int count,uint8_t *out,size_t n,int timeout){
+static uint8_t sent[3];static int answers;
+int i2c_master_transmit_receive(int *dev,const uint8_t *reg,int count,uint8_t *out,size_t n,int timeout){
+    if(dev==addresses+16){assert(count==2&&n==1&&reg[0]==0x10&&reg[1]==0x0d);*out=0x20;return fail;}
     assert(count==1 && n==2 && *reg==0x31 && timeout==5);
     out[0]=dev-addresses;out[1]=*reg;return fail;
 }
-int i2c_master_transmit(int *dev,uint8_t *data,size_t n,int timeout){
+int i2c_master_receive(int *dev,uint8_t *data,size_t n,int timeout){
+    // TLA2528: twelve bits, the highest first, and the first conversion is an old one.
+    assert(dev==addresses+16&&n==4&&timeout==5);data[0]=data[1]=0xff;data[2]=0xab;data[3]=0xc0;++answers;return fail;
+}
+int i2c_master_transmit(int *dev,const uint8_t *data,size_t n,int timeout){
+    if(dev==addresses+16){assert(n==3&&timeout==5);memcpy(sent,data,3);return fail;}
     assert(dev==addresses+107 && data[0]==1 && n==3 && timeout==5);return fail;
 }
 int i2c_master_bus_reset(int *bus){assert(bus==&controller);++reset;return 0;}
@@ -94,7 +101,11 @@ int main(void){
     assert(bus_read(107,0x31,buf,2)&&buf[0]==107);
     buf[0]=1;
     assert(bq_write(buf,3));
+    int code;uint8_t pins13;
+    assert(ext_adc(7,&code)&&code==0xabc&&sent[0]==8&&sent[1]==0x11&&sent[2]==7&&answers==1);
+    assert(ext_write(0x0b,24)&&sent[0]==8&&sent[1]==0x0b&&sent[2]==24&&ext_read(0x0d,&pins13)&&pins13==0x20);
     fail=1;
+    assert(!ext_write(5,1)&&!ext_read(0x0d,&pins13)&&!ext_adc(0,&code));
     assert(!bq_write(buf,3)&&!bus_read(8,0x31,buf,2));
     bus_reset();assert(reset==1);
     puts("GPIO, LEDC, ADC, USB and I2C driver calls checked");

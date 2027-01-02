@@ -9,7 +9,8 @@
 
 static _Atomic(TaskHandle_t) stopped;
 static uint64_t stall_start;
-static atomic_bool opened, entry, motion, lid, cut, aux, bus, flash, cold, outage, sag, floor_mv, flat;
+static atomic_bool opened, entry, motion, lid, cut, aux, bus, flash, cold, outage, sag, floor_mv, flat, wall, ac, dc, deaf, nopack, ice, hot, nobead, old, key, tripped;
+static uint8_t ext_reg[32];
 bool sim_flash_error(void) { return flash; }
 void usb_data(bool enabled) { printf("USB %d\n",enabled); }
 void board_init(void) {}
@@ -26,6 +27,9 @@ void sim_settings(void)
     settings.entry_s = 10;
     settings.gate_ms = 500;
     settings.radio = true;
+    settings.sag_mv = 500;
+    strcpy(unit_key, "EMULATOR12345678");
+    settings.recovery_mv = 100;
     settings.zones[2] = (Zone){"Motion", MOTION, false, false, 0};
     const uint8_t digest[32] = {67,174,50,73,88,17,232,42,181,223,153,253,51,225,227,118,90,245,137,208,194,130,104,106,108,88,86,102,200,58,125,32};
     memcpy(settings.hash, digest, sizeof digest);
@@ -66,6 +70,21 @@ void sim_input(const char *s)
     if (!strcmp(s, "!nofloor_mv")) floor_mv = false;
     if (!strcmp(s, "!flat")) flat = true;
     if (!strcmp(s, "!noflat")) flat = false;
+    if (!strcmp(s, "!wall")) wall = true;
+    if (!strcmp(s, "!nowall")) wall = false;
+    if (!strcmp(s, "!ac")) ac = true;
+    if (!strcmp(s, "!noac")) ac = false;
+    if (!strcmp(s, "!dc")) dc = true;
+    if (!strcmp(s, "!nodc")) dc = false;
+    if (!strcmp(s, "!deaf")) deaf = true;
+    if (!strcmp(s, "!nodeaf")) deaf = false;
+    static const struct { const char *name; atomic_bool *value; } battery[] = {
+        {"nopack", &nopack}, {"ice", &ice}, {"hot", &hot}, {"nobead", &nobead}, {"old", &old}, {"key", &key}, {"tripped", &tripped}};
+    for (size_t i = 0; i < sizeof battery / sizeof *battery; ++i) {
+        if (!strcmp(s+1, battery[i].name)) *battery[i].value = true;
+        if (!strncmp(s, "!no", 3) && !strcmp(s+3, battery[i].name)) *battery[i].value = false;
+    }
+    if (!strcmp(s, "!test")) printf("BATTERY test %s\n", begin_test() ? "started" : "refused");
     if (!strcmp(s, "!crash")) abort();
     if (!strcmp(s, "!open")) atomic_store(&opened, true);
     if (!strcmp(s, "!close")) atomic_store(&opened, false);
@@ -75,7 +94,7 @@ void sim_input(const char *s)
 Inputs scan(void)
 {
     return (Inputs){.rail = 3300, .mv = {atomic_load(&opened) ? 1800 : 1200, atomic_load(&entry) ? 1800 : 1200, motion ? 1800 : 1200},
-                    .aux_ok = !aux, .lid = lid, .bell_fault = cut};
+                    .aux_ok = !aux, .lid = lid, .bell_fault = cut, .key = key};
 }
 
 void drive(const View *v)
@@ -102,21 +121,81 @@ void bus_reset(void) {}
 bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len)
 {
     if (bus) return false;
-    registers[0x1b] = outage ? 0 : 9;
-    registers[0x3f] = 2;
-    registers[0x40] = cold ? 224 : 48;
-    int bat = flat ? 6100 : sag ? 6550 : 8000;
-    int sys = floor_mv ? 5700 : bat;
+    registers[0x1b] = outage && !(dc && !ac) ? 0 : 9;
+    // What reaches IN: the adapter once USB is off, else USB's 15 V.
+    int in = dc && (outage || ext_reg[0x0b] & 8) ? 12200 : 15000;
+    registers[0x35] = in>>8;
+    registers[0x36] = in;
+    // 0 to 10 degrees at the bead, below 0, above 49, and a bead that is not there.
+    int ts = cold ? 736 : ice ? 760 : hot ? 340 : nobead ? 872 : 560;
+    registers[0x3f] = ts>>8;
+    registers[0x40] = ts;
+    // BAT without a pack: the charger holds it up while it charges, and it falls to 2.5 V after.
+    // A pack whose protection has tripped looks the same until it has been fed for three seconds.
+    static uint64_t from;
+    bool feeds = (registers[0x0f] & 32) && ext_reg[7] & 16 && !(ext_reg[0x0b] & 16) && !outage;
+    if (!feeds) from = 0;
+    else if (!from) from = time_ms();
+    uint64_t fed = from ? time_ms() - from : 0;
+    if (tripped && fed > 3000) tripped = false;
+    bool up = nopack && fed > 200;
+    if (up && reg != 0x26) registers[0x26] |= 32;
+    registers[0x1d] = up || !(nopack || tripped) ? 1 : 0;
+    registers[0x1c] = (registers[0x0f] & 32) && !(ext_reg[0x0b] & 16) ? 3 << 5 : 0;
+    // An old pack gives way under the siren.
+    bool load = outage && !dc && snapshot().bell;
+    int bat = nopack ? up ? 8700 : 2500 : tripped ? feeds ? 5500 : 2500 : flat ? 6100 : sag ? 6550 : old && load ? 7200 : load ? 7900 : 8000;
+    int sys = floor_mv ? 5700 : nopack || tripped ? 7000 : bat;
+    int ibat = load ? -900 : feeds && !nopack ? 120 : 0;
+    registers[0x33] = ibat>>8;
+    registers[0x34] = ibat;
     registers[0x3b] = bat>>8;
     registers[0x3c] = bat;
     registers[0x3d] = sys>>8;
     registers[0x3e] = sys;
     if (addr == 8) {
+        if (outage) return false; // U4 lives on USB power
         data[0] = reg ? 0x48 : 0x44;
         return true;
     }
     if (time_ms() >= done) registers[0x2e] &= ~128;
     memcpy(data, registers+reg, len);
+    if (reg == 0x26) registers[0x26] = registers[0x27] = 0;
+    return true;
+}
+
+// The charger charges when its register says so and U13 pulls CE low.
+static void charge(void)
+{
+    static int was = -1;
+    int is = (registers[0x0f] & 32) && ext_reg[7] & 16 && !(ext_reg[0x0b] & 16);
+    if (is != was) printf("CHARGE %d %d mA\n", is, is ? (registers[3] << 8 | registers[4]) * 10 : 0);
+    was = is;
+}
+
+bool ext_write(uint8_t reg, uint8_t value)
+{
+    if (bus || deaf) return false;
+    configASSERT(reg < sizeof ext_reg);
+    ext_reg[reg] = value;
+    charge();
+    configASSERT((ext_reg[0x0b] & 12) != 12); // never both supplies off
+    return true;
+}
+bool ext_read(uint8_t reg, uint8_t *value)
+{
+    if (bus || deaf) return false;
+    *value = reg == 0 ? 0x81 : reg == 0x0d ? wall << 5 : ext_reg[reg];
+    return true;
+}
+bool ext_adc(int channel, int *code)
+{
+    if (!ext_write(0x11, channel)) return false;
+    static unsigned phase;
+    static const int wave[] = {16000, 23000, 9000, 0, 0, 0};
+    int mv = channel == 0 ? (ac ? wave[phase++ % 6] : dc ? 12300 : 0) : channel == 1 ? (outage ? 0 : 15000) :
+             snapshot().bell ? 11900 : cut ? 11000 : 2000;
+    *code = mv * 4096 / 11 / 3300;
     return true;
 }
 
@@ -125,9 +204,11 @@ bool bq_write(uint8_t *buf, size_t len)
     memcpy(registers+buf[0], buf+1, len-1);
     if (buf[0] == 0x2e) done = time_ms()+144;
     if (buf[0] == 0x10) registers[0x10] &= ~8;
+    charge();
     if (registers[0x0f] & 32) {
         configASSERT(registers[1] == 3 && registers[2] == 62 && (registers[4] == 60 || registers[4] == 12));
-        configASSERT(registers[7] == 145 && registers[5] == 106);
+        configASSERT((registers[7] == 145 || (dc && registers[7] == 160)) && registers[5] == 106);
+        configASSERT(registers[7] == 145 || ext_reg[0x0b] & 8 || outage);
         configASSERT((registers[9] & 0x60) == 0x20 && registers[0x17] == 0xd2);
     }
     return true;

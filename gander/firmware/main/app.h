@@ -22,6 +22,9 @@ void pause_ms(unsigned ms);
 View snapshot(void);
 bool request(Action action);
 void service_error(void);
+// A part that will not come back by itself: 4 the LoRa radio, 5 the network.
+void part_error(uint8_t which);
+bool broker_online(void);
 void delivery(uint32_t id);
 bool pending(Event *e);
 bool fallback(void);
@@ -35,6 +38,12 @@ void bus_init(void);
 void bus_reset(void);
 bool bus_read(int addr, uint8_t reg, uint8_t *data, size_t len);
 bool bq_write(uint8_t *buf, size_t len);
+// TLA2528 at 0x10, revision B only
+bool ext_write(uint8_t reg, uint8_t value);
+bool ext_read(uint8_t reg, uint8_t *value);
+bool ext_adc(int channel, int *code);
+bool board_known(void);
+void board_learn(void);
 void power_task(void *arg);
 void post_power(Power p);
 void board_init(void);

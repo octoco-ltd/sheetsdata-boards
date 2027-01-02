@@ -1,4 +1,4 @@
-# Gander Rev A • lid, tray and harness
+# Gander Rev B • lid, tray and harness
 
 View the component side with the field plugs nearest you. The origin is the lower left corner. X increases to the right and Y increases upwards. Z starts at the top laminate and increases towards the lid. All dimensions are in millimetres. Subtract the file Y coordinate in `Gander.kicad_pcb` from 68 to get Y. The STEP models in `Gander.3dshapes/` show nominal dimensions. Allow for part, print and board tolerances.
 
@@ -32,9 +32,9 @@ The KEFA mouths sit at y0 and accept plugs from negative Y. The holes lie at y7.
 |J4|77.00–92.00|84.50|79.25|Z7, −, Z8, −|
 |J7|92.50–100.50|96.50|94.75|SENSORS +, −|
 |J6|101.00–109.00|105.00|103.25|SIREN +, −|
-|J5|109.50–117.50|113.50|111.75|REGULATED 12 V ONLY +, −|
+|J5|109.50–121.00|115.25|111.75|12 V DC ONLY +, −, third place empty|
 
-Each mated plug projects 16.30 beyond the board edge. Allow another 34.70 to the inside wall at y−51 for bends and strain relief. Seven tie bridges stand at y−33.4 to −27.4, so 11 stay free for fingers and wires. Keep access to spring releases. The nominal gap between adjacent spring headers is 0.50. Strip 8–9 from each wire. Similar plugs can interchange. Keep mains off all contacts.
+Each mated plug projects 16.30 beyond the board edge. Allow another 34.70 to the inside wall at y−51 for bends and strain relief. Seven tie bridges stand at y−33.4 to −27.4, so 11 stay free for fingers and wires. Keep access to spring releases. The nominal gap between adjacent spring headers is 0.50. J5 stands 1.00 over the right edge of the board and leaves 2.00 to the side wall. Strip 8–9 from each wire. The four two-way plugs can interchange, and so can the four four-way ones. The three-way plug of the supply does not go into a two-way header. Keep mains off all contacts.
 
 J10 has its footprint and placement centre at (24,3.19). HRO TYPE-C-31-M-12 p1 puts the Ø0.50 pegs at y5.79, 6.28 behind the front lip. The shell projects 0.49 past the board. It spans y−0.49 to 6.86 and rises to z3.26. Its nominal centre height is 1.63. Keep x17.9–30.1 open through the wire exit for an overmould up to 12 wide.
 
@@ -56,6 +56,7 @@ The lid hooks in at the top and snaps onto a latch of the base at X 64 in the lo
 |SW1 BOOT|Allow top access at (9.50,42) with the lid off. The switch reaches Z 1.60. RUN and GND sit at (9,52.54) and (9,50). See B3U-1000P p2.|
 |SW3 PAIR|The body sits at (1.85,41) and reaches Z 1.20. The actuator faces left and reaches X −0.10. Recess a straight insulated pin guide at Y 41 and Z 0.60. Allow for travel. See B3U-3000P p2.|
 |SW2 LID|COM, NO and NC sit at X 68, 73.08 and 78.16 on Y 29.50. The plunger sits at X 71.13. The mounting axis is at Z 1.50. The plunger moves from Z 7.50 to Z 7.00 ±0.30. Allow up to 0.74 N and 0.50 pretravel. Provide at least 0.25 overtravel. The printed spring reaches down to Z 4.4 when free and is bent by about 2.6. Adjust it on samples so the switch releases fully and never acts as a hard stop. See D2F-01F pp3–4.|
+|U15 WALL|The Hall sensor sits at (38,53) and reaches Z 1.1. A magnet of 10 × 3, magnetised through its thickness, is glued onto the wall at the same place. It reaches into a slot of the case's back and ends 4 behind the board, 6.5 from the sensor's element. Either pole may face the board. Keep other magnets, steel screws and speakers 30 mm away from it. The buzzer of the board is closer, 23 mm. Its small magnet gives about 0.3 mT there by estimate, and the sensor needs at least 4 mT.|
 |BZ1|The buzzer sits at (38.55,30.15). Its diameter is 8.7 and its height is 3.0. Vent above the centre without touching it. See MLT-8530 pp2–4.|
 
-The mated J13 is the tallest part. Allow 6.9 for C66 at (99.5,39), 5.2 ±0.2 for each relay and 3.8 ±0.2 for L3. Keep air moving past D1 (111.7,25.2), U8/U9 (105/96.5,22.55), U10 (29.05,24.7), U3 (38.65,42.1), U5 (55,44), L2 (55,54.8), U7 (79.5,40) and L3 (69,39.4). Vent low and high outside the antenna windows. At the assumed enclosure resistance of 5.1 K/W, 4.5 W of internal loss raises the air about 23 °C above room temperature.
+The mated J13 is the tallest part. Allow 6.9 for C66 at (99.5,39), 5.2 ±0.2 for each relay and 3.8 ±0.2 for L3. Keep air moving past U11 (112.7,25.6), U8/U9 (105/96.5,22.55), U10 (29.05,24.7), U3 (38.65,42.1), U5 (55,44), L2 (55,54.8), U7 (79.5,40) and L3 (69,39.4). Vent low and high outside the antenna windows. At the assumed enclosure resistance of 5.1 K/W, 4.5 W of internal loss raises the air about 23 °C above room temperature.

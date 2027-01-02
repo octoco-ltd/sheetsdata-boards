@@ -36,6 +36,20 @@ bool write_data(const char *key, const void *data, size_t len)
     return storage && nvs_set_blob(storage, key, data, len) == ESP_OK && nvs_commit(storage) == ESP_OK;
 }
 
+// Once a board has shown that it is a revision B, a silent U13 is a fault.
+bool board_known(void)
+{
+    uint8_t rev = 0;
+    bool empty;
+    return storage && read_data("board", &rev, 1, &empty) && rev == 2;
+}
+
+void board_learn(void)
+{
+    const uint8_t rev = 2;
+    if (!write_data("board", &rev, 1)) service_error();
+}
+
 static void writer(void *arg)
 {
     (void)arg;

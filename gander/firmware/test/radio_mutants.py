@@ -15,6 +15,17 @@ faults = [
     ('!urgent && last == e.seq', 'last == e.seq', 'lost'),
     ('remember(reserved);', '', 'rx-reset'),
     ('warm && usageCrc == checksum(usage)', 'warm', 'air-crc'),
+    ('snapshot().sounding ? 120000u : 1800000u', '1800000u', 'listen'),
+    ('snapshot().sounding ? 120000u : 1800000u', '120000u', 'listen'),
+    ('|| (fallback() && node.isActivated()', '|| (node.isActivated()', 'quiet'),
+    ('&& now < retry && !daily)', '&& now < retry)', 'outage'),
+    ('sent = began;', '', 'listen'),
+    ('saved.life = due;', '', 'dead'),
+    ('++refused < 5)', '++refused < 500000)', 'dead'),
+    ('else if (refused == 5) part_error(4);', 'else part_error(4);', 'dead'),
+    ('refused = 0;\n            sent', 'sent', 'flaky'),
+    ('channelMasks[0] = 7;', '', 'listen'),
+    ('part_error(4);\n            silent', 'service_error();\n            silent', 'hang'),
 ]
 for before, after, case in faults:
     assert before in original

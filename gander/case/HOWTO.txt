@@ -1,46 +1,68 @@
-Case for Gander, the alarm controller, board revision A
+Case for Gander, the alarm controller, board revision B
 https://sheetsdata.com/blog/astra-designs-an-alarm-controller
+
+A design example. Nobody has built it yet.
 
 130 x 165 x 27.5 mm, for dry rooms indoors (like IP20). Keep your old alarm working until this
 one has proven itself. Licence and terms: LICENSE.txt
 
 
-NEVER CONNECT THE TRANSFORMER OF THE OLD PANEL. It usually gives 16 V AC, and that destroys the board.
 NEVER CONNECT MAINS to any terminal, not to the relays either.
+DO NOT USE THE TRANSFORMER OF THE OLD PANEL. It usually gives 16 V AC. Gander does not run from that:
+its 12 V input stays shut, and the setup page says so.
 
 
 WHAT TO BUY
-  Supply    a USB-C charger that offers 15 V at 1.5 A or more (most laptop chargers do), or an
-            isolated, regulated 12 V DC adapter for at least 2.5 A
+  Board     hardware/README.md says how to order it with its parts on, and which plugs, resistors
+            and contacts to order with it
+  Supply    a USB-C charger that offers 15 V at 1.5 A or more (most laptop chargers do) with a USB-C
+            cable, or an isolated, regulated 12 V DC adapter for at least 2 A
   Battery   a finished pack of two 18650 cells in series (2S, 7.2 to 7.4 V) with a protection
-            circuit, at least 3 Ah and 4 A continuous, at most 72 x 39 x 20 mm, with two bare wires
-            of 0.5 to 0.8 mm2. It has to accept 8.4 V and 1 A when it charges. A shop that builds
-            packs can make one from these lines.
-  Sensor    NTCLE100E3103JB0, a 10 kOhm temperature bead, with an insulated two-wire lead
-  Plugs     4 x KF2EDGKN-3.5-4P and 5 x KF2EDGKN-3.5-2P for the field cables
+            circuit, at least 3 Ah and 4 A continuous, better 5 A, at most 72 x 39 x 20 mm, with
+            two bare wires of 0.5 to 0.8 mm2, at least 10 cm long, that leave it at one end. It
+            has to accept 8.3 V and 0.6 A when it charges, and to stand 8.4 V and 1 A if a part of
+            the board fails. A shop that builds packs can make one from these lines.
+  Sensor    NTCLE100E3103JB0, a 10 kOhm temperature bead on two bare legs, and 12 cm of thin
+            insulated two-core wire, 0.14 to 0.22 mm2
+  Plugs     for the field cables 4 x KF2EDGKN-3.5-4P, 4 x KF2EDGKN-3.5-2P and, for the 12 V adapter,
+            1 x KF2EDGKN-3.5-3P, which fits none of the two-way sockets
             VHR-2N-BK with 2 contacts SVH-21T-P1.1 for the battery
             PHR-2 with 2 contacts SPH-002T-P0.5S for the sensor
             Without a crimping tool, buy the last two as ready-made leads: JST VH 3.96 mm and PH 2.0 mm.
-  Resistors for each zone one of 2.2 kOhm and one of 6.8 kOhm, for the siren two of 1 kOhm, all 1 %.
-            Wired 0.25 W types are easy to fit into a sensor.
-  Siren     12 V DC, at most 1 A, without a battery of its own
-  Screws    for the board: 4 x M3 x 6 with a flat head, two of steel and two of nylon
+  Sensors   door and window contacts that are closed when all is quiet, and motion sensors for 12 V
+            with a relay contact that is closed when all is quiet. Alarm cable to each of them
+  Resistors for each zone one of 2.2 kOhm and one of 6.8 kOhm, for the siren two of 1 kOhm, all 1 %,
+            0.25 W, with wires
+  Siren     an electronic one (piezo) for 12 V DC that draws 0.15 to 1 A, without a battery of its own
+            and without a motor or a coil: Gander would take that for a short. With a smaller one the
+            battery test fails, and Gander refuses to arm
+  Screws    for the board: 4 x M3 x 6 with a pan head, flat underneath and not countersunk, two of
+            steel and two of nylon
             to lock the cover, if you want that: 1 x M3 x 10
             For the wall: 4 with a thread of up to 4 mm and a flat or pan head of 7 to 8 mm, with
             plugs that suit your wall
+  Magnet    1 round magnet, 10 mm wide and 3 mm thick, N35 or stronger, without a hole. It goes on
+            the wall behind the box and tells Gander when somebody takes the box off
   Small     a hook and loop strap with hooks on one side and loops on the other, 16 mm wide,
-            25 cm long and at most 1.5 mm thick, cable ties 2.5 mm wide, polyimide tape, clear glue
-  Tools     a meter, a small Phillips screwdriver, a flat screwdriver of up to 5.5 x 1 mm, a computer
-            and a USB data cable to load the firmware
+            25 cm long and at most 1.5 mm thick, cable ties 2.5 mm wide, polyimide tape, heat-shrink
+            tube, clear glue, and a two-part epoxy or mounting glue for the magnet
+  Filament  about 120 g of ASA, and 1 g of a clear one
+  Tools     a meter, a soldering iron, a side cutter, a wire stripper, a knife, a small Phillips
+            screwdriver, a flat screwdriver of up to 5.5 x 1 mm and a small one of 2.5 mm for the
+            plugs, a drill for the wall, and a computer with a USB-A socket and a USB-A to USB-C
+            data cable. A crimping tool for JST contacts, if you make the two plugs yourself
   Network   For Home Assistant you need an MQTT broker. For LoRa you need a LoRaWAN gateway for
-            868 MHz in reach. Give router, broker and gateway a backup supply too, or a power cut
-            silences them.
+            868 MHz in reach. Give router, broker and gateway a backup supply too. In a power cut
+            their messages stop, and without your Wi-Fi you cannot disarm Gander or silence its
+            siren. Over LoRa that takes up to half an hour, or two minutes while the siren sounds.
 
 
 PRINT the files in print/ the way they lie, 0.2 mm layers, 3 walls, 25 % infill, no supports
   Use ASA. It creeps less in a warm box than PETG, which works too if the box stays cool. PLA gets
   soft too early. No filament with metal or carbon: the antennas are inside.
-    base.stl         with a brim. Two thin pillars carry the latch while it prints.
+    base.stl         with a brim. Two thin pillars carry the latch while it prints. PrusaSlicer may
+                     warn of floating bridge anchors there. That is as it should be.
+                     The SheetsData mark is pressed into the middle of its back.
     cover_with_band.3mf   the cover on its face, with the band and the name and signs in it, each
                      part in its place: the band in black, the rest in white. With a brim.
                      This needs a printer that can change filament within a layer.
@@ -54,6 +76,20 @@ PRINT the files in print/ the way they lie, 0.2 mm layers, 3 walls, 25 % infill,
   once, as one object. Never print cover.stl alone. It has a hollow for the band, and that would sag.
 
 
+BEFORE YOU BUILD, on the table
+  A. The board's firmware. Load it now, while nothing but the USB cable is connected. firmware/README.md
+     says how. This also shows that the board works before it goes into the case.
+  B. The battery's plug. Look at the board: + and - stand beside the large white socket (2S PACK).
+     Plus has to arrive at the +. Work on one wire at a time and keep the end of the other one
+     taped: two bare ends that touch make a short. Crimp a contact onto each wire, or solder the
+     ready-made lead to it and shrink a tube over each joint. Push the contacts into the housing.
+     Hold it at the socket without plugging it in and check with the meter that plus is at the +.
+     Then tape the mouth of the plug shut until step 11.
+  C. The temperature sensor. Shorten the two legs of the bead to about 8 mm. Solder the thin wires to
+     them and shrink a tube over each leg, so that no metal shows. Put the PHR-2 plug on the other
+     end. It works either way round.
+
+
 BUILD
   1. Push the latch in the lower wall of the base in once with your thumb, 1 to 2 mm. The two thin
      pillars under it crack and it moves freely. Take the crumbs out.
@@ -64,34 +100,36 @@ BUILD
   4. Press the PAIR button into its slot in the left wall until it clicks. Lay the board onto its
      four posts and screw it down. The two upper screws, next to the antennas, must be nylon. Cut
      their threads with a steel screw first. Tighten by hand only.
-  5. First thread the strap through the two bridges above the board, so that it lies on the floor.
-     Then lay the battery on it, between the corner stops, with its wires towards the board.
-     Close the strap at the end of the pack, where two layers of it have room. On top of the pack
-     there is only room for one. Cut off what is left over: 2 cm of overlap are enough. The strap
-     should hold the pack without squeezing it.
-  6. Tape the temperature bead onto the rounded side of the cell next to the board, near the middle
-     of its length, with two strips of polyimide tape. There the cell lies right under its sleeve.
-     Over the flat middle of the pack there is only air under it, and the bead reads too low.
-  7. Load the firmware now, while the board lies on the table and before you plug in the battery. You
-     need the socket and a button that are under the cover. The README in the firmware files says how.
-  8. Drill with the template (WALL), away from the open box, clear the dust off and hang the base.
-  9. Bring the cables in through the two openings in the back, or break out the thin tabs in the
-     lower edge of the cover. Tie each cable to one of the seven bridges, at most two per bridge.
-     Leave a loop of about 3 cm between the bridge and its plug.
- 10. If you use USB-C, lead the cable in through its opening in the lower edge, plug it in and tie it
+  5. Tape the temperature bead onto the rounded side of one of the two cells, near the middle of its
+     length, with two strips of polyimide tape. There the cell lies right under its sleeve. Over
+     the flat middle of the pack there is only air under it, and the bead reads too low.
+  6. Thread the strap through the two bridges above the board, so that it lies on the floor of the
+     base. Lay the battery on it, between the corner stops: the side with the bead towards the
+     board, the end with the wires on the left. Close the strap at the end of the pack, where two
+     layers of it have room. On top of the pack there is only room for one. Cut off what is left
+     over: 2 cm of overlap are enough. The strap should hold the pack without squeezing it.
+  7. Drill with the template (WALL), away from the open box, clear the dust off and glue on the
+     magnet. When the glue has set, hang the base. Pull the cables from the wall through the two
+     openings in the back while you do, or break out the thin tabs in the lower edge of the cover
+     and lead them in there.
+  8. Tie each cable to one of the seven bridges, at most two per bridge. Leave a loop of about 3 cm
+     between the bridge and its plug.
+  9. If you use USB-C, lead the cable in through its opening in the lower edge, plug it in and tie it
      to the low bridge in front of the socket. With the cover on you cannot reach the socket.
-     Leave the charger off.
- 11. Put the wires into the plugs (WIRING) and push the plugs onto the board, straight and one at a
-     time. They stand close together.
- 12. Check with a meter that plus is on pin 1 of the battery plug, marked + on the board. Plug in
-     the bead first and the battery last.
- 13. Switch the supply on. To set Gander up, hold the PAIR button on the left side for five seconds
-     with a finger. The README in the firmware files has the rest, also the first battery test.
- 14. Hook the cover in at the top, swing it down and press on the lower edge until it snaps.
+     If you use a 12 V adapter, cut off its round plug, strip both wires and find out with the meter
+     which one is plus. Leave the supply off.
+ 10. Put the wires into the green plugs (WIRING). Strip 8 to 9 mm, press the small release beside the
+     opening with the small screwdriver, push the wire in and let go. Pull at it: it has to hold.
+     Push the plugs onto the board, straight and one at a time. They stand close together.
+ 11. Plug in the bead first. Take the tape off the battery's plug, check once more with the meter
+     that plus meets the + on the board, and plug it in last.
+ 12. Switch the supply on. To set Gander up, hold the PAIR button on the left side for five seconds
+     with a finger. firmware/README.md has the rest, also the first battery test.
+ 13. Hook the cover in at the top, swing it down and press on the lower edge until it snaps.
 
 
 OPEN
-  Put a flat screwdriver into the slot in the lower edge, under the small arrow. Push gently until
+  Disarm Gander first. Put a flat screwdriver into the slot in the lower edge, under the small arrow. Push gently until
   the latch gives, about 1.5 mm, and lift the lower edge. A stop behind the latch keeps it from
   bending too far. The lid switch notices when the lower edge is 5 to 6 mm open.
   If children or guests should not open it, turn one M3 x 10 into the hole at the right end of the
@@ -102,26 +140,38 @@ WALL
   drilling-template.pdf is 1:1 on A4. Print it at 100 % and check the 100 mm line.
   Look for cables and pipes in the wall first.
   Leave the two upper screws 2 mm out, hang the base on them and push it down. The left one sets
-  the place, the right one has room to the side. Then lock it with the two lower screws.
+  the place, the right one has room to the side. Then lock it with the two lower screws. They are
+  not optional: without them somebody could tilt the box off the wall at the bottom, and the magnet
+  would notice it late.
+  Glue the magnet onto the wall, flat side down, at the round mark of the template. Either side may
+  face you. It sits in the tall slot in the back of the case, so the box goes on and off over it.
+  Let the glue set before you hang the box.
   Mount it on brick, concrete or plaster and not on wood or wallpaper over wood: it holds a lithium
   battery. Choose a dry, cool place, never above 35 C, away from sun, heaters and stoves. Leave 5 cm
   free on every side.
-  While the pack charges, the air around it gets 8 to 10 C warmer than the room. In a room above about 27 C it
-  charges more slowly, and above about 30 C charging may pause until it is cooler.
-  Gander notices an open cover. It does not notice when somebody pulls the whole box off the wall.
+  While the pack charges, the air around it gets 8 to 10 C warmer than the room. In a room above
+  about 27 C it charges more slowly, and above about 30 C charging may pause until it is cooler.
+  Gander notices an open cover, and it notices when the box leaves the wall. It starts to watch the
+  wall once it has seen the magnet. "Show details" on its page then says "Watches the wall": look
+  for it once the box hangs. To take the box down yourself, disarm it, take it off and use
+  Clear faults on its page with your code. Without a magnet it never watches the wall.
 
 
-WIRING, with the terminals towards you, from left to right
-  GATE      a plain contact for 12 V DC, up to 0.5 A, closes for a moment
-  LIGHT     a plain contact for 12 V DC, up to 0.5 A, closes for up to an hour
+WIRING, with the terminals towards you, from left to right. Within a plug the order is printed on the
+board: Z1 and its return (-), then Z2 and its return, and + before - at SENSORS, SIREN and 12 V IN
+  GATE      a plain contact for 12 V DC, up to 0.4 A, closes for a moment
+  LIGHT     a plain contact for 12 V DC, up to 0.4 A, closes for up to an hour
   USB-C     supply, and the way to load the firmware
   Z1 to Z8  plain contacts only, never a voltage. At the sensor, 2.2 kOhm in series and 6.8 kOhm
             across the contact, which has to be closed when all is quiet
+  SENSORS and SIREN are outputs. Never connect a supply to them, and no old transformer either.
   SENSORS   12 V out for motion sensors, up to 0.3 A together. In a power cut they stop after 15 minutes
   SIREN     12 V out, up to 1 A. At the siren, two 1 kOhm in series across + and -
-  12 V IN   12.0 to 13.8 V DC in, nothing else
-  The relay contacts have no fuse on the board. Put one of 0.5 A into each circuit.
-  The five two-way plugs look alike. Label them, and look twice before you push one in.
+  12 V IN   12.0 to 13.8 V DC in, nothing else. Plus on the left, minus in the middle, the third place
+            stays empty
+  A fuse on the board protects each relay contact. It opens on a short and closes again by itself
+  once the short is gone and the circuit has been off for a minute.
+  The four two-way plugs look alike. Label them, and look twice before you push one in.
 
 
 LOOK AFTER IT
@@ -134,6 +184,7 @@ FILES
   print/                 what you print
   step/                  the parts for CAD
   board.step             the board with its parts
+  assembly.step          the printed parts and the board, each in its place
   drilling-template.*    PDF to print, SVG to change
   case.py, fit.py        the source, in Python with CadQuery. "python case.py" writes all files again,
                          "python case.py --fit" checks how everything fits, moves, snaps and holds
