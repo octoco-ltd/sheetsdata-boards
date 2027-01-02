@@ -12,7 +12,7 @@ static Bytes uplink, reply;
 static unsigned joins, packets, sf, irq, freq, packetType, powerCode, paConfig, tcxo, dio2;
 static bool rxen;
 struct ResetInRx {};
-static bool resetInRx;
+static bool resetInRx, stuck, dead;
 static std::vector<unsigned> rates;
 static void server();
 
@@ -26,7 +26,7 @@ public:
     }
     void pinMode(uint32_t,uint32_t) override {}
     void digitalWrite(uint32_t pin,uint32_t on) override { if(pin==15) rxen=on; }
-    uint32_t digitalRead(uint32_t pin) override { return pin==17 && irq; }
+    uint32_t digitalRead(uint32_t pin) override { return pin==18 ? stuck : pin==17 && irq; }
     void attachInterrupt(uint32_t pin,void (*fn)(),uint32_t) override {assert(pin==17);isr=fn;}
     void detachInterrupt(uint32_t) override {isr=nullptr;}
     void delay(RadioLibTime_t t) override {us+=1000*t;}
@@ -44,6 +44,7 @@ public:
         memset(b,0,n);
         if(n>1) b[1]=0x24;
         us+=2*n;
+        if(dead){memset(b,0,n);return 0;}
         switch(a[0]){
         case 0x1d: memcpy(b+4,reg+256*a[1]+a[2],n-4);break;
         case 0x0d: memcpy(reg+256*a[1]+a[2],a+3,n-3);break;

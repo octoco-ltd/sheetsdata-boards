@@ -1,0 +1,75 @@
+Designator,Part,Mark,X,Y,Where
+AE1,2450AT18A0100001E,pin 1,1.70,63.70,lower
+AE2,0868AT43A0020E,pin 1,111.50,66.00,left
+BZ1,MLT-8530,pin 1,35.00,33.70,upper left
+C66,25SVPF100M,plus,96.03,39.00,left
+D2,B560C-13-F,cathode,64.80,61.85,upper
+D4,"BAT54H,115",cathode,4.15,24.55,left
+D5,"BAT54H,115",cathode,14.25,24.55,left
+D6,"BAT54H,115",cathode,31.50,32.40,lower
+D7,"BAV199,215",pin 1,87.10,25.25,lower left
+D8,"BAV199,215",pin 1,44.66,29.35,upper left
+D11,"BAV199,215",pin 1,37.30,21.36,lower left
+D12,"BAV199,215",pin 1,44.30,21.36,lower left
+D13,"BAV199,215",pin 1,52.80,21.36,lower left
+D14,"BAV199,215",pin 1,59.80,21.36,lower left
+D15,"BAV199,215",pin 1,68.30,21.36,lower left
+D16,"BAV199,215",pin 1,75.30,21.36,lower left
+D17,"BAV199,215",pin 1,83.80,21.36,lower left
+D18,"BAV199,215",pin 1,90.80,21.36,lower left
+DZ1,SMF33CA,either way,32.76,12.75,left
+DZ2,SMF33CA,either way,39.76,12.75,left
+DZ3,SMF33CA,either way,48.26,12.75,left
+DZ4,SMF33CA,either way,55.26,12.75,left
+DZ5,SMF33CA,either way,63.76,12.75,left
+DZ6,SMF33CA,either way,70.75,12.75,left
+DZ7,SMF33CA,either way,79.25,12.75,left
+DZ8,SMF33CA,either way,86.25,12.75,left
+J1,KF2EDGR-3.5-4P,pin 1,32.75,7.90,left
+J2,KF2EDGR-3.5-4P,pin 1,48.25,7.90,left
+J3,KF2EDGR-3.5-4P,pin 1,63.75,7.90,left
+J4,KF2EDGR-3.5-4P,pin 1,79.25,7.90,left
+J5,KF2EDGR-3.5-3P,pin 1,111.75,7.90,left
+J6,KF2EDGR-3.5-2P,pin 1,103.25,7.90,left
+J7,KF2EDGR-3.5-2P,pin 1,94.75,7.90,left
+J8,KF2EDGR-3.5-2P,pin 1,2.75,7.90,left
+J9,KF2EDGR-3.5-2P,pin 1,11.25,7.90,left
+J10,TYPE-C-31-M-12,pin 1,20.65,6.86,upper left
+J11,20279-001E-03,pin 1,14.06,59.23,lower
+J12,20279-001E-03,pin 1,105.00,59.92,upper
+J13,B2PS-VH(LF)(SN),pin 1,54.00,65.00,upper
+J14,S2B-PH-K-S(LF)(SN),pin 1,70.50,63.00,lower
+K1,G6K-2F-Y-TR DC12,pin 1,2.10,21.95,upper left
+K2,G6K-2F-Y-TR DC12,pin 1,12.20,21.95,upper left
+LED1,LTST-C191KGKT,cathode,70.30,52.71,lower
+LED2,LTST-C191KGKT,cathode,75.40,52.71,lower
+LED3,LTST-C191KGKT,cathode,80.50,52.71,lower
+Q1,AO3400A,pin 1,7.56,28.95,upper left
+Q2,AO3400A,pin 1,17.66,28.95,upper left
+Q3,AO3400A,pin 1,25.51,33.65,upper left
+Q4,BSS138DW-7-F,pin 1,107.66,42.25,upper left
+Q5,BSS138DW-7-F,pin 1,91.06,26.65,upper left
+Q6,BSS138DW-7-F,pin 1,21.10,21.36,lower left
+SW1,B3U-1000P,pin 1,11.20,42.00,right
+SW2,D2F-01F,pin 1,68.00,29.50,left
+SW3,B3U-3000P,pin 1,1.85,39.30,lower
+TV1,SMBJ33CA,either way,116.45,18.75,upper
+TV2,SMF15A,cathode,103.38,14.00,left
+TV3,SMF15A,cathode,94.88,14.00,left
+TV4,SMF16A,cathode,27.16,16.33,upper
+TV5,"PESD15VS2UT,215",pin 1,18.91,12.05,upper left
+U1,ESP32-S3-PICO-1-N8R8,pin 1,19.14,55.80,upper left
+U2,E22-900M22S,pin 1,87.20,65.00,upper left
+U3,TPS54302DDCR,pin 1,37.51,43.05,upper left
+U4,HUSB238_002DD,pin 1,15.66,36.00,upper left
+U5,BQ25798RQMR,pin 1,53.10,45.60,upper left
+U6,USBLC6-2SC6,pin 1,24.95,12.04,upper right
+U7,TPS61288RQQR,pin 1,78.62,38.59,lower left
+U8,TPS1H200AQDGNRQ1,pin 1,105.97,24.75,upper right
+U9,TPS1H200AQDGNRQ1,pin 1,97.47,24.75,upper right
+U10,TPS259470ARPWR,pin 1,28.35,23.80,lower left
+U11,TPS26600PWPR,pin 1,110.42,22.83,lower left
+U12,"74HC4060PW,118",pin 1,80.92,25.39,lower left
+U13,TLA2528IRTER,pin 1,50.54,29.65,upper left
+U14,LM4040D25FTA,pin 1,62.56,29.35,upper left
+U15,DRV5032AJDBZR,pin 1,37.06,53.95,upper left

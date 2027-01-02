@@ -1,4 +1,4 @@
-set(sources main.c zones.c panel.c outputs.c power.c charger.c store.c net.c messages.c web.c setup.c log.c auth.c)
+set(sources source.c main.c zones.c panel.c outputs.c power.c charger.c store.c net.c messages.c web.c setup.c log.c auth.c)
 if(GANDER_SIM)
     list(APPEND sources ../test/sim.c)
 else()

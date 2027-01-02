@@ -1,0 +1,8 @@
+pin               full       # the 12 V adapter at its lowest, feeding the charger's ceiling
+J5.1     J5.2     volts 11.4
+F1.1     F1.2     ohms  0.03       # fuse
+U11.1+U11.2 U11.15+U11.16 ohms 0.25      # input switch, hot (TPS26600 p7)
+U5.2     U5.27    amps  1.6        # the charger's input ceiling
+copper celsius    80
+limit U5.2 U5.27  volts 10.7       # the charger holds back below 10.6 V
+limit copper      A/mm2    100

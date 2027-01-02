@@ -2,7 +2,7 @@
 #include "driver/i2c_master.h"
 
 static i2c_master_bus_handle_t bus;
-static i2c_master_dev_handle_t pd, bq;
+static i2c_master_dev_handle_t pd, bq, ext;
 
 static i2c_master_dev_handle_t device_at(int address)
 {
@@ -23,6 +23,28 @@ bool bq_write(uint8_t *buf, size_t len)
     return bq && i2c_master_transmit(bq, buf, len, 5) == ESP_OK;
 }
 
+// TLA2528 SBAS961 pp18–22: an opcode, the register, the value.
+bool ext_write(uint8_t reg, uint8_t value)
+{
+    const uint8_t buf[] = {8, reg, value};
+    return ext && i2c_master_transmit(ext, buf, sizeof buf, 5) == ESP_OK;
+}
+
+bool ext_read(uint8_t reg, uint8_t *value)
+{
+    const uint8_t buf[] = {16, reg};
+    return ext && i2c_master_transmit_receive(ext, buf, sizeof buf, value, 1, 5) == ESP_OK;
+}
+
+// The first of two conversions may still belong to the channel before.
+bool ext_adc(int channel, int *code)
+{
+    uint8_t data[4];
+    if (!ext_write(0x11, channel) || i2c_master_receive(ext, data, sizeof data, 5) != ESP_OK) return false;
+    *code = data[2] << 4 | data[3] >> 4;
+    return true;
+}
+
 void bus_reset(void)
 {
     if (bus) i2c_master_bus_reset(bus);
@@ -36,4 +58,5 @@ void bus_init(void)
     if (!bus && i2c_new_master_bus(&cfg, &bus) != ESP_OK) return;
     if (!pd) pd = device_at(8);
     if (!bq) bq = device_at(0x6b);
+    if (!ext) ext = device_at(0x10);
 }

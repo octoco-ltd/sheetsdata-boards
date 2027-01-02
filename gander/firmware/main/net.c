@@ -26,6 +26,7 @@ static Reporter reporter;
 
 bool fallback(void) { return !atomic_load(&online) || atomic_load(&degraded) || snapshot().rescue; }
 int signal_dbm(void) { return atomic_load(&rssi); }
+bool broker_online(void) { return atomic_load(&online); }
 bool radio_quiet(void) { return atomic_load(&quiet); }
 bool can_transmit(void)
 {
@@ -101,7 +102,7 @@ static int publish(const char *topic, const char *body, bool retain)
 
 static void send_updates(View v)
 {
-    char body[768], topic[128];
+    char body[832], topic[128];
     bool connected = atomic_exchange(&announce, false);
     if (connected) {
         sequence = 0;
@@ -163,7 +164,7 @@ static void send_updates(View v)
         reporter.previous[0] = 0;
 }
 
-#ifndef GANDER_SIM
+#if !defined GANDER_SIM || defined TEST_WIFI
 static bool wifi(int desired, bool running)
 {
     wifi_config_t ap = {0}, sta = {0};
@@ -177,9 +178,13 @@ static bool wifi(int desired, bool running)
     if (!desired) return esp_wifi_stop() == ESP_OK;
     wifi_mode_t mode = desired == 1 ? WIFI_MODE_STA : settings.port ? WIFI_MODE_APSTA : WIFI_MODE_AP;
     if (esp_wifi_set_mode(mode) != ESP_OK) return false;
-    if (settings.port && !running &&
-        (esp_wifi_set_country_code(settings.country, false) != ESP_OK ||
-         esp_wifi_set_config(WIFI_IF_STA, &sta) != ESP_OK)) return false;
+    if (settings.port && !running) {
+        // The driver knows a list of countries only. Any other gets what is allowed everywhere.
+        // Nothing stored may keep the setup network from starting, or nobody could correct it.
+        if (esp_wifi_set_country_code(settings.country, false) != ESP_OK)
+            esp_wifi_set_country_code("01", true);
+        if (esp_wifi_set_config(WIFI_IF_STA, &sta) != ESP_OK && desired == 1) return false;
+    }
     if (desired == 2 && esp_wifi_set_config(WIFI_IF_AP, &ap) != ESP_OK) return false;
     return running || esp_wifi_start() == ESP_OK;
 }
@@ -199,6 +204,10 @@ static void network(void *arg)
     esp_netif_t *station = esp_netif_new(&sta_cfg), *access = esp_netif_new(&ap_cfg);
     if (!station || !access || esp_netif_attach_wifi_station(station) || esp_netif_attach_wifi_ap(access) ||
         esp_wifi_set_default_wifi_sta_handlers() || esp_wifi_set_default_wifi_ap_handlers()) goto failed;
+    // The name under which the router lists it.
+    char host[13];
+    snprintf(host, sizeof host, "Gander-%.4s", device+8);
+    esp_netif_set_hostname(station, host);
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     init.nvs_enable = false;
     if (esp_wifi_init(&init) || esp_wifi_set_storage(WIFI_STORAGE_RAM)) goto failed;
@@ -231,7 +240,8 @@ static void network(void *arg)
             else if (time_ms() >= join) {
                 atomic_store(&online, false);
                 esp_wifi_connect();
-                join = time_ms() + 10000;
+                // Each try searches all channels and disturbs the phone on the setup network.
+                join = time_ms() + (active == 2 ? 60000 : 10000);
             }
         }
 #endif
@@ -242,12 +252,12 @@ static void network(void *arg)
         ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
     }
 failed:
-    service_error();
+    part_error(5);
     worker = NULL;
     vTaskDelete(NULL);
 }
 
 void start_network(void)
 {
-    if (xTaskCreate(network, "net", 8192, NULL, 3, &worker) != pdPASS) service_error();
+    if (xTaskCreate(network, "net", 8192, NULL, 3, &worker) != pdPASS) part_error(5);
 }

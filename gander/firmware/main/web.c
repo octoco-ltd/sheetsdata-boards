@@ -147,7 +147,7 @@ static esp_err_t post(httpd_req_t *r)
         n += got;
     }
     body[n] = 0;
-    bool ok = false, saved = false, show = false, form = false;
+    bool ok = false, saved = false, show = false, form = false, test = false;
     if (!memchr(body, 0, n)) {
         if (!setup && n < 32) {
             uint32_t sender = peer(r);
@@ -163,7 +163,7 @@ static esp_err_t post(httpd_req_t *r)
             else if (!strcmp(body, "gate")) ok = request(GATE);
             else if (!strcmp(body, "light")) ok = request(LIGHT_ON);
             else if (!strcmp(body, "off")) ok = request(LIGHT_OFF);
-            else if (!strcmp(body, "check")) ok = begin_test();
+            else if (!strcmp(body, "check")) test = true, ok = begin_test();
             else saved = ok = setup_save(body);
         }
     }
@@ -175,7 +175,9 @@ static esp_err_t post(httpd_req_t *r)
         return httpd_resp_sendstr(r, body);
     }
     if (!ok) httpd_resp_set_status(r, "403 Forbidden");
-    esp_err_t result = httpd_resp_sendstr(r, !ok ? "Refused. Check what you typed, or wait a minute." :
+    esp_err_t result = httpd_resp_sendstr(r, !ok && test ? "Not now. The battery test needs saved settings, "
+        "the power unplugged, a battery above 7.6 V and the siren connected. Wait ten seconds after unplugging." :
+        !ok ? "Refused. Check what you typed, or wait a minute." :
         saved ? "Saved. Gander will restart." : "Sent. Check the state above.");
     if (saved) {
         pause_ms(300);
@@ -192,11 +194,11 @@ void start_web(void)
     cfg.open_fn = opened;
     cfg.max_open_sockets = 3;
     cfg.lru_purge_enable = true;
-    if (httpd_start(&server, &cfg) != ESP_OK) { service_error(); return; }
+    if (httpd_start(&server, &cfg) != ESP_OK) { part_error(5); return; }
     const httpd_uri_t routes[] = {
         {.uri = "/", .method = HTTP_GET, .handler = page},
         {.uri = "/state", .method = HTTP_GET, .handler = page},
         {.uri = "/do", .method = HTTP_POST, .handler = post}
     };
-    for (int i = 0; i < 3; ++i) if (httpd_register_uri_handler(server, &routes[i]) != ESP_OK) service_error();
+    for (int i = 0; i < 3; ++i) if (httpd_register_uri_handler(server, &routes[i]) != ESP_OK) part_error(5);
 }

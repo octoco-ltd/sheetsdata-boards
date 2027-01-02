@@ -787,6 +787,56 @@
 <path d="M138.981 190.892L138.991 190.762" stroke-width="0.25"/>
 <path d="M138.991 190.762L138.998 190.631" stroke-width="0.25"/>
 <path d="M138.998 190.631L139.000 190.500" stroke-width="0.25"/>
+<path d="M88.000 96.000L87.957 95.347" stroke-width="0.25"/>
+<path d="M87.957 95.347L87.830 94.706" stroke-width="0.25"/>
+<path d="M87.830 94.706L87.619 94.087" stroke-width="0.25"/>
+<path d="M87.619 94.087L87.330 93.500" stroke-width="0.25"/>
+<path d="M87.330 93.500L86.967 92.956" stroke-width="0.25"/>
+<path d="M86.967 92.956L86.536 92.464" stroke-width="0.25"/>
+<path d="M86.536 92.464L86.044 92.033" stroke-width="0.25"/>
+<path d="M86.044 92.033L85.500 91.670" stroke-width="0.25"/>
+<path d="M85.500 91.670L84.913 91.381" stroke-width="0.25"/>
+<path d="M84.913 91.381L84.294 91.170" stroke-width="0.25"/>
+<path d="M84.294 91.170L83.653 91.043" stroke-width="0.25"/>
+<path d="M83.653 91.043L83.000 91.000" stroke-width="0.25"/>
+<path d="M83.000 91.000L82.347 91.043" stroke-width="0.25"/>
+<path d="M82.347 91.043L81.706 91.170" stroke-width="0.25"/>
+<path d="M81.706 91.170L81.087 91.381" stroke-width="0.25"/>
+<path d="M81.087 91.381L80.500 91.670" stroke-width="0.25"/>
+<path d="M80.500 91.670L79.956 92.033" stroke-width="0.25"/>
+<path d="M79.956 92.033L79.464 92.464" stroke-width="0.25"/>
+<path d="M79.464 92.464L79.033 92.956" stroke-width="0.25"/>
+<path d="M79.033 92.956L78.670 93.500" stroke-width="0.25"/>
+<path d="M78.670 93.500L78.381 94.087" stroke-width="0.25"/>
+<path d="M78.381 94.087L78.170 94.706" stroke-width="0.25"/>
+<path d="M78.170 94.706L78.043 95.347" stroke-width="0.25"/>
+<path d="M78.043 95.347L78.000 96.000" stroke-width="0.25"/>
+<path d="M78.000 96.000L78.043 96.653" stroke-width="0.25"/>
+<path d="M78.043 96.653L78.170 97.294" stroke-width="0.25"/>
+<path d="M78.170 97.294L78.381 97.913" stroke-width="0.25"/>
+<path d="M78.381 97.913L78.670 98.500" stroke-width="0.25"/>
+<path d="M78.670 98.500L79.033 99.044" stroke-width="0.25"/>
+<path d="M79.033 99.044L79.464 99.536" stroke-width="0.25"/>
+<path d="M79.464 99.536L79.956 99.967" stroke-width="0.25"/>
+<path d="M79.956 99.967L80.500 100.330" stroke-width="0.25"/>
+<path d="M80.500 100.330L81.087 100.619" stroke-width="0.25"/>
+<path d="M81.087 100.619L81.706 100.830" stroke-width="0.25"/>
+<path d="M81.706 100.830L82.347 100.957" stroke-width="0.25"/>
+<path d="M82.347 100.957L83.000 101.000" stroke-width="0.25"/>
+<path d="M83.000 101.000L83.653 100.957" stroke-width="0.25"/>
+<path d="M83.653 100.957L84.294 100.830" stroke-width="0.25"/>
+<path d="M84.294 100.830L84.913 100.619" stroke-width="0.25"/>
+<path d="M84.913 100.619L85.500 100.330" stroke-width="0.25"/>
+<path d="M85.500 100.330L86.044 99.967" stroke-width="0.25"/>
+<path d="M86.044 99.967L86.536 99.536" stroke-width="0.25"/>
+<path d="M86.536 99.536L86.967 99.044" stroke-width="0.25"/>
+<path d="M86.967 99.044L87.330 98.500" stroke-width="0.25"/>
+<path d="M87.330 98.500L87.619 97.913" stroke-width="0.25"/>
+<path d="M87.619 97.913L87.830 97.294" stroke-width="0.25"/>
+<path d="M87.830 97.294L87.957 96.653" stroke-width="0.25"/>
+<path d="M87.957 96.653L88.000 96.000" stroke-width="0.25"/>
+<path d="M75.000 96.000L91.000 96.000" stroke-width="0.25"/>
+<path d="M83.000 104.000L83.000 88.000" stroke-width="0.25"/>
 <path d="M55.000 119.000L155.000 119.000" stroke-width="0.4"/>
 <path d="M55.000 119.000L55.000 114.500" stroke-width="0.25"/>
 <path d="M65.000 119.000L65.000 116.000" stroke-width="0.25"/>
@@ -804,12 +854,13 @@
 <text x="151.00" y="44.00" font-size="3.2" text-anchor="end">Upper screw</text>
 <text x="59.00" y="166.00" font-size="3.2" text-anchor="start">Lower screw</text>
 <text x="151.00" y="166.00" font-size="3.2" text-anchor="end">Lower screw</text>
+<text x="93.00" y="97.20" font-size="3.2" text-anchor="start">Magnet, 10 x 3 mm</text>
 <text x="109.00" y="179.50" font-size="3.2" text-anchor="middle">Cables come out of the wall here</text>
 <text x="105.00" y="71.00" font-size="6.0" text-anchor="middle">Gander</text>
-<text x="105.00" y="81.00" font-size="3.4" text-anchor="middle">Drilling template, rev A. Print at 100 %, not &quot;fit to page&quot;.</text>
-<text x="105.00" y="88.00" font-size="3.4" text-anchor="middle">Hold it level, mark the four screws and the cables, then take it off and drill.</text>
-<text x="105.00" y="95.00" font-size="3.4" text-anchor="middle">Screws: up to 4 mm thread, flat head of 7 to 8 mm.</text>
-<text x="105.00" y="102.00" font-size="3.4" text-anchor="middle">Look for cables and pipes in the wall first.</text>
+<text x="105.00" y="79.00" font-size="3.4" text-anchor="middle">Drilling template, rev B. Print at 100 %, not &quot;fit to page&quot;.</text>
+<text x="105.00" y="85.00" font-size="3.4" text-anchor="middle">Hold it level, mark screws, magnet and cables, take it off and drill.</text>
+<text x="105.00" y="112.80" font-size="3.4" text-anchor="middle">Screws: up to 4 mm thread, flat head of 7 to 8 mm.</text>
+<text x="105.00" y="108.00" font-size="3.4" text-anchor="middle">Look for cables and pipes in the wall first.</text>
 <text x="105.00" y="125.50" font-size="3.4" text-anchor="middle">This line must be exactly 100 mm long.</text>
 <text x="105.00" y="45.00" font-size="3.0" text-anchor="middle">top</text>
 </g></svg>

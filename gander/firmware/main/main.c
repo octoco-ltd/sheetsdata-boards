@@ -12,7 +12,8 @@
 
 char device[13];
 static QueueHandle_t commands, receipts, views, samples;
-static atomic_bool service, test_start, disarm;
+static atomic_bool test_start, disarm;
+static atomic_uchar service; // 2 just reported, 1 known, 0 none
 static uint64_t aux_retry, usb_end, triple, origin, healthy, fault_since;
 static bool aux_fault, bus_fault, bell_fault;
 static unsigned faults;
@@ -22,13 +23,15 @@ static Machine machine;
 static View view;
 static Power power;
 static uint64_t pair_end, confirm_end, aux_start, bell_change;
-static bool storage_ok;
+static bool storage_ok, cold; // cold: this start began without power
 static const uint64_t day = 86400000;
 
 uint64_t time_ms(void) { return esp_timer_get_time() / 1000; }
 uint64_t logical_ms(void) { return origin + time_ms(); }
 void pause_ms(unsigned ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
-void service_error(void) { atomic_store(&service, true); }
+void service_error(void) { atomic_store(&service, 2); }
+static atomic_uchar part;
+void part_error(uint8_t which) { atomic_store(&part, which); service_error(); }
 bool loop_alive(void) { return (uint32_t)time_ms() - atomic_load(&heartbeat) < 200; }
 bool request(Action a)
 {
@@ -53,8 +56,16 @@ static void pairing(uint64_t now, bool pressed)
     static uint64_t start;
     static bool released;
     if (!pressed) released = true;
-    if (!pressed || !released || machine.panel.mode != OFF) start = 0;
+    // The memory was unreadable at the start: there is an alarm, and no code to end it.
+    bool lost = !settings.port && machine.panel.mode == ALARM;
+    if (!pressed || !released || (machine.panel.mode != OFF && !lost)) start = 0;
     else if (!start) start = now;
+    else if (lost) {
+        if (now - start >= 5000) {
+            atomic_store(&disarm, true);
+            released = false;
+        }
+    }
     else if (now - start >= 5000 && unit_key[0]) {
         // The first setup stays open until its settings are saved.
         pair_end = settings.port ? now + 600000 : UINT64_MAX;
@@ -68,7 +79,7 @@ bool begin_test(void)
 {
     View v = snapshot();
     if (!v.setup || v.mode != OFF || !settings.port || !v.pack || v.mains ||
-        v.low || v.testing || v.bell || v.cut) return false;
+        v.bat < 7600 || v.low || v.testing || v.bell || v.cut) return false;
     atomic_store(&test_start, true);
     return true;
 }
@@ -78,11 +89,12 @@ static void pack_check(uint64_t now)
     static uint64_t start;
     static int baseline;
     static uint8_t before;
-    static bool loaded;
+    static bool loaded, rang;
     if (atomic_exchange(&test_start, false) && view.setup && !view.mains && view.pack) {
         start = now;
         baseline = view.bat;
-        loaded = false;
+        loaded = rang = false;
+        view.small = 0;
         // Failed until proven, in case the panel goes down with a bad battery.
         before = journal.pack_test;
         journal.pack_test = FAILED;
@@ -92,16 +104,25 @@ static void pack_check(uint64_t now)
         if (view.mains || !view.setup) {
             journal.pack_test = before; // broken off, so it says nothing
             start = 0;
-        } else if (!view.pack || view.low || view.cut || journal.bell_failed ||
+        } else if (now - start >= 3000 && !loaded) {
+            // A small siren, or one that stayed silent over another fault, says nothing about the battery.
+            journal.pack_test = before;
+            view.small = rang ? 1 : 2;
+            start = 0;
+        } else if (!view.pack || view.low || view.cut || bell_fault ||
                    baseline - view.bat > settings.sag_mv) start = 0;
         else if (now - start >= 3000) {
-            if (loaded && baseline - view.bat <= settings.recovery_mv) {
+            if (baseline - view.bat <= settings.recovery_mv) {
                 journal.pack_test = PASSED;
                 journal.due = origin + now + 30*day;
                 journal.reminded = 0;
             }
             start = 0;
-        } else if (now - start >= 500 && view.bell && view.ibat <= -500) loaded = true;
+        } else if (now - start >= 500 && view.bell) {
+            rang = true;
+            // 0.15 A at 12 V and the board itself.
+            if (view.ibat <= -250) loaded = true;
+        }
     }
     view.testing = start != 0;
     // Unplugged or run flat. Whatever comes next needs its own test.
@@ -118,8 +139,10 @@ static void pack_check(uint64_t now)
     }
 }
 
+static bool bare, lazy; // no pack; the charger does not start
 static void observe_power(uint64_t now, Inputs in)
 {
+    static uint64_t asked;
     static uint64_t stable, blind, idle;
     static int bad_aux;
     static uint8_t previous_fault;
@@ -141,6 +164,13 @@ static void observe_power(uint64_t now, Inputs in)
     view.bat = s.valid ? s.bat : 0;
     view.ibat = s.valid ? s.ibat : 0;
     view.phase = s.phase;
+    view.feed = s.valid ? s.feed : NEITHER;
+    view.wrong_supply = s.valid && s.wrong;
+    if (s.valid) view.rev_b = s.rev_b;
+    bare = s.valid && s.bat < 6000;
+    if (!s.valid || !b.charge || s.phase || s.bat >= 7900) asked = now;
+    lazy = now - asked >= 60000;
+    view.ill = !s.valid ? 1 : s.deaf ? 2 : lazy ? 3 : atomic_load(&part);
     view.mains = b.mains;
     view.pack = b.pack;
     view.low = s.valid ? s.bat < (journal.low ? 7150 : 7000) : journal.low;
@@ -152,6 +182,7 @@ static void observe_power(uint64_t now, Inputs in)
         if (!b.mains || !b.outside || s.bat >= 8000) idle = now;
         view.warmth = b.warmth ? b.warmth : now - idle >= 14400000 ? IDLE : FINE;
     }
+    view.weak = b.weak;
     view.limited = !s.valid || (b.mains && (!b.qualified || b.deficit));
     if (s.fault[0] || s.fault[1]) {
         journal.faults[0] |= s.fault[0];
@@ -161,8 +192,10 @@ static void observe_power(uint64_t now, Inputs in)
     }
     previous_fault = s.fault[0] | s.fault[1];
     memcpy(view.flags, journal.faults, sizeof view.flags);
-    if (s.valid && (!b.mains || (b.qualified && !b.deficit) || now > 6000)) {
-        if (!b.mains || b.deficit || !b.qualified) {
+    // In an alarm the battery may help the supply out. That is no power cut.
+    bool gone = !b.mains || !b.qualified || (b.deficit && !view.sounding);
+    if (s.valid && (!gone || !b.mains || now > 6000)) {
+        if (gone) {
             stable = 0;
             if (!journal.outage) {
                 journal.outage = true;
@@ -187,7 +220,9 @@ static void observe_power(uint64_t now, Inputs in)
     bool reserve = b.pack && view.proof;
     bool aux = !view.floor && now >= aux_retry && !journal.shed &&
                ((b.qualified && !b.deficit) || reserve || machine.panel.mode != OFF ||
-                (view.aux && !s.valid));
+                (view.aux && !s.valid)) &&
+               // Without a pack the supply carries the siren or the detectors, not both.
+               !(bare && (!b.qualified || view.sounding));
     if (!aux || !view.aux) {
         aux_start = now;
         bad_aux = 0;
@@ -220,12 +255,24 @@ static void emergency(Reason why, unsigned zone, uint64_t now)
 static void lines(uint64_t now, Inputs in)
 {
     static Filter filters[NZONE];
-    static unsigned lid, samples_seen;
+    static unsigned lid, wall = 1, samples_seen;
     if (samples_seen < 3) ++samples_seen;
     view.unavailable = 0;
     lid = ((lid << 1) | in.lid) & 7;
-    if (lid == 7) view.tamper |= 256;
-    if (!lid && samples_seen == 3) view.tamper &= ~256;
+    // Revision B: the lid and the contact towards the wall raise the same alarm.
+    // The contact counts from the first time the magnet in the wall was there.
+    Sample s = power.sample;
+    bool sees = s.valid && s.rev_b && !s.deaf;
+    // The sensor looks up to 13 times a second only, so ask for a third of a second.
+    if (s.valid && !s.deaf) wall = ((wall << 1) | (s.rev_b && s.wall)) & 0xffff;
+    if (sees && !wall) journal.walled = true;
+    if (wall == 0xffff && journal.walled) view.wall = true;
+    if (!wall || !journal.walled) view.wall = false;
+    view.magnet = journal.walled;
+    if (lid == 7 || view.wall) view.tamper |= 256;
+    // After a start the wall takes a third of a second to answer. Until then an old tamper stays.
+    bool asking = journal.walled && wall && !(s.valid && (s.deaf || !s.rev_b));
+    if (!lid && !view.wall && samples_seen == 3 && !asking) view.tamper &= ~256;
     view.ready = settings.port && view.pack && view.proof && !view.low &&
                  (view.warmth == FINE || view.warmth == IDLE) &&
                  !view.testing && !view.floor && !bus_fault && !aux_fault && !bell_fault &&
@@ -237,7 +284,10 @@ static void lines(uint64_t now, Inputs in)
     else view.tamper &= ~1024;
     for (int i = 0; i < NZONE; ++i) {
         Zone z = settings.zones[i];
-        if (!z.kind) continue;
+        if (!z.kind) {
+            view.tamper &= ~(1u<<i); // switched off in setup, and its old fault with it
+            continue;
+        }
         Line line = filter(&filters[i], classify(in.mv[i], in.rail), now);
         view.lines[i] = line;
         bool available = z.kind != MOTION ||
@@ -266,7 +316,7 @@ static void clear_faults(void)
     journal.aux_failed = aux_fault;
     journal.bell_failed = bell_fault;
     memset(journal.faults, 0, sizeof journal.faults);
-    atomic_store(&service, false);
+    atomic_store(&service, 0);
     record(&journal, CLEARED, 0, &view);
 }
 
@@ -275,6 +325,13 @@ static unsigned refusal(bool home)
 {
     if (machine.panel.mode != OFF) return 1;
     if (!settings.port || !storage_ok) return 2;
+    bool watches = false;
+    for (int i = 0; i < NZONE; ++i) {
+        Zone z = settings.zones[i];
+        watches |= z.kind && (!home || (z.home && z.kind != ALWAYS));
+    }
+    // Armed, and every door open to anyone. In Arm home a panic button doesn't change that.
+    if (!watches) return 9;
     if (view.warmth && view.warmth != IDLE) return 8;
     if (!view.proof || view.low || !view.pack) return 3;
     if (view.tamper) return 4;
@@ -309,7 +366,11 @@ static bool control(uint64_t now)
             confirm_end = now + 400;
         }
     }
-    if (a == CLEAR) clear_faults();
+    if (a == CLEAR) {
+        // Off the wall for good, or on the bench: wait until the magnet is there again.
+        if (view.wall && machine.panel.mode == OFF) journal.walled = false;
+        clear_faults();
+    }
     if (view.setup && a == USB_ON) usb_end = now + 600000;
     if (a == USB_OFF) usb_end = 0;
     if (a == LIGHT_ON && view.setup) setup_light = true;
@@ -396,7 +457,7 @@ static bool control(uint64_t now)
 static void supervise_bell(uint64_t now, bool fault)
 {
     static unsigned bad, good;
-    if (now - bell_change < 250) return;
+    if (now - bell_change < (view.bell ? 250 : 3000)) return; // the siren's capacitor
     bad = fault ? bad + 1 : 0;
     good = fault ? 0 : good + 1;
     if (bad >= 3) {
@@ -443,10 +504,14 @@ static void cycle(uint64_t now, Inputs in)
     pairing(now, in.key);
     observe_power(now, in);
     pack_check(now);
-    supervise_bell(now, in.bell_fault);
+    supervise_bell(now, siren_wire(&power.sample, view.bell, in.bell_fault, view.cut));
     bool live = view.floor || view.cut || aux_fault || bell_fault || bus_fault ||
-                power.sample.fault[0] || power.sample.fault[1] || !storage_ok;
-    if (live || committed() != journal.revision || journal.count >= 40 ||
+                power.sample.fault[0] || power.sample.fault[1] || !storage_ok ||
+                power.sample.deaf || lazy || atomic_load(&part);
+    // A fault that keeps coming back is over ten minutes after the last time, not after the first.
+    unsigned char fresh = 2;
+    bool again = atomic_compare_exchange_strong(&service, &fresh, 1);
+    if (live || again || committed() != journal.revision || journal.count >= 40 ||
         (!before.overflow && journal.overflow) || journal.faults[0]!=before.faults[0] ||
         journal.faults[1]!=before.faults[1]) healthy = now;
     else if (now - healthy >= 600000 && (journal.aux_failed || journal.bell_failed ||
@@ -454,17 +519,27 @@ static void cycle(uint64_t now, Inputs in)
              journal.faults[0] || journal.faults[1])) clear_faults();
     view.trouble = live || journal.aux_failed || journal.bell_failed || journal.service ||
         journal.overflow || atomic_load(&service) || !view.pack || !view.proof || view.low ||
-        !view.days || view.warmth ||
+        !view.days || view.warmth || view.wrong_supply || (view.weak == 2 && view.bat < 7900) ||
         (view.mains && !view.limited && !view.aux);
     lines(now, in);
     bool alarm = control(now);
+    view.sounding = alarm;
     // Give the network task a scheduling opportunity before the first
     // rising edge. Never wait on a socket, storage, or a successful send.
     static uint64_t start;
     if (!alarm) start = 0;
     else if (!start) start = now;
-    bool bell = !view.floor && ((alarm && (now-start >= 100 || view.bell)) ||
+    // Without a pack the siren waits for the supply, but not for long. If the supply may be too
+    // small for it, the message goes out first. Nobody knows yet whether there is a pack when
+    // the power has only just come.
+    static bool met, rung;
+    if (power.sample.valid) met = true;
+    bool wait = (cold && !met && now < 3000) ||
+                (bare && ((!power.budget.qualified && now < 3000) ||
+                          (power.budget.weak && !rung && view.pending && now - start < 30000)));
+    bool bell = !view.floor && !wait && ((alarm && (now-start >= 100 || view.bell)) ||
                               (machine.test && !live && view.setup));
+    rung = bell;
     if (bell != view.bell) bell_change = now;
     view.bell = bell;
     if ((view.trouble && !was_trouble) || journal.faults[0] != before.faults[0] ||
@@ -497,6 +572,7 @@ static void cycle(uint64_t now, Inputs in)
     view.seq = journal.sequence;
     view.pending = journal.count;
     view.rssi = signal_dbm();
+    view.online = broker_online();
     indications(&view, now, now < confirm_end);
     if (now < triple) view.chirp = (triple-now)%250 > 150;
     view.tx = settings.port || view.mode != OFF || view.pending || view.setup ||
@@ -545,7 +621,8 @@ void app_main(void)
         record(&journal, SABOTAGE, 0, &view);
     }
     uint64_t rtc = esp_rtc_get_time_us()/1000;
-    if (esp_reset_reason() == ESP_RST_POWERON) {
+    cold = esp_reset_reason() == ESP_RST_POWERON;
+    if (cold) {
         // Both supplies were gone. The battery may have been changed or run flat.
         journal.pack_test = UNTESTED;
         journal.floor = false;
@@ -554,7 +631,7 @@ void app_main(void)
     uint64_t resumed = resume_clock(&journal, rtc, esp_reset_reason() != ESP_RST_POWERON);
     origin = resumed > time_ms() ? resumed - time_ms() : 0;
     machine.panel = journal.panel;
-    view.bell = machine.panel.mode == ALARM && journal.until > resumed;
+    view.bell = view.sounding = machine.panel.mode == ALARM && journal.until > resumed;
     view.tamper = journal.tamper;
     view.mode = machine.panel.mode;
     step(&machine, &settings, RESET, 0, false, time_ms());
@@ -577,5 +654,5 @@ void app_main(void)
     if (!storage_ok && !settings.port) return;
     start_network();
     if (settings.radio && xTaskCreate(radio_task, "lora", 12288, NULL, 4, NULL) != pdPASS)
-        service_error();
+        part_error(4);
 }

@@ -1,233 +1,366 @@
-OpenETH simulation
+OpenETH simulation, python test/qemu.py
 
-ESP-ROM
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
 GUARD 1474 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=0
-GUARD 1496 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=1
+GUARD 1494 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=1
+CHARGE 1 600 mA
 state disarmed bell 0 ready 1
 public state b'{"panel":"disarmed"}'
 broker resubscribed with eight idle web clients
-web LIGHT_ON 200 OK
+web LIGHT_ON HTTP/1.1 200 OK
 state disarmed bell 0 ready 1
 CRASH in disarmed
-command !crash
-abort() was called at PC 0x4200de46 on core 0
+command !crash 
+abort() was called at PC 0x4200ea96 on core 0
 Rebooting...
-ESP-ROM
-GUARD 1533 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=0
-GUARD 1554 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=1
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1551 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=0
+GUARD 1571 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=1
+CHARGE 1 600 mA
 state disarmed bell 0 ready 1
-command ARM_AWAY
-GUARD 12654 ms arming bell=0 gate=0 trigger=0 tx=1 aux=1
+command ARM_AWAY 
+GUARD 17434 ms arming bell=0 gate=0 trigger=0 tx=1 aux=1
 state arming bell 0 ready 1
 CRASH in arming
-command !crash
-abort() was called at PC 0x4200de46 on core 1
+command !crash 
+abort() was called at PC 0x4200ea96 on core 0
 Rebooting...
-ESP-ROM
-GUARD 1528 ms armed_away bell=0 gate=0 trigger=0 tx=1 aux=1
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1553 ms armed_away bell=0 gate=0 trigger=0 tx=1 aux=1
+CHARGE 1 600 mA
 RADIO fake confirmed bypass 1
 RADIO fake confirmed armed 2
 state armed_away bell 0 ready 1
 CRASH in armed_away
-command !crash
-abort() was called at PC 0x4200de46 on core 0
+command !crash 
+abort() was called at PC 0x4200ea96 on core 1
 Rebooting...
-ESP-ROM
-GUARD 1521 ms armed_away bell=0 gate=0 trigger=0 tx=1 aux=1
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1535 ms armed_away bell=0 gate=0 trigger=0 tx=1 aux=1
+CHARGE 1 600 mA
 RADIO fake confirmed bypass 1
 RADIO fake confirmed armed 2
 state armed_away bell 0 ready 1
-command !open
-GUARD 11801 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
+command !open 
+GUARD 16757 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
 PUBACK 3 alarm
-GUARD 11901 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
+CHARGE 0 0 mA
+GUARD 16857 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
 state triggered bell 1 ready 1
 command DISARM retained
-command DISARM
-command DISARM
+command DISARM 
+command DISARM 
 PUBACK 4 wrong_code
 CRASH in triggered
-command !crash
-abort() was called at PC 0x4200de46 on core 1
+command !crash 
+abort() was called at PC 0x4200ea96 on core 0
 Rebooting...
-ESP-ROM
-GUARD 1526 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1527 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
 RADIO fake confirmed wrong_code 4
 state triggered bell 1 ready 1
-web DISARM 200 OK
-GUARD 17390 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+web DISARM HTTP/1.1 200 OK
+GUARD 17348 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+CHARGE 1 600 mA
 PUBACK 5 disarmed
 state disarmed bell 0 ready 1
-command ARM_HOME
-GUARD 18228 ms arming bell=0 gate=0 trigger=1 tx=1 aux=1
-GUARD 20229 ms armed_home bell=0 gate=0 trigger=1 tx=1 aux=1
+command ARM_HOME 
+GUARD 17989 ms arming bell=0 gate=0 trigger=1 tx=1 aux=1
+GUARD 19990 ms armed_home bell=0 gate=0 trigger=1 tx=1 aux=1
 PUBACK 6 armed
 state armed_home bell 0 ready 1
 CRASH in armed_home
-command !crash
-abort() was called at PC 0x4200de46 on core 1
+command !crash 
+abort() was called at PC 0x4200ea96 on core 0
 Rebooting...
-ESP-ROM
-GUARD 1509 ms armed_home bell=0 gate=0 trigger=1 tx=1 aux=1
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1513 ms armed_home bell=0 gate=0 trigger=1 tx=1 aux=1
+CHARGE 1 600 mA
 RADIO fake confirmed armed 6
 state armed_home bell 0 ready 1
-command !entry
-GUARD 11891 ms pending bell=0 gate=0 trigger=2 tx=1 aux=1
+command !entry 
+GUARD 11774 ms pending bell=0 gate=0 trigger=2 tx=1 aux=1
 state pending bell 0 ready 1
 CRASH in pending
-command !crash
-abort() was called at PC 0x4200de46 on core 0
+command !crash 
+abort() was called at PC 0x4200ea96 on core 0
 Rebooting...
-ESP-ROM
-GUARD 1494 ms triggered bell=0 gate=0 trigger=2 tx=1 aux=1
-GUARD 1614 ms triggered bell=1 gate=0 trigger=2 tx=1 aux=1
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1505 ms triggered bell=0 gate=0 trigger=2 tx=1 aux=1
+GUARD 1605 ms triggered bell=1 gate=0 trigger=2 tx=1 aux=1
 RADIO fake confirmed alarm 7
 state triggered bell 1 ready 1
-command DISARM
-GUARD 12275 ms disarmed bell=0 gate=0 trigger=2 tx=1 aux=1
+command DISARM 
+GUARD 17367 ms disarmed bell=0 gate=0 trigger=2 tx=1 aux=1
+CHARGE 1 600 mA
 PUBACK 8 disarmed
 state disarmed bell 0 ready 1
-command !motion
-command ARM_AWAY
-GUARD 13156 ms arming bell=0 gate=0 trigger=2 tx=1 aux=1
-GUARD 15176 ms armed_away bell=0 gate=0 trigger=2 tx=1 aux=1
+command !motion 
+command ARM_AWAY 
+GUARD 18227 ms arming bell=0 gate=0 trigger=2 tx=1 aux=1
+GUARD 20227 ms armed_away bell=0 gate=0 trigger=2 tx=1 aux=1
 PUBACK 9 bypass
 state armed_away bell 0 ready 1
-command !nomotion
-command !cold
-command !outage
+command !nomotion 
+command !cold 
+command !outage 
+CHARGE 0 0 mA
 PUBACK 10 armed
 PUBACK 11 mains_lost
 state armed_away bell 0 ready 1
-command !flash
-command !open
-GUARD 17295 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
+command !flash 
+command !open 
+GUARD 22327 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
 PUBACK 12 alarm
 PUBACK 13 fault
-GUARD 17415 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
+GUARD 22427 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
 state triggered bell 1 ready 1
-command !bus
+command !bus 
 state triggered bell 1 ready 0
-command !nobus
-command !sag
-GUARD 19637 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=0
+command !nobus 
+command !sag 
+GUARD 24707 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=0
 PUBACK 14 battery_low
 state triggered bell 1 ready 0
-command !floor_mv
-GUARD 21555 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=0
-command !bus
+command !floor_mv 
+GUARD 26627 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=0
+command !bus 
 state triggered bell 0 ready 0
-command !nobus
-command !nofloor_mv
-GUARD 25275 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=0
-command !nosag
-command !nooutage
-command !nocold
-command !noflash
-command !close
+command !nobus 
+command !nofloor_mv 
+GUARD 30408 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=0
+command !nosag 
+command !nooutage 
+command !nocold 
+command !noflash 
+command !close 
 state triggered bell 1 ready 0
-web DISARM 200 OK
-GUARD 27996 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
+web DISARM HTTP/1.1 200 OK
+GUARD 33108 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
 PUBACK 15 disarmed
+CHARGE 1 600 mA
 state disarmed bell 0 ready 1
-command CLEAR
+command CLEAR 
 PUBACK 16 cleared
-command ARM_AWAY
-GUARD 30816 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
-GUARD 31335 ms arming bell=0 gate=0 trigger=1 tx=1 aux=1
+command ARM_AWAY 
+GUARD 35948 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+GUARD 36429 ms arming bell=0 gate=0 trigger=1 tx=1 aux=1
 PUBACK 17 restored
-GUARD 33335 ms armed_away bell=0 gate=0 trigger=1 tx=1 aux=1
+GUARD 38448 ms armed_away bell=0 gate=0 trigger=1 tx=1 aux=1
 PUBACK 18 armed
 state armed_away bell 0 ready 1
-command !aux
-GUARD 33438 ms triggered bell=0 gate=0 trigger=10 tx=1 aux=0
-withhold ACK 20 alarm
-GUARD 33557 ms triggered bell=1 gate=0 trigger=10 tx=1 aux=0
+command !dc 
+CHARGE 0 0 mA
+PUBACK 19 mains_lost
+CHARGE 1 600 mA
+command !outage 
+command !nooutage 
+command !ac 
+CHARGE 0 0 mA
+PUBACK 20 fault
+command !noac 
+command !nodc 
+supplies checked
+command !wall 
+GUARD 50449 ms triggered bell=0 gate=0 trigger=9 tx=1 aux=1
+PUBACK 22 alarm
+GUARD 50549 ms triggered bell=1 gate=0 trigger=9 tx=1 aux=1
 state triggered bell 1 ready 0
-RADIO fake confirmed alarm 20
-command !lid
-PUBACK 19 tamper
-command !cut
-PUBACK 23 alarm
-PUBACK 25 alarm
-PUBACK 22 tamper
-PUBACK 24 tamper
-RADIO fake confirmed tamper 24
-PUBACK 26 fault
+command !nowall 
+command !deaf 
+PUBACK 21 tamper
 state triggered bell 1 ready 0
-command !nocut
-command !nolid
-command !noaux
-web DISARM 200 OK
-GUARD 41278 ms disarmed bell=0 gate=0 trigger=11 tx=1 aux=0
-PUBACK 27 disarmed
+command !nodeaf 
+web DISARM HTTP/1.1 200 OK
+GUARD 53189 ms disarmed bell=0 gate=0 trigger=9 tx=1 aux=1
+PUBACK 23 disarmed
+PUBACK 24 restored
+CHARGE 1 600 mA
+state disarmed bell 0 ready 1
+command CLEAR 
+PUBACK 25 cleared
+state disarmed bell 0 ready 1
+command ARM_AWAY 
+GUARD 112893 ms arming bell=0 gate=0 trigger=9 tx=1 aux=1
+GUARD 114894 ms armed_away bell=0 gate=0 trigger=9 tx=1 aux=1
+PUBACK 26 armed
+state armed_away bell 0 ready 1
+revision B checked
+command !aux 
+GUARD 114993 ms triggered bell=0 gate=0 trigger=10 tx=1 aux=0
+withhold ACK 28 alarm
+CHARGE 0 0 mA
+GUARD 115094 ms triggered bell=1 gate=0 trigger=10 tx=1 aux=0
+state triggered bell 1 ready 0
+RADIO fake confirmed alarm 28
+command !lid 
+PUBACK 27 tamper
+command !cut 
+PUBACK 31 alarm
+PUBACK 33 alarm
+PUBACK 30 tamper
+PUBACK 32 tamper
+RADIO fake confirmed tamper 32
+PUBACK 34 fault
+state triggered bell 1 ready 0
+command !nocut 
+command !nolid 
+command !noaux 
+web DISARM HTTP/1.1 200 OK
+GUARD 122714 ms disarmed bell=0 gate=0 trigger=11 tx=1 aux=0
+CHARGE 1 600 mA
+PUBACK 35 disarmed
 state disarmed bell 0 ready 0
 CRASH in disarmed
-command !crash
-abort() was called at PC 0x4200de46 on core 0
+command !crash 
+abort() was called at PC 0x4200ea96 on core 0
 Rebooting...
-ESP-ROM
-GUARD 1478 ms disarmed bell=0 gate=0 trigger=11 tx=1 aux=0
-GUARD 1501 ms disarmed bell=0 gate=0 trigger=11 tx=1 aux=1
-RADIO fake confirmed disarmed 27
-RADIO fake confirmed fault 28
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1435 ms disarmed bell=0 gate=0 trigger=11 tx=1 aux=0
+GUARD 1458 ms disarmed bell=0 gate=0 trigger=11 tx=1 aux=1
+CHARGE 1 600 mA
+RADIO fake confirmed disarmed 35
+RADIO fake confirmed fault 36
 state disarmed bell 0 ready 1
-command ARM_AWAY
-GUARD 12240 ms arming bell=0 gate=0 trigger=11 tx=1 aux=1
+command ARM_AWAY 
+GUARD 17296 ms arming bell=0 gate=0 trigger=11 tx=1 aux=1
 state arming bell 0 ready 1
-GUARD 14260 ms armed_away bell=0 gate=0 trigger=11 tx=1 aux=1
-PUBACK 29 armed
+GUARD 19297 ms armed_away bell=0 gate=0 trigger=11 tx=1 aux=1
+PUBACK 37 armed
 state armed_away bell 0 ready 1
-command !stall
+command !stall 
 GUARD network suspended with broker connected
-GUARD 14680 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
-GUARD 14780 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
-RADIO fake confirmed alarm 30
-RADIO guard fallback after 5121 ms
+GUARD 19658 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
+CHARGE 0 0 mA
+GUARD 19758 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=1
+RADIO fake confirmed alarm 38
+RADIO guard fallback after 5088 ms
 state triggered bell 1 ready 1
-command !close
-command DISARM
-GUARD 20500 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
-PUBACK 31 disarmed
+command !close 
+command DISARM 
+GUARD 25417 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+CHARGE 1 600 mA
+PUBACK 39 disarmed
 state disarmed bell 0 ready 1
-command ARM_AWAY
-GUARD 21140 ms arming bell=0 gate=0 trigger=1 tx=1 aux=1
+command ARM_AWAY 
+GUARD 26077 ms arming bell=0 gate=0 trigger=1 tx=1 aux=1
 state arming bell 0 ready 1
 broker gone
-GUARD 23140 ms armed_away bell=0 gate=0 trigger=1 tx=1 aux=1
-RADIO fake confirmed armed 32
-observed 25 event publications
+GUARD 28077 ms armed_away bell=0 gate=0 trigger=1 tx=1 aux=1
+RADIO fake confirmed armed 40
+observed 33 event publications
 
-Release image under GDB
 
-Release flash. Emulate ADC eFuse V1, ADC completion and saturated input. No I2C devices.
-ADC completion at 4207aa9f and data at 4207aab7
-0x40000400 in ?? ()
-Temporary breakpoint 1 at 0x42009f00: file /COMPONENT_MAIN_DIR/main.c, line 534.
+Every state of the battery, python test/qemu.py battery
 
-Thread 1 hit Temporary breakpoint 1, app_main () at /COMPONENT_MAIN_DIR/main.c:534
-534	{
-Breakpoint 2 at 0x4207aa9f: file /COMPONENT_HAL_DIR/esp32s3/include/hal/adc_ll.h, line 1010.
-Breakpoint 3 at 0x4207aab7: file /COMPONENT_HAL_DIR/esp32s3/include/hal/adc_ll.h, line 1028.
-Breakpoint 4 at 0x4200d808: file /COMPONENT_MAIN_DIR/board.c, line 116.
-[Switching to Thread 1.2]
-guard 1 at 1809 ms, ADC conversions 18, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-guard 501 at 11810 ms, ADC conversions 9018, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-guard 1001 at 21813 ms, ADC conversions 18018, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-guard 1501 at 31814 ms, ADC conversions 27018, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-guard 2001 at 41813 ms, ADC conversions 36018, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-guard 2501 at 51814 ms, ADC conversions 45018, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-guard 3001 at 61817 ms, ADC conversions 54018, trouble=1 ready=0 bell=0 aux=0 gate=0 light=0
-elapsed=60025 intervals=3001 min=9 max=39 outside_15_25=25
-
-Adding SPI flash device
-ESP-ROM
-rst:0x1 (POWERON),boot:0x4 (SPI_FLASH_BOOT)
-SPIWP:0xee
-mode:DIO, clock div:1
-load:0x3fce2820,len:0x40c
-load:0x403c8700,len:0xa10
-load:0x403cb700,len:0x25e8
-entry 0x403c8858
-qemu-system-xtensa: warning: icount sleep disabled and no active timers
-qemu-system-xtensa: terminating on signal 15 from pid 46180 (<unknown process>)
+ESP-ROM:esp32s3-20210327
+CHARGE 0 0 mA
+GUARD 1476 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=0
+GUARD 1496 ms disarmed bell=0 gate=0 trigger=0 tx=1 aux=1
+CHARGE 1 600 mA
+state disarmed bell 0 ready 1
+command !dc 
+CHARGE 0 0 mA
+PUBACK 1 mains_lost
+CHARGE 1 600 mA
+PACK good: panel=disarmed siren=0 aux=1 mains=1 ready=1 trouble=0 battery=8000 low=0 tested=1 warmth=0
+command !cold 
+CHARGE 0 0 mA
+PACK cold, 1 degree: panel=disarmed siren=0 aux=1 mains=1 ready=1 trouble=0 battery=8000 low=0 tested=1 warmth=0
+command !ice 
+command !nocold 
+PUBACK 2 fault
+PACK frozen: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=8000 low=0 tested=1 warmth=1
+command !hot 
+command !noice 
+PACK hot: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=8000 low=0 tested=1 warmth=2
+command !nobead 
+command !nohot 
+PUBACK 3 restored
+PACK no bead: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=8000 low=0 tested=1 warmth=3
+command !nonobead 
+CHARGE 1 600 mA
+PACK good again: panel=disarmed siren=0 aux=1 mains=1 ready=1 trouble=0 battery=8000 low=0 tested=1 warmth=0
+command ARM_AWAY 
+GUARD 31239 ms arming bell=0 gate=0 trigger=0 tx=1 aux=1
+GUARD 33239 ms armed_away bell=0 gate=0 trigger=0 tx=1 aux=1
+PUBACK 4 armed
+state armed_away bell 0 ready 1
+command !nopack 
+CHARGE 0 0 mA
+PUBACK 5 battery_low
+PUBACK 6 fault
+PACK pulled out while armed: panel=armed_away siren=0 aux=1 mains=1 ready=0 trouble=1 battery=2500 low=1 tested=0 warmth=0
+command !open 
+GUARD 48400 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=1
+PUBACK 7 alarm
+GUARD 48422 ms triggered bell=0 gate=0 trigger=1 tx=1 aux=0
+GUARD 48500 ms triggered bell=1 gate=0 trigger=1 tx=1 aux=0
+PACK missing in an alarm: panel=triggered siren=1 aux=0 mains=1 ready=0 trouble=1 battery=2500 low=1 tested=0 warmth=0
+command !close 
+command DISARM 
+GUARD 49120 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
+GUARD 49142 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+PUBACK 8 disarmed
+state disarmed bell 0 ready 0
+command ARM_AWAY 
+PUBACK 9 refused
+PACK missing, arming refused: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=2500 low=1 tested=0 warmth=0
+command !flat 
+command !tripped 
+command !nonopack 
+CHARGE 1 120 mA
+PACK tripped: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=2500 low=1 tested=0 warmth=0
+command !flat 
+PACK woken, flat: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=6100 low=1 tested=0 warmth=0
+command !outage 
+command !nodc 
+CHARGE 0 0 mA
+GUARD 94243 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
+PUBACK 10 mains_lost
+PACK flat, mains lost: panel=disarmed siren=0 aux=0 mains=0 ready=0 trouble=1 battery=6100 low=1 tested=0 warmth=0
+command !noflat 
+command !nooutage 
+CHARGE 1 120 mA
+PACK full again, not tested: panel=disarmed siren=0 aux=0 mains=1 ready=0 trouble=1 battery=6100 low=0 tested=0 warmth=0
+command !key 
+GUARD 101843 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+PUBACK 11 restored
+command !nokey 
+command !outage 
+CHARGE 0 0 mA
+GUARD 106124 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
+PUBACK 12 mains_lost
+command !test 
+BATTERY test started
+GUARD 106166 ms disarmed bell=1 gate=0 trigger=1 tx=1 aux=0
+GUARD 107184 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
+GUARD 109207 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+command !nooutage 
+CHARGE 1 600 mA
+PACK tested good: panel=disarmed siren=0 aux=1 mains=1 ready=1 trouble=0 battery=8000 low=0 tested=1 warmth=0
+command !old 
+command !outage 
+CHARGE 0 0 mA
+PACK old, on battery: panel=disarmed siren=0 aux=1 mains=0 ready=1 trouble=0 battery=8000 low=0 tested=1 warmth=0
+command !test 
+BATTERY test started
+GUARD 113224 ms disarmed bell=1 gate=0 trigger=1 tx=1 aux=1
+GUARD 113407 ms disarmed bell=1 gate=0 trigger=1 tx=1 aux=0
+PUBACK 13 fault
+GUARD 114224 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=0
+command !nooutage 
+GUARD 114787 ms disarmed bell=0 gate=0 trigger=1 tx=1 aux=1
+PACK old, test failed: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=8000 low=0 tested=2 warmth=0
+command ARM_AWAY 
+PUBACK 14 refused
+PACK old, arming refused: panel=disarmed siren=0 aux=1 mains=1 ready=0 trouble=1 battery=8000 low=0 tested=2 warmth=0
+every state of the battery seen

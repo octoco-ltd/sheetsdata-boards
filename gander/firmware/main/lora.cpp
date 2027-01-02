@@ -125,7 +125,7 @@ public:
             digitalWrite(14, 1);
             digitalWrite(15, 0);
             digitalWrite(16, 0);
-            service_error();
+            part_error(4);
             silent_radio(false);
             for (;;) pause_ms(60000);
         }
@@ -295,6 +295,10 @@ public:
         if (fCntUp == UINT32_MAX) return false;
         setADR(false);
         nbTrans = 1;
+        // Many servers add channels from 867.1 to 867.9 MHz. Gander keeps to the first three, which
+        // every gateway hears and the airtime ledger counts. setDatarate() then takes them over.
+        channelMasks[0] = 7;
+        channelMasks[1] = 0;
         if (setDatarate(rate(saved.misses)) || setTxPower(10)) return false;
         urgent = event.reason == TRIGGER || event.reason == SABOTAGE;
         source = event.zone <= NZONE+3 ? event.zone : 0;
@@ -354,7 +358,8 @@ bool run()
     radio.setRfSwitchPins(15, RADIOLIB_NC);
     if (!node.start()) return false;
     uint32_t last = 0;
-    uint64_t retry = 0;
+    uint64_t retry = 0, sent = time_ms();
+    unsigned refused = 0;
     for (;;) {
         pause_ms(200);
         if (!can_transmit()) continue;
@@ -367,7 +372,10 @@ bool run()
         firstZone = urgent && !(reported & (1u << source));
         if (time_ms() < fullUntil || (!firstZone && time_ms() < nextTx)) continue;
         if (urgent && now < usage.retry[source]) continue;
-        bool daily = now >= saved.life;
+        // A command can only reach us right after we have sent something. Without the broker that
+        // is the only way in, so ask: every two minutes while the siren sounds, else twice an hour.
+        bool daily = now >= saved.life || (fallback() && node.isActivated() &&
+                     time_ms() - sent >= (snapshot().sounding ? 120000u : 1800000u));
         if (!needed && !daily) continue;
         if (!node.isActivated()) {
             if (!urgent && now < saved.retry) continue;
@@ -387,14 +395,20 @@ bool run()
                 e.mode = v.mode;
                 e.battery = v.bat;
                 e.flags = v.mains;
-            } else if (!urgent && last == e.seq && now < retry) continue;
+            } else if (!urgent && last == e.seq && now < retry && !daily) continue;
+            uint64_t began = time_ms(), due = saved.life;
             saved.life = now + 86400000;
             if (!node.send(e)) {
+                saved.life = due; // it could not go out, so it is still due
                 if (time_ms() < nextTx) continue;
-                service_error();
+                // Airtime is not the reason. Five times in a row is no chance either.
+                if (++refused < 5) service_error();
+                else if (refused == 5) part_error(4);
                 pause_ms(1000);
                 continue;
             }
+            refused = 0;
+            sent = began;
             last = e.seq;
             retry = now + waitJoin(saved.misses);
         }
@@ -405,6 +419,6 @@ bool run()
 extern "C" void radio_task(void *)
 {
     while (!can_transmit()) pause_ms(500);
-    if (!run()) service_error();
+    if (!run()) part_error(4);
     for (;;) pause_ms(60000);
 }

@@ -9,6 +9,10 @@ ground copper. A slow current spreads over the whole board, because that way has
 under the wire, because that way makes the smallest loop. The change begins at a few kilohertz, much earlier than many
 people expect.
 
+The numbers and checks below are those of revision A. The picture on the website shows revision B, where the wire takes
+the same way. There 13.4% comes back within 2 mm of the wire at 1 kHz, 45.0% at 23 kHz, 84.9% at 100 kHz and 97.8% at
+4 MHz. The resistance of the way back goes from 1.6 mΩ at 1 kHz to 65 mΩ at 4 MHz.
+
 The board is a design example and hasn't been built yet. AI can make mistakes: use these results at your own risk
 ([LICENSE.txt](../../LICENSE.txt)).
 

@@ -1,25 +1,26 @@
-Gander 1.1
+Gander 1.2
+
+Nothing in this report comes from a real board. It tells what ran on a
+computer, in test programs and in an emulator.
 
 Release build
 
-ESP-IDF 5.5.7 reports Gander 1.1 in the application descriptor. The
-previous build used PROJECT_VER 1.0. Only that version, the ELF digest
-and the checksum and validation hash covering them changed.
-
-test/reproduce.sh ran two clean ESP32-S3 builds in sequence with
-SOURCE_DATE_EPOCH=1700000000 and two Make jobs. cmp found identical
-application and merged images. The files in release/ matched the builds.
-Both passed shasum -a 256 -c SHA256SUMS. esptool image_info reported
-valid checksums and validation hashes for the bootloader and application.
+ESP-IDF 5.5.7 reports Gander 1.2 in the application descriptor.
+test/reproduce.sh ran two clean ESP32-S3 builds one after the other on
+Linux (x86-64) with SOURCE_DATE_EPOCH=1700000000 and two Make jobs. cmp
+found identical application and merged images. The files in release/ are
+those builds and pass shasum -a 256 -c SHA256SUMS. On another kind of
+computer the same source can give another hash: the application carries
+the hash of its ELF file, and the ELF files differ.
 
 Offset       Bytes    Contents
 0x000000    13,408    Bootloader
 0x008000     3,072    Partition table
-0x010000   883,936    Application
-0x000000   949,472    Merged image
+0x010000   892,912    Application
+0x000000   958,448    Merged image
 
-22b8fab44f4b966b458ecfd41290f8ee7b82d7c363d8acec881b090cb3e14c59  gander-esp32s3-app.bin
-ce2fa249196c3e5dfa8cf74c9f85d42c15c9e3412ec10ad2a98f9c350069106a  gander-esp32s3.bin
+01f3ed51440170f0736bd921ae37a20da3b898adeae34f4a4d63fb4944bb88ff  gander-esp32s3-app.bin
+42f199597cd1106414caf9fca1e803c1b6843acdeffd66412e4b521e7c951102  gander-esp32s3.bin
 
 test/installer.py used the NVS generator and an in-memory programmer.
 It verified a blank identity write and readback, refusal to overwrite
@@ -27,13 +28,11 @@ an occupied identity and detection of a mismatched readback.
 
 Host checks
 
-The host, simulator and debugger results below were recorded before
-the version correction.
-
 test/run.sh --mutants passed. The C tests ran with AddressSanitizer and
 UndefinedBehaviorSanitizer. The rule walk counted 3,354 alarms in
-1,000,000 transitions. The charger model passed six injected failures.
-Node checked 20 discovery records, retained state and 14 decoder vectors.
+1,000,000 transitions. The charger model passed six injected failures
+and the steps of revision B. Node checked 20 discovery records, the
+retained state, 14 decoder vectors and the sentences of the web page.
 Jinja rendered 20 discovery templates against seven states apiece.
 
 The guard ran in 20 ms steps. With an unconfirmed tamper, no restart
@@ -41,28 +40,55 @@ occurred during setup, while USB data remained enabled or on a board
 without settings. The configured cases restarted on expiry. A restart
 due during exit or entry waited for the full ten-second delay. Requests
 to save exit, Away, Home and disarm contained the new mode on that tick.
-With and without prompt receipts, 300 openings gave six events and two
-save requests. The storage model exercised a failed write and retry.
+A fault reported 1,500 times in half an hour gave one event, and was
+over ten minutes after the last time. With and without prompt receipts,
+300 openings gave six events and two save requests. The storage model
+exercised a failed write and retry, and read a journal of version 1.0
+and kept its settings.
 
-The host restarted the guard in a fresh process with a checkpoint and
-one second of elapsed RTC time. AUX was commanded on either side of
-the restart and motion on zone 3 raised an alarm event. AUX was on at
-894,980 ms from the first reserve sample and off at 895,000 ms. A
-power-on with the same recorded outage shed AUX on the first sample.
-A held lid survived a restart without another tamper event. Closing and
-reopening it produced a new event. The GPIO model saw the siren hold
-released at cold initialization and on the first drive after warm boot.
+Choice of the supply. test/rules.c and test/guard.c gave the firmware a
+good adapter, 9 V, 15 V and 16 V AC, with and without USB. Every wrong
+supply was refused and named. test/supplies.py put the guard, the supply
+task and a model of the board's switches, the charger and the pack
+together, in 30 runs: a supply that ripples, one that cuts out under
+load, a weak one, one held at its current limit, a good one after a
+transformer, USB plugged in and out, nothing behind the switch and a
+measuring chip that stays silent. A bad adapter got three tries and then
+an hour of rest. The good one was never let go. One that limits its own
+current was kept too. The battery helped it with the siren, and that
+counted as one outage. Without a battery the board kept its voltage in
+every change of supply, also with the siren on. With a 9 V charger and
+no battery the message went out before the siren began.
 
-The supply rules were checked for every USB contract, for the adapter
-alone from 11.0 to 13.8 V, for both supplies together and for a 15 V
-source that sags on a long cable. With a 5 % bead, 1 % resistors and a
-reading error of five codes, charging stops between 39.8 and 44.5 degrees
-and starts between 7.7 and 12.5 degrees. The guard cases cover a battery
-test that fails, is broken off or is late, both reminders, a siren limit
-that holds when the reading is lost, arming on reserve with the motion
-detectors off, the first setup without a time limit and kept secrets. The
-charger model refuses to charge when the watchdog setting does not stick.
-The storage model read a journal of version 1.0 and kept its settings.
+After the siren. An alarm lasts until somebody disarms. In the model the
+battery charged again once the siren was silent, a tripped one was woken,
+and the detectors came back and counted.
+
+Is there a battery? In the same model the line to the battery stays up
+while the charger runs, as TI describes it. A pulled pack was reported
+within three seconds, and within a quarter of an hour when the charger
+gave no sign. Two hours without a battery brought no false report. A
+pack whose protection had tripped was woken, also with its cells at
+4.9 V together.
+
+Wall, siren and outputs. The cases cover a magnet that was never there,
+one that goes while armed and while disarmed, a cut and a short siren
+wire, and a siren without voltage. The wall counts after a third of a
+second, so a single wrong reading of the sensor does nothing. On a board
+of revision A the same code leaves all of that alone and keeps the rules
+of version 1.1.
+
+Battery. The cases cover a battery test that fails, is broken off or is
+late, both reminders, a siren too small for the test, a siren limit that
+holds when the reading is lost, arming on reserve with the motion
+detectors off, and no battery at all in an alarm. With a 5 % bead, 1 %
+resistors and a reading error of five codes, charging stops between 39.8
+and 44.5 degrees and starts between 7.7 and 12.5 degrees.
+
+Ways out. A country that the Wi-Fi driver doesn't know and a broken entry
+for the home network leave the setup network working. A zone that was cut
+and is then set to unused gives up its tamper. With unreadable memory the
+alarm sounds, and PAIR silences it.
 
 The MQTT model observed a QoS 1 subscription to the device's /ha topic
 and checked retained and duplicate commands, slow receipts and a full
@@ -70,102 +96,84 @@ outbox. HTTP checks covered setup access, request markers, idle expiry
 and public state. The authentication model counted 61 checks in
 3,840 simulated seconds of rotating addresses.
 
+test/mutants.py put 377 faults into the C code, one at a time. An
+assertion of the tests caught every one.
+
 Radio and simulated day
 
 test/radio.sh ran RadioLib with simulated SPI, interrupts, time and a
 private server. Without a gateway, ordinary traffic made one join with
 the broker online and nine with it offline in separate simulated days.
-Emergency retries were 10 to 20 seconds apart. Missing ACKs produced
-no delivery receipt. Checks included channel and power limits, disarm
+Emergency retries were 10 to 20 seconds apart. Missing ACKs produced no
+delivery receipt. Checks included channel and power limits, disarm
 codes, replay, failed storage and a different zone after repeat traffic.
+With the broker away the radio checked in every two minutes while the
+siren sounded and every half hour after that, and each time a command
+could arrive. With the broker online it stayed quiet. After a gateway
+had been away for six hours with a message waiting, the check-ins had
+never been more than half an hour apart. The server gave five channels
+of its own, 867.1 to 867.9 MHz, and Gander kept to the three that it
+shares with every gateway. A radio chip that, once joined, hung or
+answered nothing but zeros was reported once and stayed on the page. One
+that failed now and then went on without that.
 
 The server saw frame counter 0 before a reset in the receive window and
 confirmed counter 1 after it. In separate runs after an acknowledged
 frame, twelve warm restores led to counter 1 and twelve cold restores
 to counter 97. A valid RTC airtime copy survived warm restarts. With a
 bad checksum, the model observed the flash allowance charged to airtime.
+test/radio_mutants.py caught 20 of 20 faults in the radio code.
 
 test/day.py ran 24 simulated hours with an armed guard, input jitter,
 glitches, hourly supply interruptions and openings every 18 minutes.
 The broker model alternated 30 seconds absent and 30 seconds answering
 immediately. No join was accepted.
 
-  4,320,000 guard ticks
-        131 events and 131 simulated broker receipts
-      2,553 state publications and 1,920 discovery and availability messages
-        261 guard checkpoints and 481 radio persistence calls
-        160 join transmissions
-    235,672 ms reserved airtime with a peak rolling sum of 11,936 ms
-  2,099,500 ms commanded siren time
-
-test/mutants.py caught 224 of 224 C mutations by assertion failure.
-test/radio_mutants.py caught 9 of 9 radio mutations by assertion failure.
+4,320,000 guard ticks 131 events and 131 simulated broker receipts 2,554
+state publications and 1,920 discovery and availability messages 261
+guard checkpoints and 481 radio persistence calls 160 join transmissions
+235,672 ms reserved airtime with a peak rolling sum of 11,936 ms
+2,099,500 ms commanded siren time
 
 OpenETH scenarios
 
-test/qemu.py passed with a local MQTT broker, HTTP, simulated power
-and radio, preset settings and pack proof. Seven deliberate crashes
-produced eight boots sharing a temporary flash file. The broker saw
-25 event publications. The public state exposed only the panel mode.
-Reconnection succeeded with eight idle web clients. Interrupted exit
-resumed armed and interrupted entry resumed in alarm. Retained and
-duplicate disarm commands left the alarm active.
+test/qemu.py passed with a local MQTT broker, HTTP, a simulated board,
+preset settings and pack proof. Deliberate crashes in every state shared
+a temporary flash file. The broker saw 33 event publications. The public
+state exposed only the panel mode. Reconnection succeeded with eight idle
+web clients. Interrupted exit resumed armed and interrupted entry resumed
+in alarm. Retained and duplicate disarm commands left the alarm active.
 
-The guard first reported the door alarm at guest 11,801 ms and the
-siren command at 11,901 ms. During an outage with a simulated cold
-pack and failing writes the readings were 17,295 and 17,415 ms.
-The broker logged an alarm PUBACK between each pair of guard lines.
-The streams do not measure physical delivery or siren latency.
+The run went through a change of supply, 16 V AC at the 12 V terminals,
+the box leaving the wall, a measuring chip that falls silent, Home,
+motion bypass, bus loss, sag, AUX, lid, siren fault and clearing via /ha.
+With the network task suspended and the broker connected, the simulated
+radio reported fallback after 5,088 ms.
 
-Other checks covered Home, motion bypass, bus loss, sag, AUX, lid,
-siren fault and clearing via /ha. The low SYS case showed bell=0 and
-then bell=1 on recovery, with tx=1 at both readings. Simulated radio
-confirmed an alarm with broker ACK withheld and confirmed arming after
-broker shutdown. With the network task suspended and broker connected,
-the simulated radio reported fallback after 5,121 ms. This run used
-GANDER_PATIENCE=6, because the computer was busy with other work.
+A second run, test/qemu.py battery, went through every state of the
+battery: good, cold, frozen, hot, without its sensor, pulled out while
+armed, missing in an alarm, flat and woken, flat in a power cut, full
+again, tested good, old and failing. Arming was refused where it has to
+be. Both runs are in qemu-log.txt, with GANDER_PATIENCE=2.
 
 Release image under GDB
 
 test/release.py checked the embedded build time, application, partition
-table, production settings and absence of the selected simulator strings.
+table, production settings and absence of the simulator strings.
 It booted the merged image in QEMU with the matching ELF, erased flash
 padding, a simulated ADC calibration eFuse and no settings or I2C chips.
 GDB supplied ADC completion and saturated readings.
 
-One boot reached the first drive at 1,809 guest ms. The debugger measured
-3,001 intervals in 60,025 guest ms, averaging 20.002 ms. The range was
-9 to 39 ms and 25 intervals fell outside 15 to 25 ms. The computer was
-busy, and a second run of the same image had them at other moments. No
-flash write happened at any of them after the start. Drive 3,001 showed
-54,018 conversions. Trouble stayed set, ready stayed clear and bell,
-AUX, gate and light stayed off. QEMU logged an icount sleep warning.
-The harness terminated QEMU after the measurement.
+One boot reached the first drive at 1,778 guest ms. The debugger measured
+3,001 intervals in 60,026 guest ms, averaging 20.002 ms. The range was
+13 to 27 ms and 2 intervals fell outside 15 to 25 ms. The test allows 30.
+With other work on the computer there were up to 99 in 20 seconds, at
+other moments in each run: they come from the computer, not from the
+firmware. Drive 3,001 showed 54,018 conversions. Trouble stayed set,
+ready stayed clear and bell, AUX, gate and light stayed off. QEMU logged
+an icount sleep warning.
 
-Again on Linux
-
-The series ran again on Linux (x86-64) with ESP-IDF 5.5.7, and with
-GCC 13.3 instead of the Mac's clang for the host checks. The two clean
-builds were identical. Against release/, every byte of code and data
-was the same. Only the application's record of its ELF file's SHA-256
-differed, with the checksum and hash that cover it: the ELF files of
-the two computers differ. test/qemu.py passed at GANDER_PATIENCE=1. Of
-its output, the lines in qemu-log.txt came out the same 197, two of
-them in another order, at other guest times. test/release.py passed on
-this build's own image: 3,001 intervals in 60,026 guest ms, none
-outside 15 to 25 ms.
-
-Five test files had to change for that. test/web.c takes FD_SETSIZE
-from <sys/select.h>, as web.c gets it from lwIP on the board.
-test/radio.sh, test/radio_mutants.py and test/day.py link
-libRadioLib.a, spelled as CMake writes it; the Mac's disk ignores case.
-The rule walk in test/rules.c draws the two random numbers of a step one
-after the other, because C leaves the order of a call's arguments open
-and the two compilers took different walks. It now counts 3,354 alarms
-here too, the Mac's walk. test/run.sh --mutants then passed with every
-count above.
-
-Test setup
+Limits of these tests
 
 The release boot did not exercise an armed trip. OpenETH used a separate
 test image. No physical board, Wi-Fi shutdown stall, watchdog reset,
